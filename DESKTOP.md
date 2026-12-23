@@ -17,3 +17,5 @@ Python 3.10 이상 및 Tkinter (Windows Python 설치 시 Tcl/Tk 포함) 필요.
 ## 검증
 Python 단위 테스트 및 실패 모의 HTTP 통합 검사 통과. Tk 모듈 import, Python 컴파일 통과. Windows에서 GUI 표시, 운영 중 실제 관전 데이터, OBS 시각 및 인코딩 부하는 실기 검증 필요.
 독립 OBS 비상 장면 및 단축키, EXE 패키징, 자동 재연결 정책의 현장 적합성은 미완료. 수동 입력은 경기 기록 영구 저장 기능이 아니다.
+
+OBS 장면 제어 창 추가: [OBS 연결 및 비상 운용](OBS.md). 선택 의존성 설치 후 실제 OBS에 연결할 수 있다. 아직 Windows에서 검증하지 않았으며 OBS 독립 비상 장면은 운영자가 직접 준비해야 한다.

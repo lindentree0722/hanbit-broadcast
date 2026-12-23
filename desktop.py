@@ -4,15 +4,17 @@ from tkinter import ttk, messagebox
 from broadcast_state import BroadcastState, DEFAULT_LABELS
 from scoreboard import BroadcastServer
 from graphics_config import load
+from obs_panel import OBSPanel
 
 
 class Panel:
     def __init__(self, root, server):
         self.root, self.server = root, server
         self.state = server.state
+        self.obs_panel = None
         root.title("Hanbit Broadcast — 운영 제어판")
-        root.geometry("660x560")
-        root.minsize(600, 530)
+        root.geometry("660x590")
+        root.minsize(600, 560)
         outer = ttk.Frame(root, padding=20)
         outer.pack(fill="both", expand=True)
         outer.columnconfigure(1, weight=1)
@@ -42,10 +44,17 @@ class Panel:
         self.address = tk.StringVar(value=server.address + "/")
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
-        ttk.Label(outer, text="자동 연결이 끊기면 점수판만 숨깁니다. OBS 장면 제어는 아직 미연동.").grid(
+        ttk.Label(outer, text="자동 연결이 끊기면 점수판만 숨깁니다.").grid(
             row=14, columnspan=3, sticky="w")
+        ttk.Button(outer, text="OBS 장면 제어 열기", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
+
+    def open_obs(self):
+        if self.obs_panel is None or self.obs_panel.closed:
+            self.obs_panel = OBSPanel(self.root)
+        else:
+            self.obs_panel.win.lift()
 
     def apply_labels(self):
         try:
@@ -90,6 +99,8 @@ class Panel:
 
     def close(self):
         if messagebox.askyesno("종료", "종료하면 중계 오버레이 서버도 중지됩니다. 종료할까요?", parent=self.root):
+            if self.obs_panel is not None and not self.obs_panel.closed:
+                self.obs_panel.close()
             self.root.destroy()
 
 
