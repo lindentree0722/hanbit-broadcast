@@ -6,9 +6,9 @@ import math
 import ssl
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from match_state import Match
+from broadcast_state import BroadcastState, DEFAULT_LABELS
 from graphics_config import load as load_graphics
 from urllib.parse import urlsplit
 
@@ -43,22 +43,19 @@ def read_game():
         conn.close()
 
 
-def collect():
-    match = Match(":memory:", "session")
-    while True:
+def collect(state, stop, reader=read_game):
+    while not stop.is_set():
+        generation = state.generation()
         try:
-            frame = read_game()
-            now = time.time()
-            if all(match.update(k, v, now) for k, v in frame.items()):
-                Board.latest = (time.monotonic(), frame)
-        except (OSError, http.client.HTTPException, KeyError, ValueError, TypeError):
+            frame = reader()
+            if not stop.is_set():
+                state.accept(frame, generation)
+        except (OSError, http.client.HTTPException, KeyError, ValueError, TypeError, OverflowError):
             pass
-        time.sleep(.5)
+        stop.wait(.5)
 
 
 class Board(BaseHTTPRequestHandler):
-    latest = (-math.inf, {})
-    labels = ["BLUE", "RED", "한빛제 결승"]
     html = Path(__file__).with_name("scoreboard.html").read_bytes()
 
     def log_message(self, *args):
@@ -73,8 +70,7 @@ class Board(BaseHTTPRequestHandler):
         elif path == "/graphics-state":
             body, mime = json.dumps(load_graphics(), ensure_ascii=False).encode(), "application/json"
         elif path == "/state":
-            stamp, frame = self.latest
-            data = dict(frame, labels=self.labels) if time.monotonic()-stamp < 3 else None
+            data = self.server.broadcast.snapshot()["output"]
             body, mime = json.dumps(data).encode(), "application/json"
         else:
             self.send_error(404)
@@ -87,13 +83,41 @@ class Board(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+class BroadcastServer:
+    def __init__(self, state=None, port=8765, reader=read_game):
+        self.state = state or BroadcastState()
+        self.stop = threading.Event()
+        self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
+        self.http.broadcast = self.state
+        self.reader = reader
+        self.address = "http://127.0.0.1:" + str(self.http.server_port)
+        self.worker = threading.Thread(target=collect, args=(self.state, self.stop, self.reader), daemon=True)
+        self.web = threading.Thread(target=self.http.serve_forever, kwargs={"poll_interval": .1}, daemon=True)
+
+    def start(self):
+        self.web.start()
+        self.worker.start()
+
+    def close(self):
+        self.stop.set()
+        if self.web.is_alive():
+            self.http.shutdown()
+            self.web.join()
+        self.http.server_close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    for name, default in zip(("blue", "red", "stage"), Board.labels):
+    for name, default in zip(("blue", "red", "stage"), DEFAULT_LABELS):
         parser.add_argument("--"+name, default=default)
     args = parser.parse_args()
-    Board.labels = [args.blue, args.red, args.stage]
-    with HTTPServer(("127.0.0.1", 8765), Board) as server:
-        threading.Thread(target=collect, daemon=True).start()
-        print("OBS: http://127.0.0.1:8765/  |  Ctrl+C to stop")
-        server.serve_forever()
+    server = BroadcastServer(BroadcastState([args.blue, args.red, args.stage]))
+    server.start()
+    print("OBS:", server.address, "| Ctrl+C to stop")
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.close()

@@ -3,3 +3,5 @@ v0.0.2 · match_state.py 구현. 합성 데이터 단위 테스트 7개 통과. 
 Phase 1 진단 초안. PROBE.md 참고. 분석기 포함 11개 단위 테스트 통과. Windows 실행 미검증.
 개발용 scoreboard.py + scoreboard.html. 14개 단위 검사 통과. 집계값 2건 HTTP 및 JS 모의 DOM 확인. 실제 OBS 미검증.
 방송 그래픽 6종 및 CSS 전환 초안. graphics_config.py/graphics.html, 기존 서버 /graphics 와 /graphics-state 연결. 가상 데이터 테스트 표시. Python 단위 테스트 18개, Node 모의 DOM 7화면, HTTP 4경로 통과. OBS 및 실제 브라우저 시각 미검증.
+
+P0 운영 제어판 초안. desktop.py, broadcast_state.py, 기존 HTTP 서버 통합. 자동 프레임 원자적 승인, 3초 미승인 숨김, 수동 킬·시간, 수동 잠금 해제/경기 리셋, 수집 중 리셋 이전 응답 폐기, 운영자 숨김 구현. Python 27개 테스트(HTTP 통합 포함), Node 모의 DOM 7화면, 컴파일 및 Tk import 통과. Windows GUI와 OBS·관전 실측 미검증.

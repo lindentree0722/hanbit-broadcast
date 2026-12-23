@@ -1,0 +1,117 @@
+"""Local-only operator panel (Python/Tk, no OBS dependency)."""
+import tkinter as tk
+from tkinter import ttk, messagebox
+from broadcast_state import BroadcastState, DEFAULT_LABELS
+from scoreboard import BroadcastServer
+from graphics_config import load
+
+
+class Panel:
+    def __init__(self, root, server):
+        self.root, self.server = root, server
+        self.state = server.state
+        root.title("Hanbit Broadcast — 운영 제어판")
+        root.geometry("660x560")
+        root.minsize(600, 530)
+        outer = ttk.Frame(root, padding=20)
+        outer.pack(fill="both", expand=True)
+        outer.columnconfigure(1, weight=1)
+        ttk.Label(outer, text="HANBIT BROADCAST", font=("Segoe UI", 18, "bold")).grid(
+            row=0, columnspan=3, sticky="w", pady=(0, 8))
+        self.status = tk.StringVar()
+        self.live = tk.StringVar()
+        ttk.Label(outer, textvariable=self.status).grid(row=1, columnspan=3, sticky="w")
+        ttk.Label(outer, textvariable=self.live, font=("Segoe UI", 15, "bold")).grid(
+            row=2, columnspan=3, sticky="w", pady=(8, 16))
+        self.labels = [tk.StringVar(value=value) for value in self.state.snapshot()["labels"]]
+        for i, (title, var) in enumerate(zip(("블루팀", "레드팀", "경기명"), self.labels), 3):
+            ttk.Label(outer, text=title).grid(row=i, column=0, sticky="w", pady=3)
+            ttk.Entry(outer, textvariable=var).grid(row=i, column=1, columnspan=2, sticky="ew", padx=(12, 0))
+        ttk.Button(outer, text="팀·경기명 적용", command=self.apply_labels).grid(row=6, columnspan=3, sticky="e", pady=6)
+        ttk.Separator(outer).grid(row=7, columnspan=3, sticky="ew", pady=10)
+        self.manual = [tk.StringVar(value="") for _ in range(3)]
+        for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
+            ttk.Label(outer, text=title).grid(row=i, column=0, sticky="w", pady=3)
+            ttk.Entry(outer, textvariable=var).grid(row=i, column=1, sticky="ew", padx=12)
+        ttk.Button(outer, text="현재 값 가져오기", command=self.copy_current).grid(row=8, column=2, sticky="ew")
+        ttk.Button(outer, text="수동 점수 적용", command=self.apply_manual).grid(row=9, column=2, sticky="ew")
+        ttk.Button(outer, text="자동 복귀 / 경기 리셋", command=self.reset).grid(row=10, column=2, sticky="ew")
+        ttk.Button(outer, text="점수판 숨기기", command=lambda: self.state.hide()).grid(row=11, column=1, sticky="ew", padx=12, pady=10)
+        ttk.Button(outer, text="점수판 표시", command=lambda: self.state.hide(False)).grid(row=11, column=2, sticky="ew")
+        ttk.Label(outer, text="OBS 브라우저 소스 주소").grid(row=12, columnspan=3, sticky="w")
+        self.address = tk.StringVar(value=server.address + "/")
+        ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
+            row=13, columnspan=3, sticky="ew", pady=(3, 5))
+        ttk.Label(outer, text="자동 연결이 끊기면 점수판만 숨깁니다. OBS 장면 제어는 아직 미연동.").grid(
+            row=14, columnspan=3, sticky="w")
+        root.protocol("WM_DELETE_WINDOW", self.close)
+        self.refresh()
+
+    def apply_labels(self):
+        try:
+            self.state.set_labels([v.get() for v in self.labels])
+        except ValueError as e:
+            messagebox.showerror("입력 오류", str(e), parent=self.root)
+
+    def copy_current(self):
+        frame = self.state.snapshot()["frame"]
+        if frame is None:
+            messagebox.showinfo("점수판", "현재 사용할 수 있는 값이 없습니다.", parent=self.root)
+            return
+        for var, key in zip(self.manual, ("blue_kills", "red_kills", "clock")):
+            var.set(str(frame[key]))
+
+    def apply_manual(self):
+        try:
+            self.state.set_manual(dict(zip(("blue_kills", "red_kills", "clock"),
+                                           [int(v.get()) for v in self.manual])))
+        except ValueError:
+            messagebox.showerror("입력 오류", "킬 0~999, 시간 0~86400초를 모두 입력하세요.", parent=self.root)
+
+    def reset(self):
+        if messagebox.askyesno("자동 복귀", "수동 값과 이전 자동 표본을 삭제하고 새 데이터를 받을까요?", parent=self.root):
+            self.state.resume_auto()
+            for var in self.manual:
+                var.set("")
+
+    def refresh(self):
+        snap = self.state.snapshot()
+        connection = "자동 데이터 수신 중" if snap["fresh"] else "자동 데이터 없음 / 지연 / 검증 실패"
+        mode = "수동" if snap["mode"] == "manual" else "자동"
+        output = "숨김" if snap["output"] is None else "표시"
+        self.status.set(f"{connection}  |  {mode} 모드  |  점수판 {output}")
+        frame = snap["frame"]
+        if frame:
+            minutes, seconds = divmod(frame["clock"], 60)
+            self.live.set(f'{snap["labels"][0]}  {frame["blue_kills"]} : {frame["red_kills"]}  {snap["labels"][1]}  ·  {minutes:02}:{seconds:02}')
+        else:
+            self.live.set("— : —   ·   --:--")
+        self.root.after(250, self.refresh)
+
+    def close(self):
+        if messagebox.askyesno("종료", "종료하면 중계 오버레이 서버도 중지됩니다. 종료할까요?", parent=self.root):
+            self.root.destroy()
+
+
+def main():
+    root = tk.Tk()
+    root.withdraw()
+    config = load()
+    labels = [config["teams"][0]["name"], config["teams"][1]["name"], config["stage"]] if config else DEFAULT_LABELS
+    try:
+        server = BroadcastServer(BroadcastState(labels))
+    except OSError:
+        messagebox.showerror("서버 시작 실패", "포트 8765 사용 중 또는 시작 실패. 기존 scoreboard.py 등을 종료한 뒤 다시 시작하세요.", parent=root)
+        root.destroy()
+        return
+    try:
+        server.start()
+        Panel(root, server)
+        root.deiconify()
+        root.mainloop()
+    finally:
+        server.close()
+
+
+if __name__ == "__main__":
+    main()
