@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Hanbit · Score</title>
+<style>
+body{margin:0;font:700 1.22vw "Malgun Gothic",sans-serif;text-align:center;color:white}
+main{margin:auto;width:56vw;display:grid;grid-template-columns:1fr 5vw 9vw 5vw 1fr;align-items:center;background:#101620;clip-path:polygon(0 0,100% 0,97% 100%,3% 100%)}
+[hidden]{display:none}span,small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+span{line-height:3.8vw;padding:0 1.9vw;background:linear-gradient(110deg,#1644e3,#182548);box-shadow:inset 0 -.22vw #598aff}
+span:last-child{background:linear-gradient(110deg,#431932,#bc2546);box-shadow:inset 0 -.22vw #ff6275}
+b{font:900 2.4vw Arial}section{background:white;color:#111827;height:3.8vw;display:grid;align-content:center}
+small{color:#245bff;font-size:.76vw}time{font:800 1.65vw Arial;font-variant-numeric:tabular-nums}
+</style>
+<main hidden><span></span><b></b><section><small></small><time></time></section><b></b><span></span></main>
+<script>
+const board=document.querySelector('main')
+async function refresh(){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),1200)
+ try{
+  const res=await fetch('/state',{signal:ctrl.signal,cache:'no-store'})
+  const data=await res.json()
+  if(!res.ok||!data)throw Error()
+  const [left,right,stage]=data.labels
+  const clock=[Math.floor(data.clock/60),data.clock%60].map(n=>String(n).padStart(2,'0')).join(':')
+  const values=[left,data.blue_kills,stage,clock,data.red_kills,right]
+  board.querySelectorAll('span,b,small,time').forEach((el,i)=>el.textContent=values[i])
+  board.hidden=false
+ }catch{board.hidden=true}
+ finally{clearTimeout(timer);setTimeout(refresh,500)}
+}
+refresh()
+</script></html>
