@@ -2,3 +2,4 @@
 develop에서 python -m unittest -v 실행. 경기별로 고유 ID와 단일 작성자를 사용한다. match_state.py의 지연 3초, 숨김 10초, 골드 급증 기준은 임시값이다. 실제 수집 주기와 비교할 것. 수동 해제는 manual + None. OCR은 다중 프레임 검증 후 전달해야 하며 해당 수집기는 아직 없다. 로컬과 원격 Git 이력이 다르므로 다음 작업은 원격 develop을 기준으로 진행한다.
 먼저 HanbitProbe.cmd 결과를 분석한다. 리플레이와 사설 관전은 따로 기록한다. OCR은 필요한 원본 HUD 영역 확인 후에만 진행한다.
 SCOREBOARD.md 참고. 실시간 5v5 raw API와 원본 HUD 대조 필요. 현재 골드·오브젝트 제외. 탐색 시 세션 재시작.
+GRAPHICS.md 참조. local/graphics.json은 실제 명단 포함 가능하므로 Git 제외 유지. 다음은 Astra Light로 OBS와 사설 관전, OCR 실측 및 운영자 제어판 통합. 전환 영상·실시간 세부 통계·자동 MVP 후보는 아직 없음.

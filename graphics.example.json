@@ -1,0 +1,12 @@
+{
+  "stage": "결승전",
+  "teams": [
+    {"name": "블루팀", "players": []},
+    {"name": "레드팀", "players": []}
+  ],
+  "start": null,
+  "bracket": [],
+  "casters": [],
+  "result": null,
+  "mvp": null
+}

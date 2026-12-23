@@ -9,6 +9,8 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from match_state import Match
+from graphics_config import load as load_graphics
+from urllib.parse import urlsplit
 
 
 def parse(data):
@@ -63,9 +65,14 @@ class Board(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        if self.path == "/":
+        path = urlsplit(self.path).path
+        if path == "/":
             body, mime = self.html, "text/html"
-        elif self.path == "/state":
+        elif path == "/graphics":
+            body, mime = Path(__file__).with_name("graphics.html").read_bytes(), "text/html"
+        elif path == "/graphics-state":
+            body, mime = json.dumps(load_graphics(), ensure_ascii=False).encode(), "application/json"
+        elif path == "/state":
             stamp, frame = self.latest
             data = dict(frame, labels=self.labels) if time.monotonic()-stamp < 3 else None
             body, mime = json.dumps(data).encode(), "application/json"
