@@ -14,8 +14,8 @@ class Panel:
         self.state = server.state
         self.obs_panel = None
         root.title("Hanbit Broadcast — 운영 제어판")
-        root.geometry("660x650")
-        root.minsize(600, 620)
+        root.geometry("720x720")
+        root.minsize(680, 690)
         outer = ttk.Frame(root, padding=20)
         outer.pack(fill="both", expand=True)
         outer.columnconfigure(1, weight=1)
