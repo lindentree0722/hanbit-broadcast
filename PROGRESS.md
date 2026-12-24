@@ -7,3 +7,5 @@ Phase 1 진단 초안. PROBE.md 참고. 분석기 포함 11개 단위 테스트 
 P0 운영 제어판 초안. desktop.py, broadcast_state.py, 기존 HTTP 서버 통합. 자동 프레임 원자적 승인, 3초 미승인 숨김, 수동 킬·시간, 수동 잠금 해제/경기 리셋, 수집 중 리셋 이전 응답 폐기, 운영자 숨김 구현. Python 27개 테스트(HTTP 통합 포함), Node 모의 DOM 7화면, 컴파일 및 Tk import 통과. Windows GUI와 OBS·관전 실측 미검증.
 
 P0 OBS 제어 연동 초안. WebSocket 5.x 인증 및 루프백 고정, 기존 장면 목록/현재 프로그램 장면 조회, 슬롯별 장면 전환, 전환 후 재조회, 연결 오류 시 명령 재시도 금지 및 수동 재연결, 독립 비상 장면 구성 절차. Python 34개 테스트(실제 로컬 WebSocket 모의 서버 포함), Node 모의 DOM 7화면 통과. 실제 OBS 및 Windows GUI, 장면 모음/단축키/EXE는 별도 검증.
+
+Windows 전역 장면 키 1~4 선택 활성화 구현. 모의 등록·충돌·해제·지연 포함 Python 37개 통과. 실제 Windows/롤/OBS 미검증.
