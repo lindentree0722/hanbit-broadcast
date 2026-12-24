@@ -15,3 +15,5 @@ Windows 전역 장면 키 1~4 선택 활성화 구현. 모의 등록·충돌·�
 관전 키 7개 및 카메라 상태 등록, 적용 후 조회. 모의 테스트 포함 50개 통과.
 메인 및 OBS 제어창 전용 QWER로 전환. Windows 전역 등록 제거. 기존 리플레이 유지.
 운영창 전용 선수 10명, Space 자동 카메라, Enter 추정 위치 복귀 추가. Python 52개 및 두 창에서 키 라우팅 22개씩 확인.
+
+일반게임 관전 실측 1회(3표본). OBS 실행 확인, 4455 연결 실패. replay/game·playback·render 각 HTTP 404(3/3), liveclientdata/gamestats 200/파싱 성공이나 시간 유효값 미확인, allgamedata·playerlist·eventdata HTTP 200/진단 파서 실패(3/3). API 필드 미지원은 아직 결론 내리지 않는다. 별도 테스트용 LiveCheck2는 UTF-8 원문 수신과 .NET JSON/Powershell 이중 파싱 및 상태 메타데이터로 보강. 사용자 OBS 서버 설정 적용 보고. 다음은 재측정.
