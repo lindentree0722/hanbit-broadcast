@@ -15,8 +15,8 @@ class Panel:
         self.state = server.state
         self.obs_panel = None
         root.title("Hanbit Broadcast — 운영 제어판")
-        root.geometry("660x650")
-        root.minsize(600, 620)
+        root.geometry("720x725")
+        root.minsize(650, 680)
         outer = ttk.Frame(root, padding=20)
         outer.pack(fill="both", expand=True)
         outer.columnconfigure(1, weight=1)
@@ -64,6 +64,7 @@ class Panel:
     def open_obs(self):
         if self.obs_panel is None or self.obs_panel.closed:
             self.obs_panel = OBSPanel(self.root)
+            self.replay.install(self.obs_panel.win)
         else:
             self.obs_panel.win.lift()
 
