@@ -1,7 +1,7 @@
 """OBS controls on a separate window; all I/O runs off the Tk event loop."""
 import queue
 import time
-from scene_keys import SceneKeys
+from scene_keys import bind_scenes, SCENE_KEYS
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -77,7 +77,7 @@ class OBSPanel:
         self.buttons = []
         self.combos = []
         for i, label in enumerate(SLOTS, start=1):
-            key = f"F{i}" if i <= 4 else "Ctrl+Shift+5"
+            key = SCENE_KEYS[i-1] if i <= 4 else "Ctrl+Shift+5"
             ttk.Label(pane, text=f"{label} · {key}").grid(row=i+2, column=0, sticky="w", pady=4)
             var = tk.StringVar()
             combo = ttk.Combobox(pane, textvariable=var, state="readonly")
@@ -87,67 +87,13 @@ class OBSPanel:
             self.slots.append(var)
             self.combos.append(combo)
             self.buttons.append(button)
-            if i <= 4:
-                self.win.bind(f"<KeyPress-F{i}>",
-                              lambda event, index=i-1: self.function_key(event, index))
-            else:
-                self.win.bind("<Control-Shift-KeyPress-5>", lambda e: self.shortcut(4))
-        self.win.bind("<Control-Shift-KeyPress-percent>", lambda e: self.shortcut(4))
+        bind_scenes(self.win, self.shortcut)
         ttk.Label(pane, text="비상: OBS 자체 장면 단축키 또는 장면 목록을 사용하세요.\n이 창은 송출 시작/종료나 OBS 설정을 변경하지 않습니다.", wraplength=550).grid(
             row=8, columnspan=3, sticky="w", pady=(18, 0))
-        self.keys = None
         self.pending_key = None
         self.action = None
-        self.key_button = ttk.Button(pane, text="전역 키 켜기", command=self.toggle_keys)
-        self.key_button.grid(row=9, column=0, pady=10)
-        self.key_status = tk.StringVar(value="창 내부 단축키만 사용")
-        ttk.Label(pane, textvariable=self.key_status).grid(row=9, column=1, columnspan=2, sticky="w")
         self.win.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
-
-    def disable_keys(self, reason="창 내부 단축키만 사용"):
-        if self.keys:
-            self.keys.close()
-            self.keys = None
-        self.pending_key = None
-        self.key_button.configure(text="전역 키 켜기")
-        self.key_status.set(reason)
-
-    def toggle_keys(self):
-        if self.keys:
-            self.disable_keys()
-            return
-        names = [v.get() for v in self.slots[:4]]
-        if not self.connected or len(set(names)) != 4 or not all(n in self.names for n in names):
-            self.key_status.set("연결 후 서로 다른 장면 4개를 지정하세요.")
-            return
-        self.keys = SceneKeys()
-        self.key_button.configure(text="전역 키 끄기")
-        self.key_status.set("등록 중…")
-        self.keys.thread.start()
-
-    def check_keys(self):
-        while self.keys:
-            try:
-                kind, value = self.keys.events.get_nowait()
-            except queue.Empty:
-                break
-            if kind == "error":
-                self.disable_keys(value)
-            elif kind == "ready":
-                self.key_status.set("전역 F1~F4 활성화")
-            elif kind == "key":
-                index, stamp = value
-                if self.connected and not isinstance(self.win.focus_get(), (tk.Entry, ttk.Entry)):
-                    if not self.busy or self.action == "poll":
-                        self.pending_key = (index, stamp)
-        if self.pending_key and not self.busy:
-            index, stamp = self.pending_key
-            self.pending_key = None
-            if self.connected and time.monotonic() - stamp < .6:
-                self.switch(index)
-            else:
-                self.key_status.set("입력 지연으로 취소 · 장면 확인 후 다시 누르세요")
 
     def submit(self, action, value=None):
         if self.busy or self.closed:
@@ -163,7 +109,7 @@ class OBSPanel:
             messagebox.showinfo("OBS 연결", "OBS WebSocket 암호를 입력하세요.", parent=self.win)
             return
         if self.submit("connect", self.password.get()):
-            self.disable_keys()
+            self.pending_key = None
             self.connected = False
             self.password.set("")
             self.status.set("연결 중…")
@@ -179,25 +125,19 @@ class OBSPanel:
         if self.submit("switch", scene):
             self.status.set("전환 요청 중…")
 
-    def function_key(self, event, index):
-        # Ignore Shift, Control and Alt (including Windows Alt+F4).
-        if event.state & 0x2000D:
-            return
-        return self.shortcut(index)
-
     def shortcut(self, index):
-        if self.keys and index < 4:
-            return "break"
-        # Do not send a scene command while typing a password.
-        if not isinstance(self.win.focus_get(), (ttk.Entry, tk.Entry, ttk.Combobox)):
+        if not self.connected:
+            self.status.set("OBS 연결 후 장면을 선택하세요")
+        elif self.busy and self.action == "poll":
+            self.pending_key = (index, time.monotonic())
+        else:
             self.switch(index)
-        return "break"
 
     def update_widgets(self):
         self.connect_button.configure(state="disabled" if self.busy else "normal")
         for button, combo in zip(self.buttons, self.combos):
             button.configure(state="normal" if self.connected and not self.busy else "disabled")
-            combo.configure(state="readonly" if self.connected and not self.busy and not self.keys else "disabled")
+            combo.configure(state="readonly" if self.connected and not self.busy else "disabled")
 
     def refresh(self):
         if self.closed:
@@ -209,7 +149,7 @@ class OBSPanel:
         else:
             self.busy = False
             if error:
-                self.disable_keys()
+                self.pending_key = None
                 self.connected = False
                 self.names = []
                 self.status.set(error)
@@ -224,13 +164,15 @@ class OBSPanel:
                     combo.configure(values=self.names)
                     if var.get() not in self.names:
                         var.set("")
-                if self.keys and any(not v.get() for v in self.slots[:4]):
-                    self.disable_keys("장면 변경으로 전역 키 해제")
                 self.current.set("현재 송출 장면: " + result["current"])
                 if action != "poll":
                     self.status.set("OBS 연결됨" if confirmed else "전환 확인 안 됨 — OBS 화면 직접 확인")
             self.poll_at = time.monotonic() + 2
-        self.check_keys()
+        if self.pending_key and not self.busy:
+            index, stamp = self.pending_key
+            self.pending_key = None
+            if self.connected and time.monotonic() - stamp < .6:
+                self.switch(index)
         self.update_widgets()
         if self.connected and not self.busy and time.monotonic() >= self.poll_at:
             self.submit("poll")
@@ -238,7 +180,7 @@ class OBSPanel:
 
     def close(self):
         # In-flight requests cannot be undone; no pending command is retried.
-        self.disable_keys()
+        self.pending_key = None
         self.closed = True
         self.password.set("")
         self.worker.close()

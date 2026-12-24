@@ -5,6 +5,7 @@ from broadcast_state import BroadcastState, DEFAULT_LABELS
 from scoreboard import BroadcastServer
 from graphics_config import load
 from obs_panel import OBSPanel
+from scene_keys import bind_scenes
 from replay_control import ReplayControls
 
 
@@ -14,8 +15,8 @@ class Panel:
         self.state = server.state
         self.obs_panel = None
         root.title("Hanbit Broadcast — 운영 제어판")
-        root.geometry("720x720")
-        root.minsize(680, 690)
+        root.geometry("660x650")
+        root.minsize(600, 620)
         outer = ttk.Frame(root, padding=20)
         outer.pack(fill="both", expand=True)
         outer.columnconfigure(1, weight=1)
@@ -47,12 +48,18 @@ class Panel:
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
         ttk.Label(outer, text="자동 연결이 끊기면 점수판만 숨깁니다.").grid(
             row=14, columnspan=3, sticky="w")
-        ttk.Button(outer, text="OBS 장면 제어 열기", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
+        ttk.Button(outer, text="OBS 장면 제어   ·   Q 대기    W 밴픽    E 경기    R 결과", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
         replay = ttk.Frame(outer)
         replay.grid(row=16, columnspan=3, sticky="ew")
         self.replay = ReplayControls(root, replay, self.state)
+        bind_scenes(root, self.scene)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
+
+    def scene(self, index):
+        if self.obs_panel is None or self.obs_panel.closed:
+            self.open_obs()
+        self.obs_panel.shortcut(index)
 
     def open_obs(self):
         if self.obs_panel is None or self.obs_panel.closed:
