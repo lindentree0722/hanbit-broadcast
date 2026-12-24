@@ -24,10 +24,18 @@ class SceneTests(unittest.TestCase):
         user.PeekMessageW.side_effect = receive
         keys.listen(user)
         self.assertEqual(user.RegisterHotKey.call_args_list,
-                         [call(None, n, 0x4006, 48+n) for n in range(1, 5)])
+                         [call(None, n, 0x4000, 0x6F+n) for n in range(1, 5)])
         self.assertEqual(keys.events.get_nowait()[0], "ready")
         self.assertEqual(keys.events.get_nowait()[1][0], 2)
         self.assertEqual(user.UnregisterHotKey.call_count, 4)
+
+    def test_unmodified_function_keys_only(self):
+        panel = Mock()
+        for index in range(4):
+            OBSPanel.function_key(panel, Mock(state=0), index)
+        for mask in (1, 4, 8, 0x20000):
+            OBSPanel.function_key(panel, Mock(state=mask), 3)
+        self.assertEqual(panel.shortcut.call_args_list, [call(i) for i in range(4)])
 
     def test_poll_and_stale(self):
         panel = Mock(connected=True, busy=True, action="poll", pending_key=None)

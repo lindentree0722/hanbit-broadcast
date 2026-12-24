@@ -77,7 +77,8 @@ class OBSPanel:
         self.buttons = []
         self.combos = []
         for i, label in enumerate(SLOTS, start=1):
-            ttk.Label(pane, text=f"{label} · Ctrl+Shift+{i}").grid(row=i+2, column=0, sticky="w", pady=4)
+            key = f"F{i}" if i <= 4 else "Ctrl+Shift+5"
+            ttk.Label(pane, text=f"{label} · {key}").grid(row=i+2, column=0, sticky="w", pady=4)
             var = tk.StringVar()
             combo = ttk.Combobox(pane, textvariable=var, state="readonly")
             combo.grid(row=i+2, column=1, sticky="ew", padx=8)
@@ -86,12 +87,11 @@ class OBSPanel:
             self.slots.append(var)
             self.combos.append(combo)
             self.buttons.append(button)
-            # Foreground panel only; avoid stealing game/OBS global hotkeys.
-            self.win.bind(f"<Control-Shift-KeyPress-{i}>", lambda event, index=i-1: self.shortcut(index))
-        self.win.bind("<Control-Shift-KeyPress-exclam>", lambda e: self.shortcut(0))
-        self.win.bind("<Control-Shift-KeyPress-at>", lambda e: self.shortcut(1))
-        self.win.bind("<Control-Shift-KeyPress-numbersign>", lambda e: self.shortcut(2))
-        self.win.bind("<Control-Shift-KeyPress-dollar>", lambda e: self.shortcut(3))
+            if i <= 4:
+                self.win.bind(f"<KeyPress-F{i}>",
+                              lambda event, index=i-1: self.function_key(event, index))
+            else:
+                self.win.bind("<Control-Shift-KeyPress-5>", lambda e: self.shortcut(4))
         self.win.bind("<Control-Shift-KeyPress-percent>", lambda e: self.shortcut(4))
         ttk.Label(pane, text="비상: OBS 자체 장면 단축키 또는 장면 목록을 사용하세요.\n이 창은 송출 시작/종료나 OBS 설정을 변경하지 않습니다.", wraplength=550).grid(
             row=8, columnspan=3, sticky="w", pady=(18, 0))
@@ -135,7 +135,7 @@ class OBSPanel:
             if kind == "error":
                 self.disable_keys(value)
             elif kind == "ready":
-                self.key_status.set("전역 Ctrl+Shift+1~4 활성화")
+                self.key_status.set("전역 F1~F4 활성화")
             elif kind == "key":
                 index, stamp = value
                 if self.connected and not isinstance(self.win.focus_get(), (tk.Entry, ttk.Entry)):
@@ -178,6 +178,12 @@ class OBSPanel:
             return
         if self.submit("switch", scene):
             self.status.set("전환 요청 중…")
+
+    def function_key(self, event, index):
+        # Ignore Shift, Control and Alt (including Windows Alt+F4).
+        if event.state & 0x2000D:
+            return
+        return self.shortcut(index)
 
     def shortcut(self, index):
         if self.keys and index < 4:

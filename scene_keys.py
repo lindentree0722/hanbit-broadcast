@@ -23,9 +23,9 @@ class SceneKeys:
         registered = []
         try:
             for index in range(4):
-                # MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT
-                if not user.RegisterHotKey(None, index+1, 0x4006, ord("1")+index):
-                    self.events.put(("error", f"Ctrl+Shift+{index+1} 등록 실패 · 전역 키 전체 해제"))
+                # MOD_NOREPEAT only, VK_F1 through VK_F4
+                if not user.RegisterHotKey(None, index+1, 0x4000, 0x70+index):
+                    self.events.put(("error", f"F{index+1} 등록 실패 · 전역 키 전체 해제"))
                     return
                 registered.append(index+1)
             self.events.put(("ready", None))
