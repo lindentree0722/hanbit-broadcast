@@ -1,5 +1,6 @@
 """Thread-safe scoreboard snapshots; one whole frame is accepted or rejected."""
 import threading
+from replay_wipe import ReplayWipe
 import time
 
 FIELDS = {"clock": 86400, "blue_kills": 999, "red_kills": 999}
@@ -18,6 +19,7 @@ def checked_frame(frame):
 class BroadcastState:
     def __init__(self, labels=DEFAULT_LABELS, clock=time.monotonic):
         self._lock = threading.Lock()
+        self.wipe = ReplayWipe()
         self._now = clock
         self._generation = 0
         self._frame = None
@@ -57,6 +59,12 @@ class BroadcastState:
         frame = checked_frame(frame)
         with self._lock:
             self._manual = frame
+
+    def reset_samples(self):
+        """Forget the old timeline while preserving manual and hidden modes."""
+        with self._lock:
+            self._generation += 1
+            self._frame = self._stamp = None
 
     def resume_auto(self):
         # Require a fresh response and discard requests already in flight.

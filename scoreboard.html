@@ -7,15 +7,51 @@ span{line-height:3.8vw;padding:0 1.9vw;background:linear-gradient(110deg,#1644e3
 span:last-child{background:linear-gradient(110deg,#431932,#bc2546);box-shadow:inset 0 -.22vw #ff6275}
 b{font:900 2.4vw Arial}section{background:white;color:#111827;height:3.8vw;display:grid;align-content:center}
 small{color:#245bff;font-size:.76vw}time{font:800 1.65vw Arial;font-variant-numeric:tabular-nums}
+body{overflow:hidden}
+#replay{position:fixed;inset:0;display:grid;place-content:center;background:#0c1527;color:#fff;
+font:900 4vw Arial;letter-spacing:.15em;transform:translateX(-105%);pointer-events:none;
+border-inline:1vw solid #3874ff;box-shadow:0 0 0 .3vw #edf5ff}
+#replay.active{animation:enter .31s cubic-bezier(.3,0,.2,1) forwards}
+#replay.leave{animation:exit .32s ease-in forwards}
+@keyframes enter{to{transform:translateX(0)}}
+@keyframes exit{from{transform:translateX(0)}to{transform:translateX(105%)}}
 </style>
+<div id="replay">REPLAY</div>
 <main hidden><span></span><b></b><section><small></small><time></time></section><b></b><span></span></main>
 <script>
 const board=document.querySelector('main')
+const wipe=document.querySelector('#replay')
+let lastCue=null, active=null, started=0, watchdog
+function reveal(id){
+ if(active!==id || !id)return
+ active=null
+ wipe.className='leave'
+}
+function transition(id){
+ if(!id){
+  if(active && performance.now()-started>600)reveal(active)
+  return
+ }
+ if(id===lastCue)return
+ lastCue=active=id
+ started=performance.now()
+ clearTimeout(watchdog)
+ watchdog=setTimeout(()=>reveal(id),2200)
+ wipe.className='active'
+}
+wipe.addEventListener('animationend',event=>{
+ if(event.animationName!=='enter'||!active)return
+ const id=active
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(active===id)fetch('/covered',{method:'POST',body:id}).catch(()=>reveal(id))
+ }))
+})
 async function refresh(){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),1200)
  try{
-  const res=await fetch('/state',{signal:ctrl.signal,cache:'no-store'})
-  const data=await res.json()
+  const res=await fetch('/overlay',{signal:ctrl.signal,cache:'no-store'})
+  const {score:data,cue}=await res.json()
+  transition(cue)
   if(!res.ok||!data)throw Error()
   const [left,right,stage]=data.labels
   const clock=[Math.floor(data.clock/60),data.clock%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -23,7 +59,7 @@ async function refresh(){
   board.querySelectorAll('span,b,small,time').forEach((el,i)=>el.textContent=values[i])
   board.hidden=false
  }catch{board.hidden=true}
- finally{clearTimeout(timer);setTimeout(refresh,500)}
+ finally{clearTimeout(timer);setTimeout(refresh,150)}
 }
 refresh()
 </script></html>

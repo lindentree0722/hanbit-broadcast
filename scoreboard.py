@@ -61,6 +61,14 @@ class Board(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_POST(self):
+        if self.path != "/covered" or self.headers.get("Content-Length") != "32":
+            self.send_error(400)
+            return
+        token = self.rfile.read(32).decode("ascii", "replace")
+        self.send_response(204 if self.server.broadcast.wipe.acknowledge(token) else 409)
+        self.end_headers()
+
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == "/":
@@ -69,6 +77,10 @@ class Board(BaseHTTPRequestHandler):
             body, mime = Path(__file__).with_name("graphics.html").read_bytes(), "text/html"
         elif path == "/graphics-state":
             body, mime = json.dumps(load_graphics(), ensure_ascii=False).encode(), "application/json"
+        elif path == "/overlay":
+            state = self.server.broadcast
+            body = json.dumps(dict(score=state.snapshot()["output"], cue=state.wipe.poll())).encode()
+            mime = "application/json"
         elif path == "/state":
             data = self.server.broadcast.snapshot()["output"]
             body, mime = json.dumps(data).encode(), "application/json"

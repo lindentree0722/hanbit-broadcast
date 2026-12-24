@@ -11,3 +11,4 @@ P0 OBS 제어 연동 초안. WebSocket 5.x 인증 및 루프백 고정, 기존 �
 Windows 전역 장면 키 1~4 선택 활성화 구현. 모의 등록·충돌·해제·지연 포함 Python 37개 통과. 실제 Windows/롤/OBS 미검증.
 
 장면 키를 F1~F4로 변경. MVP는 창 내부 Ctrl+Shift+5 유지.
+열린 롤 리플레이 제어 및 Backspace 전환 구현. 46개 테스트와 WebKit 전환 확인 신호 통과. 게임과 OBS 실기 미검증.
