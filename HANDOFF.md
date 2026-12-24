@@ -16,3 +16,5 @@ DESKTOP.md 관전 조작 참고. 카메라 모드는 세션별 등록. 사설 �
 최신 변경은 제어판 포커스 한정 QWER 대기·밴픽·경기·결과. 이전 전역 키 안내는 폐기. 리플레이 변경 보류.
 최신 키는 DESKTOP.md 참조. 제어창 두 곳에서 입력. 롤 포커스 변경 없음. 선수 시점 및 미등록 카메라는 Windows 창 메시지로 요청하며 실제 동작 검증 필요.
 2026-12-24 일반 관전 첫 진단: OBS 실행 중 4455 연결 실패, Replay API 3경로 모두 404, Live Client API 3경로 HTTP 200 후 진단 파서 실패, gamestats 시간 미확인. 사용자 OBS 설정 적용, 수정 진단 파일 HanbitLiveCheck2.cmd 별도 제공. 재검증 결과로 P0 범위를 결정할 것. 원본 JSON을 공개 저장소에 올리지 않는다.
+
+LiveCheck2: OBS 연결 및 일반 관전 Live Client API 수집 통과. 시간/킬/5v5/CS/KDA/아이템/처치 이벤트 확보. 일반 관전 기준 골드·피해량 유효값 미확인. Replay API 활성화 여부 불명으로 404의 관전 지원 여부는 판단 유보. Riot 공식 안내(https://developer.riotgames.com/docs/lol#replay-api)에 따라 기존 game.cfg [General]에 EnableReplayApi=1 설정 후 관전 세션을 다시 열고 동일 진단 도구를 재실행. 다음 실기는 실제 제어판/OBS 4개 장면 구성 및 QWER 전환, 오버레이 대조, 선수/자동 카메라 및 관전 되감기 분리 테스트. 사설 게임과 학교 PC 별도 검증.

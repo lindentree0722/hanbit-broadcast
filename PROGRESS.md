@@ -17,3 +17,5 @@ Windows 전역 장면 키 1~4 선택 활성화 구현. 모의 등록·충돌·�
 운영창 전용 선수 10명, Space 자동 카메라, Enter 추정 위치 복귀 추가. Python 52개 및 두 창에서 키 라우팅 22개씩 확인.
 
 일반게임 관전 실측 1회(3표본). OBS 실행 확인, 4455 연결 실패. replay/game·playback·render 각 HTTP 404(3/3), liveclientdata/gamestats 200/파싱 성공이나 시간 유효값 미확인, allgamedata·playerlist·eventdata HTTP 200/진단 파서 실패(3/3). API 필드 미지원은 아직 결론 내리지 않는다. 별도 테스트용 LiveCheck2는 UTF-8 원문 수신과 .NET JSON/Powershell 이중 파싱 및 상태 메타데이터로 보강. 사용자 OBS 서버 설정 적용 보고. 다음은 재측정.
+
+일반게임 관전 재측정(2026-12-24, 3표본): OBS 33.0.3 WebSocket Hello/암호 인증/장면 목록 조회 성공(장면 1개). Live Client API allgamedata·playerlist·eventdata·gamestats JSON 파싱 모두 3/3 성공. 시간 진행, 양 팀 각 5명, 킬 변동, KDA/CS/아이템 및 챔피언 처치·포탑 이벤트 확인. 총 골드·피해량은 이 진단에서 유효값 미확인. Replay API 3경로 404 지속; 사용자는 활성화하지 않았을 가능성을 알림. Riot 공식 game.cfg 활성화 후 재시작하고 관전에서 재측정 필요. 장면 전환 및 실제 제어판 동작은 아직 미검증.
