@@ -10,6 +10,7 @@ import queue
 import ssl
 import threading
 import time
+import sys
 import tkinter as tk
 from tkinter import ttk
 
@@ -62,6 +63,26 @@ def seconds(data, key):
     return v
 
 
+def seek_log(message):
+    if sys.stdout is not None:
+        try:
+            print("[Hanbit seek] " + message, flush=True)
+        except (OSError, UnicodeError):
+            pass
+
+
+def tracked_playback(body=None):
+    if body is None:
+        seek_log("GET playback")
+        state = playback()
+        seek_log(f"time={seconds(state, 'time'):.2f} seeking={state.get('seeking') is True}")
+        return state
+    seek_log(f"POST target={seconds(body, 'time'):.2f}")
+    response = playback(body)
+    seek_log("POST accepted")
+    return response
+
+
 class SeekPending(Exception):
     pass
 
@@ -75,7 +96,7 @@ def confirm_seek(pid, target, read, current_pid, wait=time.sleep):
             raise SeekPending("경기 변경 · 예약 취소")
         if not state.get("seeking") and abs(seconds(state, "time") - target) <= 3:
             return
-    raise SeekPending("시간 이동 미확인 · 롤 시간 확인 후 다시 시도")
+    raise SeekPending(f"이동 미확인 · 목표 {target:.1f}초 / 실제 {seconds(state, 'time'):.1f}초")
 
 
 def command(key, api=playback, wipe=None):
@@ -91,6 +112,8 @@ def command(key, api=playback, wipe=None):
             target = min(target, seconds(state, "length"))
         request = {"time": target}
     covered = key == "backspace" and wipe is not None and wipe.begin()
+    if key == "backspace":
+        seek_log("overlay confirmed" if covered else "direct seek")
     try:
         api(request)
     finally:
@@ -134,7 +157,11 @@ class ReplayControls:
         self.results = queue.Queue()
         self.busy = False
         self.status = tk.StringVar(value="열린 롤 리플레이 제어 · 입력란 밖에서 사용")
-        ttk.Label(frame, textvariable=self.status).pack(anchor="w")
+        status_row = ttk.Frame(frame)
+        status_row.pack(fill="x")
+        self.direct = tk.BooleanVar(root, False)
+        ttk.Checkbutton(status_row, text="효과 없이 되감기", variable=self.direct).pack(side="right")
+        ttk.Label(status_row, textvariable=self.status, wraplength=455).pack(side="left")
         row = ttk.Frame(frame)
         row.pack(fill="x")
         for key, title in (("backspace", "Backspace · 15초 뒤로"),
@@ -172,12 +199,15 @@ class ReplayControls:
                     side="left", expand=True, fill="x")
 
     def start(self, key, expected_pid=None):
+        if key in ("backspace", "return"):
+            seek_log(f"input={key} busy={self.busy}")
         if self.busy:
             previous = self.pending[-1] if self.pending else self.active
             if len(self.pending) < 2 and (previous, key) in (("return", "backspace"), ("backspace", "return")):
                 self.pending.append(key)
                 self.status.set("복귀 후 되감기 예약" if key == "backspace" else "되감기 후 복귀 예약")
             return
+        self.skip_wipe = self.direct.get()
         self.expected_pid = expected_pid
         self.completed_pid = None
         self.active = key
@@ -197,14 +227,18 @@ class ReplayControls:
             if key == "space":
                 key = "d"
             if key in ("backspace", "return"):
+                seek_log("GET game")
                 pid = replay_pid()
+                seek_log("session ready")
                 if getattr(self, "expected_pid", None) not in (None, pid):
                     raise SeekPending("경기 변경 · 예약 취소")
                 if key == "backspace":
-                    result = self.cursor.rewind(pid, playback, self.state.wipe, command)
+                    wipe = None if getattr(self, "skip_wipe", False) else self.state.wipe
+                    seek_log("effect disabled" if wipe is None else "effect enabled")
+                    result = self.cursor.rewind(pid, tracked_playback, wipe, command)
                 else:
-                    result = self.cursor.restore(pid, playback, seconds,
-                        lambda target: confirm_seek(pid, target, playback, replay_pid))
+                    result = self.cursor.restore(pid, tracked_playback, seconds,
+                        lambda target: confirm_seek(pid, target, tracked_playback, replay_pid))
                     if result is None:
                         self.results.put("이 경기에서 제어판으로 되감은 기록이 없습니다")
                         return
@@ -220,7 +254,7 @@ class ReplayControls:
                 result = command(key, wipe=self.state.wipe)
             if "time" in result:
                 if key == "backspace":
-                    confirm_seek(pid, result["time"], playback, replay_pid)
+                    confirm_seek(pid, result["time"], tracked_playback, replay_pid)
                 self.state.reset_samples()
                 if key in ("backspace", "return"):
                     self.completed_pid = pid
@@ -232,9 +266,15 @@ class ReplayControls:
             self.state.reset_samples()
             msg = str(exc)
         except OverlayTimeout:
-            msg = "전환 효과 확인 실패 · 되감기 취소"
-        except Exception:
-            msg = "응답 확인 실패 · 롤 리플레이와 EnableReplayApi 설정 확인"
+            seek_log("overlay timeout, no POST")
+            msg = "전환 확인 실패 · 효과 없이 되감기 체크 후 재시도"
+        except Exception as exc:
+            if key in ("backspace", "return"):
+                msg = "시간 제어 실패 · " + type(exc).__name__
+            else:
+                msg = "응답 확인 실패 · 롤 리플레이와 EnableReplayApi 설정 확인"
+        if key in ("backspace", "return"):
+            seek_log(msg)
         self.results.put(msg)
 
     def finish(self):

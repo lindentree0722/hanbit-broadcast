@@ -38,3 +38,5 @@ Windows에서 WIN · 활성과 입력 테스트 확인. 실제 Windows GUI 검�
 선수 선택값 일치 후 추적 실험 클릭 → 화면 확인 → 추적 복원. 자동 카메라 모드, Backspace/Enter 별도 검증.
 
 OBS 경기 브라우저 소스 새로고침 후 Backspace → Enter → Backspace 실기 점검. 화면 전환 오류와 시간 이동 미확인 안내를 구분한다.
+
+입력 테스트 해제, 효과 없이 되감기 체크, 경기 30초 이후 15초 뒤로 버튼으로 확인. CMD [Hanbit seek] 로그로 구분.

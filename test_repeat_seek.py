@@ -66,3 +66,31 @@ class RepeatSeekTests(unittest.TestCase):
         p.completed_pid = None
         p.finish()
         self.assertEqual(p.pending, [])
+
+    def test_first_rewind_no_effect_then_return(self):
+        p = ReplayControls.__new__(ReplayControls)
+        p.skip_wipe, p.state, p.results = True, Mock(), queue.Queue()
+        p.cursor = LiveCursor(lambda: 1)
+        state = {"time": 100.0, "length": 200}
+        def api(body=None):
+            if body:
+                state.update(body)
+            return state.copy()
+        with patch("replay_control.replay_pid", return_value=9), patch("replay_control.playback", api):
+            for key, expected in [("backspace",85), ("return",100), ("backspace",85)]:
+                p.run(key)
+                self.assertEqual(state["time"], expected)
+                self.assertIn("수락", p.results.get_nowait())
+        p.state.wipe.begin.assert_not_called()
+
+    def test_no_double_post_on_timeout(self):
+        from replay_wipe import OverlayTimeout
+        p = ReplayControls.__new__(ReplayControls)
+        p.skip_wipe, p.state, p.results = False, Mock(), queue.Queue()
+        p.cursor = LiveCursor()
+        p.state.wipe.begin.side_effect = OverlayTimeout()
+        with patch("replay_control.replay_pid", return_value=9), patch(
+                "replay_control.playback", return_value={"time":100}) as api:
+            p.run("backspace")
+            api.assert_called_once_with()
+            self.assertIn("효과 없이", p.results.get_nowait())
