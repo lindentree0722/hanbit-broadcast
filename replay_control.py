@@ -2,6 +2,7 @@
 from replay_wipe import OverlayTimeout
 from live_cursor import LiveCursor
 from camera_watch import open_watch
+from spectator_selection import Selection, SLOTS, LABELS
 import http.client
 import json
 import math
@@ -20,8 +21,7 @@ VIEW = {"o": ("interfaceScoreboard", "하단 점수판"),
         "h": ("interfaceAll", "롤 HUD"),
         "f": ("fogOfWar", "전장의 안개")}
 CAM = {"d": "자동", "s": "수동"}
-PLAYER_KEYS = frozenset([*"12345", *(f"f{i}" for i in range(1, 6))])
-PLAYER_UNAVAILABLE = "선수 선택 API 미확인 · 롤 관전 창에서 직접 선택"
+PLAYER_KEYS = frozenset(SLOTS)
 
 
 def playback(body=None):
@@ -133,7 +133,15 @@ class ReplayControls:
             side="left", expand=True, fill="x")
         camera_row = ttk.Frame(frame)
         camera_row.pack(fill="x")
-        ttk.Label(camera_row, text="선수 선택은 롤 관전 창에서 직접 조작").pack(side="left")
+        self.selection = Selection()
+        picker = ttk.Combobox(camera_row, values=LABELS, state="readonly", width=10)
+        picker.current(0)
+        picker.pack(side="left")
+        def register():
+            self.root.focus_set()
+            self.start("register:" + SLOTS[picker.current()])
+        ttk.Button(camera_row, text="현재 선택 등록", command=register).pack(side="left")
+        ttk.Label(camera_row, text="  실험 · 1~5 / F1~F5").pack(side="left")
         ttk.Button(camera_row, text="카메라 변화 기록", command=lambda: open_watch(
             self, replay_pid, render)).pack(side="right")
         for items in [[("space", "Space 자동"), ("s", "S 수동"), ("save_d", "현재를 자동으로 등록"),
@@ -169,10 +177,6 @@ class ReplayControls:
         return "break"
 
     def start(self, key):
-        if key in PLAYER_KEYS:
-            if not self.busy:
-                self.status.set(PLAYER_UNAVAILABLE)
-            return
         if self.busy:
             if key == "return" and self.active == "backspace":
                 self.return_pending = True
@@ -185,8 +189,8 @@ class ReplayControls:
 
     def run(self, key):
         try:
-            if key in PLAYER_KEYS:
-                self.results.put(PLAYER_UNAVAILABLE)
+            if key in PLAYER_KEYS or key.startswith("register:"):
+                self.results.put(self.selection.perform(key, replay_pid, render))
                 return
             if key == "space":
                 key = "d"

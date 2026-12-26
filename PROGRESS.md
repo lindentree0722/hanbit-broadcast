@@ -29,3 +29,5 @@ Windows 전역 장면 키 1~4 선택 활성화 구현. 모의 등록·충돌·�
 일반 관전 D/S/1/2/1 변화 기록이 top, attached=false 한 줄임. camera_probe.py로 명세 및 5개 수동 표본 비교 추가. Windows 재검증 대기.
 
 OBS 전용 장면 5개 및 브라우저 소스 생성, 연결/선택 후 포커스 복귀, 팀명 기본값과 밴픽 바 추가. 모의 OBS 및 로컬 HTTP 테스트.
+
+일반 관전 실측 cameraMode=top, cameraAttached=false 고정. selectionName만 반복 패턴 일치. 공식 render 경로로 등록 및 선택값 재조회 구현. 오프라인 테스트 71개 통과.

@@ -3,18 +3,16 @@ from unittest.mock import Mock, patch
 from types import SimpleNamespace
 from live_cursor import LiveCursor
 from replay_control import (command, seconds, replay_pid, ReplayControls,
-                            PLAYER_KEYS, PLAYER_UNAVAILABLE)
+                            PLAYER_KEYS)
 
 
 class PanelTests(unittest.TestCase):
-    def test_reserved_player_keys_do_not_send_commands(self):
-        panel = SimpleNamespace(busy=False, status=Mock())
-        with patch("replay_control.local_api") as api:
-            for key in PLAYER_KEYS:
-                ReplayControls.start(panel, key)
-            api.assert_not_called()
-        self.assertEqual(panel.status.set.call_count, 10)
-        panel.status.set.assert_called_with(PLAYER_UNAVAILABLE)
+    def test_keys_route_to_selection(self):
+        panel = SimpleNamespace(selection=Mock(), results=Mock())
+        for key in PLAYER_KEYS:
+            ReplayControls.run(panel, key)
+            self.assertEqual(panel.selection.perform.call_args.args[0], key)
+        self.assertEqual(panel.selection.perform.call_count, 10)
 
     def test_replay_pid_uses_get_without_body(self):
         with patch("replay_control.http.client.HTTPSConnection") as connect:
