@@ -22,3 +22,5 @@ LiveCheck2: OBS 연결 및 일반 관전 Live Client API 수집 통과. 시간/�
 2026-12-26: Replay API 활성화 이후 일반 관전 GET 3경로 성공. 사용자는 이전 VAN -81 오류가 해결됐다고 보고함(원인 미확정). OBS 미실행 상태에서 취득한 진단으로 새로운 연결 실패 판단 금지. 다음은 develop 다운로드 후 실제 Windows에서 python desktop.py 실행, 원본 HUD와 킬/시간 대조, 선수 1~5·F1~F5 및 Space·OUNHF, Backspace/Enter 순서로 직접 확인. OBS 실행 후 장면 4개를 생성/매핑하고 QWER, 비상 장면 검증. 테스트 중 실제 송출하지 않는다. API 쓰기와 관전 최신 시점 복귀는 실제로 성공해야 완료 처리.
 
 2026-12-26 사용자 승인: 롤 제어 공식 Replay API 단일 경로. 기존 선수 버튼/키 실패(롤 직접 키 정상), 코드 점검에서 local_api(path, body) 기본 인자 누락도 발견해 GET 호출을 수정함. Windows 창 메시지 코드 삭제, 선수 키는 미지원 안내만 표시. 카메라 모드 등록 후 API 적용, 프로세스 변경 시 초기화. 다음 실제 테스트는 Space/S 등록 및 Backspace/Enter, OUNHF, OBS QWER. 개별 선수 대상 지정은 공식 API 지원 확인 전 보류. Python 55개 통과.
+
+카메라 변화 기록 버튼으로 관전 중 D → S → 1 → 2 → 1 각 2초씩 비교. 모드 및 연결 여부 변화만으로 대상 선택 가능성을 확정하지 않는다.

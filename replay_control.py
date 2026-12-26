@@ -1,6 +1,7 @@
 """Manual control of an already open League replay via Riot's loopback API."""
 from replay_wipe import OverlayTimeout
 from live_cursor import LiveCursor
+from camera_watch import open_watch
 import http.client
 import json
 import math
@@ -130,7 +131,11 @@ class ReplayControls:
         self.return_pending = False
         ttk.Button(row, text="Enter · 라이브 복귀", command=lambda: self.start("return")).pack(
             side="left", expand=True, fill="x")
-        ttk.Label(frame, text="1~5 / F1~F5 · 선수 선택은 롤 관전 창에서 직접 조작").pack(anchor="w")
+        camera_row = ttk.Frame(frame)
+        camera_row.pack(fill="x")
+        ttk.Label(camera_row, text="선수 선택은 롤 관전 창에서 직접 조작").pack(side="left")
+        ttk.Button(camera_row, text="카메라 변화 기록", command=lambda: open_watch(
+            self, replay_pid, render)).pack(side="right")
         for items in [[("space", "Space 자동"), ("s", "S 수동"), ("save_d", "현재를 자동으로 등록"),
                        ("save_s", "현재를 수동으로 등록")],
                       [(k, k.upper()+" "+v[1]) for k, v in VIEW.items()]]:
