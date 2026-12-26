@@ -9,7 +9,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from broadcast_state import BroadcastState, DEFAULT_LABELS
-from graphics_config import load as load_graphics
+from graphics_config import load as load_graphics, default, CONFIG
 from urllib.parse import urlsplit
 
 
@@ -73,10 +73,17 @@ class Board(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/":
             body, mime = self.html, "text/html"
+        elif path == "/draft":
+            body, mime = Path(__file__).with_name("draft.html").read_bytes(), "text/html"
         elif path == "/graphics":
             body, mime = Path(__file__).with_name("graphics.html").read_bytes(), "text/html"
         elif path == "/graphics-state":
-            body, mime = json.dumps(load_graphics(), ensure_ascii=False).encode(), "application/json"
+            data = load_graphics()
+            if data is None and not CONFIG.exists():
+                data = default()
+                blue, red, data["stage"] = self.server.broadcast.snapshot()["labels"]
+                data["teams"][0]["name"], data["teams"][1]["name"] = blue, red
+            body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
         elif path == "/overlay":
             state = self.server.broadcast
             body = json.dumps(dict(score=state.snapshot()["output"], cue=state.wipe.poll())).encode()

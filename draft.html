@@ -1,0 +1,22 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>한빛제 밴픽</title>
+<style>
+body{margin:0;background:transparent;overflow:hidden;color:white;font:700 1.25vw "Malgun Gothic",sans-serif}
+main{display:grid;grid-template-columns:1fr auto 1fr;width:50vw;margin:auto;text-align:center;background:#101620;align-items:center}
+span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:.6vw;border-bottom:.2vw solid #448aff}
+span:last-child{border-color:#ff5168}b{padding:0 1.2vw;font:800 .92vw Arial;color:#afc5ff}
+[hidden]{display:none}
+</style>
+<main hidden><span></span><b>HANBIT / DRAFT</b><span></span></main>
+<script>
+const bar=document.querySelector('main');
+async function update(){
+ try{
+  const data=await (await fetch('/graphics-state',{cache:'no-store',signal:AbortSignal.timeout(2400)})).json();
+  bar.firstElementChild.textContent=data.teams[0].name;
+  bar.lastElementChild.textContent=data.teams[1].name;
+  bar.hidden=false;
+ }catch{bar.hidden=true}
+ finally{setTimeout(update,1000)}
+}
+update()
+</script></html>
