@@ -140,7 +140,8 @@ class ReplayControls:
             self.root.focus_set()
             self.start("register:" + SLOTS[picker.current()])
         ttk.Button(camera_row, text="현재 선택 등록", command=register).pack(side="left")
-        ttk.Label(camera_row, text="  실험 · 1~5 / F1~F5").pack(side="left")
+        for action, title in (("attach", "추적 실험"), ("restore_attach", "추적 복원")):
+            ttk.Button(camera_row, text=title, command=lambda k=action: self.start(k)).pack(side="left")
         ttk.Button(camera_row, text="카메라 변화 기록", command=lambda: open_watch(
             self, replay_pid, render)).pack(side="right")
         for items in [[("space", "Space 자동"), ("s", "S 수동"), ("save_d", "현재를 자동으로 등록"),
@@ -165,6 +166,9 @@ class ReplayControls:
 
     def run(self, key):
         try:
+            if key in ("attach", "restore_attach"):
+                self.results.put(self.selection.attachment(key == "attach", replay_pid, render))
+                return
             if key in PLAYER_KEYS or key.startswith("register:"):
                 self.results.put(self.selection.perform(key, replay_pid, render))
                 return

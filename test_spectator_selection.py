@@ -48,3 +48,41 @@ class SelectionTests(unittest.TestCase):
         self.api.return_value = {"selectionName": "other"}
         self.assertIn("경기 변경", self.do("1"))
         self.api.assert_called_once_with()
+
+    def test_attach_and_restore(self):
+        state = dict(selectionName="private", cameraAttached=False)
+        def render(body=None):
+            if body:
+                state.update(body)
+            return state.copy()
+        api = Mock(side_effect=render)
+        for enable in (True, False):
+            self.s.attachment(enable, self.pid, api, lambda _: None)
+            self.assertEqual(self.s.follow, enable)
+            self.assertEqual(state["cameraAttached"], enable)
+        self.assertEqual([c for c in api.call_args_list if c.args],
+                         [call({"cameraAttached": True}), call({"cameraAttached": False})])
+
+    def test_reject_unregistered_target(self):
+        self.api.return_value = dict(selectionName="other", cameraAttached=False)
+        self.s.attachment(True, self.pid, self.api)
+        self.api.assert_called_once_with()
+
+    def test_reject_stale_restore(self):
+        self.s.original = False
+        self.pid.return_value = 77
+        self.s.attachment(False, self.pid, self.api)
+        self.api.assert_not_called()
+
+    def test_ignored_attach(self):
+        self.api.return_value = dict(selectionName="private", cameraAttached=False)
+        self.s.attachment(True, self.pid, self.api, lambda _: None)
+        self.assertFalse(self.s.follow)
+
+    def test_follow_reapplied(self):
+        self.s.follow = True
+        self.api.side_effect = [{"selectionName":"other"}, {},
+            {"selectionName":"private","cameraAttached":False}, {},
+            {"selectionName":"private","cameraAttached":True}]
+        self.assertIn("ON", self.do("1"))
+        self.api.assert_any_call({"cameraAttached":True})
