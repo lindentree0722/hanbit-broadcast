@@ -1,6 +1,5 @@
 """Thread-safe scoreboard snapshots; one whole frame is accepted or rejected."""
 import threading
-from replay_wipe import ReplayWipe
 import time
 
 FIELDS = {"clock": 86400, "blue_kills": 999, "red_kills": 999}
@@ -19,7 +18,7 @@ def checked_frame(frame):
 class BroadcastState:
     def __init__(self, labels=DEFAULT_LABELS, clock=time.monotonic):
         self._lock = threading.Lock()
-        self.wipe = ReplayWipe()
+        self._candidate = None
         self._now = clock
         self._generation = 0
         self._frame = None
@@ -47,11 +46,22 @@ class BroadcastState:
                 return False
             now = self._now()
             if self._frame is not None:
-                delta = now - self._stamp
-                if any(frame[k] < self._frame[k] for k in FIELDS):
+                jump = frame["clock"] - self._frame["clock"]
+                if jump < 0 or jump > now - self._stamp + 2:
+                    # A manual seek may change both the clock and the score.
+                    # Hide the old timeline until two coherent samples agree.
+                    previous = self._candidate
+                    self._candidate = (frame, now)
+                    if previous is None:
+                        return False
+                    prior, stamp = previous
+                    if (now - stamp > 2 or frame["clock"] - prior["clock"] > now - stamp + 2
+                            or any(frame[k] < prior[k] for k in FIELDS)):
+                        return False
+                elif any(frame[k] < self._frame[k] for k in FIELDS):
+                    self._candidate = None
                     return False
-                if frame["clock"] - self._frame["clock"] > delta + 2:
-                    return False
+            self._candidate = None
             self._frame, self._stamp = frame, now
             return True
 
@@ -63,12 +73,14 @@ class BroadcastState:
     def reset_samples(self):
         """Forget the old timeline while preserving manual and hidden modes."""
         with self._lock:
+            self._candidate = None
             self._generation += 1
             self._frame = self._stamp = None
 
     def resume_auto(self):
         # Require a fresh response and discard requests already in flight.
         with self._lock:
+            self._candidate = None
             self._generation += 1
             self._frame = self._stamp = self._manual = None
 
@@ -79,7 +91,7 @@ class BroadcastState:
     def snapshot(self):
         with self._lock:
             age = None if self._stamp is None else self._now() - self._stamp
-            fresh = age is not None and 0 <= age < 3
+            fresh = self._candidate is None and age is not None and 0 <= age < 3
             mode = "manual" if self._manual is not None else "auto"
             frame = self._manual if mode == "manual" else self._frame if fresh else None
             visible = frame is not None and not self._hidden

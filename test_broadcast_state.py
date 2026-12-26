@@ -100,3 +100,36 @@ class BroadcastTests(unittest.TestCase):
         for path in ("/", "/graphics", "/graphics-state"):
             with urlopen(server.address + path, timeout=2) as res:
                 self.assertEqual(res.status, 200)
+
+    def test_native_rewind_and_live_return(self):
+        for initial, target in [(frame(100, 4, 3), frame(85, 2, 3)),
+                                (frame(86, 2, 3), frame(103, 4, 4))]:
+            self.state.accept(initial, self.gen)
+            self.now += .5
+            self.assertFalse(self.state.accept(target, self.gen))
+            self.assertIsNone(self.state.snapshot()["output"])
+            self.now += .5
+            self.assertTrue(self.state.accept(target, self.gen))
+            self.assertEqual(self.state.snapshot()["frame"], target)
+
+    def test_seek_preserves_manual_and_hidden(self):
+        self.state.accept(frame(100), self.gen)
+        self.state.set_manual(frame(70))
+        self.state.hide()
+        self.state.accept(frame(85), self.gen)
+        self.state.accept(frame(86), self.gen)
+        self.assertEqual(self.state.snapshot()["frame"], frame(70))
+        self.assertIsNone(self.state.snapshot()["output"])
+
+    def test_single_outlier_cannot_replace_timeline(self):
+        self.state.accept(frame(100), self.gen)
+        self.state.accept(frame(20), self.gen)
+        self.assertTrue(self.state.accept(frame(101), self.gen))
+        self.assertEqual(self.state.snapshot()["frame"], frame(101))
+
+    def test_conflicting_seek_samples_stay_hidden(self):
+        for t in (100, 85, 45, 65):
+            self.state.accept(frame(t), self.gen)
+        self.assertIsNone(self.state.snapshot()["output"])
+        self.state.accept(frame(66), self.gen)
+        self.assertEqual(self.state.snapshot()["frame"], frame(66))

@@ -5,18 +5,14 @@ from broadcast_state import BroadcastState, DEFAULT_LABELS
 from scoreboard import BroadcastServer
 from graphics_config import load
 from obs_panel import OBSPanel
-from scene_keys import OperatorKeys
-from replay_control import ReplayControls
-
-
 class Panel:
     def __init__(self, root, server):
         self.root, self.server = root, server
         self.state = server.state
         self.obs_panel = None
         root.title("Hanbit Broadcast — 운영 제어판")
-        root.geometry("720x725")
-        root.minsize(650, 680)
+        root.geometry("720x530")
+        root.minsize(650, 480)
         outer = ttk.Frame(root, padding=20)
         outer.pack(fill="both", expand=True)
         outer.columnconfigure(1, weight=1)
@@ -39,31 +35,22 @@ class Panel:
             ttk.Entry(outer, textvariable=var).grid(row=i, column=1, sticky="ew", padx=12)
         ttk.Button(outer, text="현재 값 가져오기", command=self.copy_current).grid(row=8, column=2, sticky="ew")
         ttk.Button(outer, text="수동 점수 적용", command=self.apply_manual).grid(row=9, column=2, sticky="ew")
-        ttk.Button(outer, text="자동 복귀 / 경기 리셋", command=self.reset).grid(row=10, column=2, sticky="ew")
+        ttk.Button(outer, text="점수판 자동 수집 재시작", command=self.reset).grid(row=10, column=2, sticky="ew")
         ttk.Button(outer, text="점수판 숨기기", command=lambda: self.state.hide()).grid(row=11, column=1, sticky="ew", padx=12, pady=10)
         ttk.Button(outer, text="점수판 표시", command=lambda: self.state.hide(False)).grid(row=11, column=2, sticky="ew")
         ttk.Label(outer, text="OBS 브라우저 소스 주소").grid(row=12, columnspan=3, sticky="w")
         self.address = tk.StringVar(value=server.address + "/")
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
-        ttk.Button(outer, text="OBS 장면 제어   ·   Q 대기    W 밴픽    E 경기    R 결과", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
-        replay = ttk.Frame(outer)
-        replay.grid(row=16, columnspan=3, sticky="ew")
-        self.replay = ReplayControls(root, replay, self.state)
-        self.keys = OperatorKeys(root, self.scene, self.replay.start)
-        self.keys.toolbar(outer).grid(row=14, columnspan=3, sticky="ew")
-        self.keys.install(root)
+        ttk.Button(outer, text="OBS 장면 관리", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
+        root.update_idletasks()
+        root.minsize(650, max(480, outer.winfo_reqheight()))
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
 
-    def scene(self, index):
-        if self.obs_panel is None or self.obs_panel.closed:
-            self.open_obs()
-        self.obs_panel.shortcut(index)
-
     def open_obs(self):
         if self.obs_panel is None or self.obs_panel.closed:
-            self.obs_panel = OBSPanel(self.root, self.keys)
+            self.obs_panel = OBSPanel(self.root)
         else:
             self.obs_panel.win.lift()
 

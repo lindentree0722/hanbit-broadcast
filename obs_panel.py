@@ -1,7 +1,6 @@
 """OBS controls on a separate window; all I/O runs off the Tk event loop."""
 import queue
 import time
-from scene_keys import SCENE_KEYS
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -53,10 +52,10 @@ class OBSWorker:
 
 
 class OBSPanel:
-    def __init__(self, parent, keys):
+    def __init__(self, parent):
         self.win = tk.Toplevel(parent)
         self.win.title("Hanbit Broadcast — OBS 장면 제어")
-        self.win.geometry("660x520")
+        self.win.geometry("650x460")
         self.win.minsize(570, 440)
         self.worker = OBSWorker()
         self.busy = self.connected = False
@@ -79,25 +78,20 @@ class OBSPanel:
         self.buttons = []
         self.combos = []
         for i, label in enumerate(SLOTS, start=1):
-            key = SCENE_KEYS[i-1] if i <= 4 else "Ctrl+Shift+5"
-            ttk.Label(pane, text=f"{label} · {key}").grid(row=i+2, column=0, sticky="w", pady=4)
+            ttk.Label(pane, text=label).grid(row=i+2, column=0, sticky="w", pady=4)
             var = tk.StringVar()
             combo = ttk.Combobox(pane, textvariable=var, state="readonly")
             combo.grid(row=i+2, column=1, sticky="ew", padx=8)
-            combo.bind("<<ComboboxSelected>>", lambda e: self.win.after_idle(self.win.focus_set))
             button = ttk.Button(pane, text="장면 전환", command=lambda index=i-1: self.switch(index))
             button.grid(row=i+2, column=2, sticky="ew")
             self.slots.append(var)
             self.combos.append(combo)
             self.buttons.append(button)
-        keys.toolbar(pane).grid(row=10, columnspan=3, sticky="ew", pady=6)
-        self.setup_button = ttk.Button(pane, text="한빛제 장면·UI 추가 및 키 연결", command=self.prepare)
+        self.setup_button = ttk.Button(pane, text="한빛제 장면·UI 추가", command=self.prepare)
         self.setup_button.grid(row=8, columnspan=3, sticky="ew", pady=8)
-        ttk.Label(pane, text="밴픽·경기 장면은 OBS에서 캡처를 UI 아래에 추가하세요.\nQWER은 제어판에서만 동작합니다. 입력 후 빈 곳을 클릭하세요.").grid(
+        ttk.Label(pane, text="밴픽·경기 장면은 OBS에서 캡처를 UI 아래에 추가하세요.\n장면 단축키는 OBS 설정에서 직접 지정하세요.").grid(
             row=9, columnspan=3, sticky="w")
-        self.pending_key = None
         self.action = None
-        keys.install(self.win)
         self.win.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
 
@@ -105,7 +99,7 @@ class OBSPanel:
         if not self.connected or self.busy:
             return
         if messagebox.askyesno("한빛제 장면 추가",
-                "현재 OBS 장면 모음에 한빛제 장면 5개와 브라우저 소스를 추가하고 키를 연결할까요?\n"
+                "현재 OBS 장면 모음에 한빛제 장면 5개와 브라우저 소스를 추가할까요?\n"
                 "기존 장면은 보존합니다. 실제 송출은 시작하지 않습니다.", parent=self.win):
             if self.submit("setup"):
                 self.status.set("한빛제 장면 구성 중…")
@@ -124,7 +118,6 @@ class OBSPanel:
             messagebox.showinfo("OBS 연결", "OBS WebSocket 암호를 입력하세요.", parent=self.win)
             return
         if self.submit("connect", self.password.get()):
-            self.pending_key = None
             self.connected = False
             self.password.set("")
             self.status.set("연결 중…")
@@ -139,14 +132,6 @@ class OBSPanel:
             return
         if self.submit("switch", scene):
             self.status.set("전환 요청 중…")
-
-    def shortcut(self, index):
-        if not self.connected:
-            self.status.set("OBS 연결 후 장면을 선택하세요")
-        elif self.busy and self.action == "poll":
-            self.pending_key = (index, time.monotonic())
-        else:
-            self.switch(index)
 
     def update_widgets(self):
         self.setup_button.configure(state="normal" if self.connected and not self.busy else "disabled")
@@ -165,7 +150,6 @@ class OBSPanel:
         else:
             self.busy = False
             if error:
-                self.pending_key = None
                 self.connected = False
                 self.names = []
                 self.status.set(error)
@@ -184,20 +168,14 @@ class OBSPanel:
                     for name, var in zip(NAMES, self.slots):
                         if name in self.names and (action == "setup" or not var.get()):
                             var.set(name)
-                    self.win.focus_set()
                 self.current.set("현재 송출 장면: " + result["current"])
                 if action != "poll":
                     self.status.set("OBS 연결됨" if confirmed else "전환 확인 안 됨 — OBS 화면 직접 확인")
                 if action == "setup":
-                    self.status.set("한빛제 장면 연결 완료 · Q를 눌러 대기 화면 확인")
+                    self.status.set("한빛제 장면 연결 완료 · 대기 장면 전환 버튼으로 확인")
                 elif action == "connect" and not all(v.get() for v in self.slots[:4]):
                     self.status.set(f"OBS 연결됨 · 장면 {len(self.names)}개 · 장면 지정 또는 한빛제 장면 추가 필요")
             self.poll_at = time.monotonic() + 2
-        if self.pending_key and not self.busy:
-            index, stamp = self.pending_key
-            self.pending_key = None
-            if self.connected and time.monotonic() - stamp < .6:
-                self.switch(index)
         self.update_widgets()
         if self.connected and not self.busy and time.monotonic() >= self.poll_at:
             self.submit("poll")
@@ -205,7 +183,6 @@ class OBSPanel:
 
     def close(self):
         # In-flight requests cannot be undone; no pending command is retried.
-        self.pending_key = None
         self.closed = True
         self.password.set("")
         self.worker.close()
