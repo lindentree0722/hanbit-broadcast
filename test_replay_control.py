@@ -26,16 +26,6 @@ class ReplayTests(unittest.TestCase):
             command('backspace', api)
         api.assert_called_once_with()
 
-    def test_no_repeat_or_edit(self):
-        panel = Mock(held=set())
-        event = SimpleNamespace(keysym='BackSpace', state=0, widget=Mock(spec=ttk.Entry))
-        ReplayControls.press(panel, event)
-        panel.start.assert_not_called()
-        event.widget = object()
-        ReplayControls.press(panel, event)
-        ReplayControls.press(panel, event)
-        panel.start.assert_called_once_with('backspace')
-
     def test_timeline(self):
         state = BroadcastState()
         frame = dict(clock=60, blue_kills=2, red_kills=1)

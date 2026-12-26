@@ -1,7 +1,7 @@
 """OBS controls on a separate window; all I/O runs off the Tk event loop."""
 import queue
 import time
-from scene_keys import bind_scenes, SCENE_KEYS
+from scene_keys import SCENE_KEYS
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -53,10 +53,10 @@ class OBSWorker:
 
 
 class OBSPanel:
-    def __init__(self, parent):
+    def __init__(self, parent, keys):
         self.win = tk.Toplevel(parent)
         self.win.title("Hanbit Broadcast — OBS 장면 제어")
-        self.win.geometry("630x480")
+        self.win.geometry("660x520")
         self.win.minsize(570, 440)
         self.worker = OBSWorker()
         self.busy = self.connected = False
@@ -90,13 +90,14 @@ class OBSPanel:
             self.slots.append(var)
             self.combos.append(combo)
             self.buttons.append(button)
-        bind_scenes(self.win, self.shortcut)
+        keys.toolbar(pane).grid(row=10, columnspan=3, sticky="ew", pady=6)
         self.setup_button = ttk.Button(pane, text="한빛제 장면·UI 추가 및 키 연결", command=self.prepare)
         self.setup_button.grid(row=8, columnspan=3, sticky="ew", pady=8)
         ttk.Label(pane, text="밴픽·경기 장면은 OBS에서 캡처를 UI 아래에 추가하세요.\nQWER은 제어판에서만 동작합니다. 입력 후 빈 곳을 클릭하세요.").grid(
             row=9, columnspan=3, sticky="w")
         self.pending_key = None
         self.action = None
+        keys.install(self.win)
         self.win.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
 

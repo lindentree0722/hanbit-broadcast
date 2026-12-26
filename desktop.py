@@ -5,7 +5,7 @@ from broadcast_state import BroadcastState, DEFAULT_LABELS
 from scoreboard import BroadcastServer
 from graphics_config import load
 from obs_panel import OBSPanel
-from scene_keys import bind_scenes
+from scene_keys import OperatorKeys
 from replay_control import ReplayControls
 
 
@@ -46,13 +46,13 @@ class Panel:
         self.address = tk.StringVar(value=server.address + "/")
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
-        ttk.Label(outer, text="자동 연결이 끊기면 점수판만 숨깁니다.").grid(
-            row=14, columnspan=3, sticky="w")
         ttk.Button(outer, text="OBS 장면 제어   ·   Q 대기    W 밴픽    E 경기    R 결과", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
         replay = ttk.Frame(outer)
         replay.grid(row=16, columnspan=3, sticky="ew")
         self.replay = ReplayControls(root, replay, self.state)
-        bind_scenes(root, self.scene)
+        self.keys = OperatorKeys(root, self.scene, self.replay.start)
+        self.keys.toolbar(outer).grid(row=14, columnspan=3, sticky="ew")
+        self.keys.install(root)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
 
@@ -63,8 +63,7 @@ class Panel:
 
     def open_obs(self):
         if self.obs_panel is None or self.obs_panel.closed:
-            self.obs_panel = OBSPanel(self.root)
-            self.replay.install(self.obs_panel.win)
+            self.obs_panel = OBSPanel(self.root, self.keys)
         else:
             self.obs_panel.win.lift()
 

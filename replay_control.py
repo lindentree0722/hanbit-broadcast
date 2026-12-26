@@ -116,7 +116,6 @@ class ReplayControls:
         self.root, self.state = root, state
         self.results = queue.Queue()
         self.busy = False
-        self.held = set()
         self.status = tk.StringVar(value="열린 롤 리플레이 제어 · 입력란 밖에서 사용")
         ttk.Label(frame, textvariable=self.status).pack(anchor="w")
         row = ttk.Frame(frame)
@@ -152,29 +151,6 @@ class ReplayControls:
             for key, label in items:
                 ttk.Button(line, text=label, command=lambda k=key: self.start(k)).pack(
                     side="left", expand=True, fill="x")
-        self.install(root)
-        root.bind_all("<KeyRelease>", lambda e: self.held.discard(e.keysym.lower()), add="+")
-        root.bind_all("<FocusOut>", lambda e: self.held.clear(), add="+")
-
-    def install(self, widget):
-        if isinstance(widget, (ttk.Label, ttk.Frame)):
-            widget.bind("<Button-1>", lambda e: e.widget.focus_set(), add="+")
-        # Bind before the button class to prevent Space/Enter triggering a focused action.
-        if not isinstance(widget, (tk.Entry, ttk.Entry, ttk.Combobox, tk.Text, tk.Spinbox)):
-            widget.bind("<KeyPress>", self.press, add="+")
-        for child in widget.winfo_children():
-            self.install(child)
-
-    def press(self, event):
-        key = event.keysym.lower()
-        if key not in (KEYS.keys() | VIEW.keys() | CAM.keys() | PLAYER_KEYS | {"space", "return", "kp_enter"}) or event.state & 0x2000D:
-            return
-        if isinstance(event.widget, (tk.Entry, ttk.Entry, ttk.Combobox, tk.Text, tk.Spinbox)):
-            return
-        if key not in self.held:
-            self.held.add(key)
-            self.start("return" if key == "kp_enter" else key)
-        return "break"
 
     def start(self, key):
         if self.busy:
