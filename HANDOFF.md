@@ -18,3 +18,5 @@ DESKTOP.md 관전 조작 참고. 카메라 모드는 세션별 등록. 사설 �
 2026-12-24 일반 관전 첫 진단: OBS 실행 중 4455 연결 실패, Replay API 3경로 모두 404, Live Client API 3경로 HTTP 200 후 진단 파서 실패, gamestats 시간 미확인. 사용자 OBS 설정 적용, 수정 진단 파일 HanbitLiveCheck2.cmd 별도 제공. 재검증 결과로 P0 범위를 결정할 것. 원본 JSON을 공개 저장소에 올리지 않는다.
 
 LiveCheck2: OBS 연결 및 일반 관전 Live Client API 수집 통과. 시간/킬/5v5/CS/KDA/아이템/처치 이벤트 확보. 일반 관전 기준 골드·피해량 유효값 미확인. Replay API 활성화 여부 불명으로 404의 관전 지원 여부는 판단 유보. Riot 공식 안내(https://developer.riotgames.com/docs/lol#replay-api)에 따라 기존 game.cfg [General]에 EnableReplayApi=1 설정 후 관전 세션을 다시 열고 동일 진단 도구를 재실행. 다음 실기는 실제 제어판/OBS 4개 장면 구성 및 QWER 전환, 오버레이 대조, 선수/자동 카메라 및 관전 되감기 분리 테스트. 사설 게임과 학교 PC 별도 검증.
+
+2026-12-26: Replay API 활성화 이후 일반 관전 GET 3경로 성공. 사용자는 이전 VAN -81 오류가 해결됐다고 보고함(원인 미확정). OBS 미실행 상태에서 취득한 진단으로 새로운 연결 실패 판단 금지. 다음은 develop 다운로드 후 실제 Windows에서 python desktop.py 실행, 원본 HUD와 킬/시간 대조, 선수 1~5·F1~F5 및 Space·OUNHF, Backspace/Enter 순서로 직접 확인. OBS 실행 후 장면 4개를 생성/매핑하고 QWER, 비상 장면 검증. 테스트 중 실제 송출하지 않는다. API 쓰기와 관전 최신 시점 복귀는 실제로 성공해야 완료 처리.
