@@ -43,6 +43,10 @@ class Panel:
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
         ttk.Button(outer, text="OBS 장면 관리", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
+        self.effects = tk.BooleanVar(root, True)
+        ttk.Checkbutton(outer, text="롤 시간 이동 감지 · 전환 효과 및 REPLAY 표시",
+                        variable=self.effects, command=lambda: server.timeline.enable(
+                            self.effects.get())).grid(row=14, columnspan=3, sticky="w", pady=4)
         root.update_idletasks()
         root.minsize(650, max(480, outer.winfo_reqheight()))
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -78,6 +82,7 @@ class Panel:
     def reset(self):
         if messagebox.askyesno("자동 복귀", "수동 값과 이전 자동 표본을 삭제하고 새 데이터를 받을까요?", parent=self.root):
             self.state.resume_auto()
+            self.server.timeline.enable(self.effects.get())
             for var in self.manual:
                 var.set("")
 

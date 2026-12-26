@@ -8,23 +8,56 @@ span:last-child{background:linear-gradient(110deg,#431932,#bc2546);box-shadow:in
 b{font:900 2.4vw Arial}section{background:white;color:#111827;height:3.8vw;display:grid;align-content:center}
 small{color:#245bff;font-size:.76vw}time{font:800 1.65vw Arial;font-variant-numeric:tabular-nums}
 body{overflow:hidden}
+#badge{position:fixed;top:4.25vw;left:50%;transform:translateX(-50%);background:#071530ed;
+ color:white;letter-spacing:.12em;padding:.28vw 1vw;border-left:.25vw solid #468aff;font:800 .92vw Arial}
+#curtain{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;visibility:hidden}
+#curtain.show{visibility:visible;animation:clear 1.2s step-end forwards}
+#curtain div{position:absolute;inset:0 -12%;transform:translateX(-115%) skewX(-12deg);background:#2463ff}
+#curtain div:nth-child(2){background:white}
+#curtain div:last-child{background:linear-gradient(115deg,#091328,#122855 55%,#091328);display:grid;place-items:center}
+#curtain.show div{animation:sweep 1.05s cubic-bezier(.45,0,.21,1) both}
+#curtain.show div:nth-child(2){animation-delay:65ms}
+#curtain.show div:last-child{animation-delay:120ms}
+#curtain article{transform:skewX(12deg);font:italic 950 8vw Arial;letter-spacing:-.06em}
+#curtain em{display:block;color:#9cbdff;font:800 1.35vw Arial;letter-spacing:.35em}
+@keyframes sweep{0%{transform:translateX(-115%) skewX(-12deg)}35%,74%{transform:translateX(0) skewX(-12deg)}100%{transform:translateX(115%) skewX(-12deg)}}
+@keyframes clear{100%{visibility:hidden}}
 </style>
+<aside id="badge" hidden>◀◀ REPLAY</aside>
+<div id="curtain"><div></div><div></div><div><article>HANBIT<em></em></article></div></div>
 <main hidden><span></span><b></b><section><small></small><time></time></section><b></b><span></span></main>
 <script>
 const board=document.querySelector('main')
+const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')
+let last=0,watchdog
+function effect(cue,replay){
+ badge.hidden=!replay
+ if(!cue){curtain.className='';last=0;return}
+ curtain.querySelector('em').textContent=cue.label==='SEEK'?'E-SPORTS':cue.label
+ if(cue.id===last)return
+ last=cue.id
+ if(cue.age>350)return
+ clearTimeout(watchdog)
+ curtain.className=''
+ void curtain.offsetWidth
+ curtain.className='show'
+ watchdog=setTimeout(()=>{curtain.className=''},1300)
+}
 async function refresh(){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),1200)
  try{
-  const res=await fetch('/state',{signal:ctrl.signal,cache:'no-store'})
-  const data=await res.json()
-  if(!res.ok||!data)throw Error()
+  const res=await fetch('/overlay',{signal:ctrl.signal,cache:'no-store'})
+  if(!res.ok)throw Error()
+  const {score:data,cue,replay}=await res.json()
+  effect(cue,replay)
+  if(!data){board.hidden=true;return}
   const [left,right,stage]=data.labels
   const clock=[Math.floor(data.clock/60),data.clock%60].map(n=>String(n).padStart(2,'0')).join(':')
   const values=[left,data.blue_kills,stage,clock,data.red_kills,right]
   board.querySelectorAll('span,b,small,time').forEach((el,i)=>el.textContent=values[i])
   board.hidden=false
- }catch{board.hidden=true}
- finally{clearTimeout(timer);setTimeout(refresh,150)}
+ }catch{board.hidden=true;badge.hidden=true;curtain.className=''}
+ finally{clearTimeout(timer);setTimeout(refresh,80)}
 }
 refresh()
 </script></html>

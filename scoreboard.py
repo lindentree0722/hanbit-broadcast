@@ -6,6 +6,7 @@ import math
 import ssl
 import threading
 import time
+from timeline import Timeline, monitor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from broadcast_state import BroadcastState, DEFAULT_LABELS
@@ -43,13 +44,14 @@ def read_game():
         conn.close()
 
 
-def collect(state, stop, reader=read_game):
+def collect(state, stop, reader=read_game, timeline=None):
     while not stop.is_set():
         generation = state.generation()
         try:
             frame = reader()
             if not stop.is_set():
-                state.accept(frame, generation)
+                if state.accept(frame, generation) and timeline is not None:
+                    timeline.sample(frame["clock"], source="game")
         except (OSError, http.client.HTTPException, KeyError, ValueError, TypeError, OverflowError):
             pass
         stop.wait(.5)
@@ -78,7 +80,9 @@ class Board(BaseHTTPRequestHandler):
             body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
         elif path == "/overlay":
             state = self.server.broadcast
-            body = json.dumps(dict(score=state.snapshot()["output"], cue=None)).encode()
+            snap = state.snapshot()
+            effects = self.server.timeline.snapshot() if not snap["hidden"] else {"cue": None, "replay": False}
+            body = json.dumps(dict(score=snap["output"], **effects)).encode()
             mime = "application/json"
         elif path == "/state":
             data = self.server.broadcast.snapshot()["output"]
@@ -95,18 +99,25 @@ class Board(BaseHTTPRequestHandler):
 
 
 class BroadcastServer:
-    def __init__(self, state=None, port=8765, reader=read_game):
+    def __init__(self, state=None, port=8765, reader=read_game, timeline_reader=None):
         self.state = state or BroadcastState()
         self.stop = threading.Event()
         self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
         self.http.broadcast = self.state
+        self.timeline = self.http.timeline = Timeline()
+        self.watcher = None
+        if reader is read_game or timeline_reader is not None:
+            args = (self.timeline, self.stop) + ((timeline_reader,) if timeline_reader else ())
+            self.watcher = threading.Thread(target=monitor, args=args, daemon=True)
         self.reader = reader
         self.address = "http://127.0.0.1:" + str(self.http.server_port)
-        self.worker = threading.Thread(target=collect, args=(self.state, self.stop, self.reader), daemon=True)
+        self.worker = threading.Thread(target=collect, args=(self.state, self.stop, self.reader, self.timeline), daemon=True)
         self.web = threading.Thread(target=self.http.serve_forever, kwargs={"poll_interval": .1}, daemon=True)
 
     def start(self):
         self.web.start()
+        if self.watcher:
+            self.watcher.start()
         self.worker.start()
 
     def close(self):
@@ -115,6 +126,8 @@ class BroadcastServer:
             self.http.shutdown()
             self.web.join()
         self.http.server_close()
+        if self.watcher and self.watcher.is_alive():
+            self.watcher.join(1)
 
 
 if __name__ == "__main__":
