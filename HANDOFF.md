@@ -24,3 +24,5 @@ LiveCheck2: OBS 연결 및 일반 관전 Live Client API 수집 통과. 시간/�
 2026-12-26 사용자 승인: 롤 제어 공식 Replay API 단일 경로. 기존 선수 버튼/키 실패(롤 직접 키 정상), 코드 점검에서 local_api(path, body) 기본 인자 누락도 발견해 GET 호출을 수정함. Windows 창 메시지 코드 삭제, 선수 키는 미지원 안내만 표시. 카메라 모드 등록 후 API 적용, 프로세스 변경 시 초기화. 다음 실제 테스트는 Space/S 등록 및 Backspace/Enter, OUNHF, OBS QWER. 개별 선수 대상 지정은 공식 API 지원 확인 전 보류. Python 55개 통과.
 
 카메라 변화 기록 버튼으로 관전 중 D → S → 1 → 2 → 1 각 2초씩 비교. 모드 및 연결 여부 변화만으로 대상 선택 가능성을 확정하지 않는다.
+
+camera_probe.py는 독립 실행 가능. 관전 창에서 각 키 선택 후 콘솔로 돌아와 Enter. POST 후보와 반복 변화는 직접 선택 지원을 보장하지 않는다.
