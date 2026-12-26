@@ -15,7 +15,7 @@ class LiveCursor:
             self.anchor = (pid, state["time"], stamp)
         return request
 
-    def restore(self, pid, api, seconds):
+    def restore(self, pid, api, seconds, confirm=None):
         if not self.anchor or self.anchor[0] != pid:
             return None
         _, start, stamp = self.anchor
@@ -26,5 +26,7 @@ class LiveCursor:
         target = max(seconds(state, "time"), target)
         request = dict(time=target, paused=False, speed=1.0)
         api(request)
+        if confirm is not None:
+            confirm(target)
         self.anchor = None
         return request

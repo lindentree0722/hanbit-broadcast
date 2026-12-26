@@ -37,6 +37,9 @@ function transition(id){
  started=performance.now()
  clearTimeout(watchdog)
  watchdog=setTimeout(()=>reveal(id),2200)
+ // A second cue can arrive before the previous panel has left.
+ wipe.className=''
+ void wipe.offsetWidth
  wipe.className='active'
 }
 wipe.addEventListener('animationend',event=>{

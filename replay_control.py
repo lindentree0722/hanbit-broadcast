@@ -9,6 +9,7 @@ import math
 import queue
 import ssl
 import threading
+import time
 import tkinter as tk
 from tkinter import ttk
 
@@ -59,6 +60,22 @@ def seconds(data, key):
     if type(v) not in (int, float) or not math.isfinite(v) or v < 0:
         raise ValueError(key)
     return v
+
+
+class SeekPending(Exception):
+    pass
+
+
+def confirm_seek(pid, target, read, current_pid, wait=time.sleep):
+    # Only re-read the timeline. Never repeat a POST on ambiguous responses.
+    for delay in (0.1, 0.15, 0.25, 0.4, 0.5, 0.6):
+        wait(delay)
+        state = read()
+        if current_pid() != pid:
+            raise SeekPending("경기 변경 · 예약 취소")
+        if not state.get("seeking") and abs(seconds(state, "time") - target) <= 3:
+            return
+    raise SeekPending("시간 이동 미확인 · 롤 시간 확인 후 다시 시도")
 
 
 def command(key, api=playback, wipe=None):
@@ -127,7 +144,8 @@ class ReplayControls:
         self.modes = {}
         self.camera_pid = None
         self.cursor = LiveCursor()
-        self.return_pending = False
+        self.pending = []
+        self.completed_pid = None
         ttk.Button(row, text="Enter · 라이브 복귀", command=lambda: self.start("return")).pack(
             side="left", expand=True, fill="x")
         camera_row = ttk.Frame(frame)
@@ -153,11 +171,15 @@ class ReplayControls:
                 ttk.Button(line, text=label, command=lambda k=key: self.start(k)).pack(
                     side="left", expand=True, fill="x")
 
-    def start(self, key):
+    def start(self, key, expected_pid=None):
         if self.busy:
-            if key == "return" and self.active == "backspace":
-                self.return_pending = True
+            previous = self.pending[-1] if self.pending else self.active
+            if len(self.pending) < 2 and (previous, key) in (("return", "backspace"), ("backspace", "return")):
+                self.pending.append(key)
+                self.status.set("복귀 후 되감기 예약" if key == "backspace" else "되감기 후 복귀 예약")
             return
+        self.expected_pid = expected_pid
+        self.completed_pid = None
         self.active = key
         self.busy = True
         self.status.set("롤 제어 요청 중…")
@@ -176,10 +198,13 @@ class ReplayControls:
                 key = "d"
             if key in ("backspace", "return"):
                 pid = replay_pid()
+                if getattr(self, "expected_pid", None) not in (None, pid):
+                    raise SeekPending("경기 변경 · 예약 취소")
                 if key == "backspace":
                     result = self.cursor.rewind(pid, playback, self.state.wipe, command)
                 else:
-                    result = self.cursor.restore(pid, playback, seconds)
+                    result = self.cursor.restore(pid, playback, seconds,
+                        lambda target: confirm_seek(pid, target, playback, replay_pid))
                     if result is None:
                         self.results.put("이 경기에서 제어판으로 되감은 기록이 없습니다")
                         return
@@ -194,11 +219,18 @@ class ReplayControls:
             else:
                 result = command(key, wipe=self.state.wipe)
             if "time" in result:
+                if key == "backspace":
+                    confirm_seek(pid, result["time"], playback, replay_pid)
                 self.state.reset_samples()
+                if key in ("backspace", "return"):
+                    self.completed_pid = pid
                 m, s = divmod(int(result["time"]), 60)
                 msg = ("라이브 추정 위치 · " if key == "return" else "") + f"이동 요청 수락 · {m:02}:{s:02} · 수동 점수는 유지됩니다"
             else:
                 msg = "일시정지 요청 수락" if result["paused"] else "재생 요청 수락"
+        except SeekPending as exc:
+            self.state.reset_samples()
+            msg = str(exc)
         except OverlayTimeout:
             msg = "전환 효과 확인 실패 · 되감기 취소"
         except Exception:
@@ -212,6 +244,7 @@ class ReplayControls:
             self.root.after(50, self.finish)
             return
         self.busy = False
-        if self.return_pending:
-            self.return_pending = False
-            self.start("return")
+        if self.completed_pid is None:
+            self.pending.clear()
+        elif self.pending:
+            self.start(self.pending.pop(0), self.completed_pid)

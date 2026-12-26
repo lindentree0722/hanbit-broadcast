@@ -43,7 +43,7 @@ class PanelTests(unittest.TestCase):
         panel = SimpleNamespace(cursor=Mock(), state=Mock(), results=Mock())
         panel.cursor.rewind.return_value = {"time": 45}
         panel.cursor.restore.return_value = {"time": 60}
-        with patch("replay_control.replay_pid", return_value=42):
+        with patch("replay_control.replay_pid", return_value=42), patch("replay_control.confirm_seek"):
             ReplayControls.run(panel, "backspace")
             ReplayControls.run(panel, "return")
         self.assertEqual(panel.cursor.rewind.call_args.args[0], 42)
