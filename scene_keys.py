@@ -25,8 +25,20 @@ class OperatorKeys:
         self.scene, self.replay = scene, replay
         self.windows = sys.platform == "win32"
         self.held = set()
+        self.root = root
+        self.native = None
+        self.activity = tk.StringVar(root, "TK")
+        if self.windows:
+            from win_panel_keys import WindowKeys
+            try:
+                self.native = WindowKeys()
+            except (AttributeError, OSError):
+                self.activity.set("TK · Windows 초기화 실패")
+            else:
+                root.after(20, self.poll)
         self.testing = tk.BooleanVar(root, False)
         self.status = tk.StringVar(root, "단축키 준비")
+        self.last_activity = ""
         self.tag = "HanbitOperatorKeys"
         root.bind_class(self.tag, "<KeyPress>", self.press)
         root.bind_class(self.tag, "<KeyRelease>", self.release)
@@ -36,14 +48,61 @@ class OperatorKeys:
 
     def toolbar(self, parent):
         bar = ttk.Frame(parent)
-        ttk.Button(bar, text="단축키 모드", command=lambda: parent.winfo_toplevel().focus_set()).pack(side="left")
+        ttk.Button(bar, text="단축키 모드", command=lambda: self.activate(parent)).pack(side="left")
+        ttk.Label(bar, textvariable=self.activity).pack(side="left", padx=5)
         ttk.Checkbutton(bar, text="입력 테스트", variable=self.testing,
                         command=self.mode).pack(side="left", padx=8)
         ttk.Label(bar, textvariable=self.status).pack(side="left")
         return bar
 
+    def activate(self, parent):
+        parent.winfo_toplevel().focus_set()
+        self.mode()
+
+    def poll(self):
+        try:
+            self.read_window()
+            if self.activity.get() != self.last_activity:
+                self.last_activity = self.activity.get()
+                if self.testing.get():
+                    self.log(self.last_activity)
+        except (tk.TclError, KeyError, OSError):
+            self.native.reset()
+            self.activity.set("WIN · 창 확인 중")
+        finally:
+            self.root.after(16, self.poll)
+
+    def read_window(self):
+        widget = self.root.focus_get()
+        if widget is None or self.tag not in widget.bindtags() or self.root.grab_current():
+            self.native.reset()
+            self.activity.set("WIN · 비활성")
+            return
+        if isinstance(widget, EDIT):
+            self.native.reset()
+            self.activity.set("WIN · 편집")
+            return
+        result = self.native.read(widget.winfo_toplevel().winfo_id(), VK)
+        if result is None:
+            self.activity.set("WIN · 비활성")
+            return
+        self.activity.set("WIN · 활성")
+        edges, mods = result
+        for code in edges:
+            self.route(VK[code], mods)
+
+    @staticmethod
+    def log(message):
+        if sys.stdout is not None:
+            try:
+                print("[Hanbit] " + message, flush=True)
+            except (OSError, UnicodeError):
+                pass
+
     def mode(self):
         self.status.set("테스트 중 · 명령 전송 안 함" if self.testing.get() else "단축키 준비")
+        if self.testing.get():
+            self.log(self.activity.get() + " · 테스트 시작")
 
     def focus(self, event):
         if isinstance(event.widget, EDIT):
@@ -77,17 +136,28 @@ class OperatorKeys:
                 return "break"
             return
         key = key_name(event, self.windows)
+        if getattr(self, "native", None) is not None:
+            # The Windows reader owns dispatch. Block focused button activation.
+            if key in ("space", "return"):
+                return "break"
+            return
         mods = event.state & 0x2000D
+        return self.route(key, mods, True)
+
+    def route(self, key, mods, repeat_guard=False):
         mvp = mods == 5 and key in ("5", "percent")
         if not mvp and (mods or key not in REPLAY and key not in set(SCENE_KEYS.lower())):
             return
-        if key in self.held:
-            return "break"
-        self.held.add(key)
+        if repeat_guard:
+            if key in self.held:
+                return "break"
+            self.held.add(key)
         label = "Ctrl+Shift+5" if mvp else key.upper()
         scene = mvp or key in SCENE_KEYS.lower()
         if self.testing.get():
-            self.status.set("테스트 · " + label + (" → OBS" if scene else " → 롤"))
+            message = "테스트 · " + label + (" → OBS" if scene else " → 롤")
+            self.status.set(message)
+            self.log(message)
         elif scene:
             self.status.set(label + " 입력 · OBS 장면 제어")
             self.scene(4 if mvp else SCENE_KEYS.index(label))
