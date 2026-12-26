@@ -1,6 +1,5 @@
 """Manual control of an already open League replay via Riot's loopback API."""
 from replay_wipe import OverlayTimeout
-from player_view import PLAYERS, player_view, send_player
 from live_cursor import LiveCursor
 import http.client
 import json
@@ -20,6 +19,8 @@ VIEW = {"o": ("interfaceScoreboard", "하단 점수판"),
         "h": ("interfaceAll", "롤 HUD"),
         "f": ("fogOfWar", "전장의 안개")}
 CAM = {"d": "자동", "s": "수동"}
+PLAYER_KEYS = frozenset([*"12345", *(f"f{i}" for i in range(1, 6))])
+PLAYER_UNAVAILABLE = "선수 선택 API 미확인 · 롤 관전 창에서 직접 선택"
 
 
 def playback(body=None):
@@ -30,7 +31,7 @@ def render(body=None):
     return local_api("/replay/render", body)
 
 
-def local_api(path, body):
+def local_api(path, body=None):
     conn = http.client.HTTPSConnection("127.0.0.1", 2999, timeout=1,
                                        context=ssl._create_unverified_context())
     try:
@@ -43,6 +44,13 @@ def local_api(path, body):
         return json.loads(response.read(65536))
     finally:
         conn.close()
+
+
+def replay_pid(api=None):
+    pid = (api or local_api)("/replay/game").get("processID")
+    if type(pid) is not int or not 0 < pid <= 0xffffffff:
+        raise ValueError("invalid session")
+    return pid
 
 
 def seconds(data, key):
@@ -117,17 +125,12 @@ class ReplayControls:
             ttk.Button(row, text=title, command=lambda k=key: self.start(k)).pack(
                 side="left", expand=True, fill="x")
         self.modes = {}
+        self.camera_pid = None
         self.cursor = LiveCursor()
         self.return_pending = False
         ttk.Button(row, text="Enter · 라이브 복귀", command=lambda: self.start("return")).pack(
             side="left", expand=True, fill="x")
-        for prefix, side in (("", "블루"), ("f", "레드")):
-            line = ttk.Frame(frame)
-            line.pack(fill="x")
-            for i in range(1, 6):
-                k = prefix + str(i)
-                ttk.Button(line, text=side+" "+k.upper(), command=lambda key=k: self.start(key)).pack(
-                    side="left", expand=True, fill="x")
+        ttk.Label(frame, text="1~5 / F1~F5 · 선수 선택은 롤 관전 창에서 직접 조작").pack(anchor="w")
         for items in [[("space", "Space 자동"), ("s", "S 수동"), ("save_d", "현재를 자동으로 등록"),
                        ("save_s", "현재를 수동으로 등록")],
                       [(k, k.upper()+" "+v[1]) for k, v in VIEW.items()]]:
@@ -151,7 +154,7 @@ class ReplayControls:
 
     def press(self, event):
         key = event.keysym.lower()
-        if key not in (KEYS.keys() | VIEW.keys() | CAM.keys() | PLAYERS.keys() | {"space", "return", "kp_enter"}) or event.state & 0x2000D:
+        if key not in (KEYS.keys() | VIEW.keys() | CAM.keys() | PLAYER_KEYS | {"space", "return", "kp_enter"}) or event.state & 0x2000D:
             return
         if isinstance(event.widget, (tk.Entry, ttk.Entry, ttk.Combobox, tk.Text, tk.Spinbox)):
             return
@@ -161,6 +164,10 @@ class ReplayControls:
         return "break"
 
     def start(self, key):
+        if key in PLAYER_KEYS:
+            if not self.busy:
+                self.status.set(PLAYER_UNAVAILABLE)
+            return
         if self.busy:
             if key == "return" and self.active == "backspace":
                 self.return_pending = True
@@ -173,16 +180,13 @@ class ReplayControls:
 
     def run(self, key):
         try:
-            if key in PLAYERS or (key in ("space", "s") and
-                                  ("d" if key == "space" else "s") not in self.modes):
-                self.results.put(player_view(key, local_api, send_player))
+            if key in PLAYER_KEYS:
+                self.results.put(PLAYER_UNAVAILABLE)
                 return
             if key == "space":
                 key = "d"
             if key in ("backspace", "return"):
-                pid = local_api("/replay/game").get("processID")
-                if type(pid) is not int or pid <= 0:
-                    raise ValueError("invalid session")
+                pid = replay_pid()
                 if key == "backspace":
                     result = self.cursor.rewind(pid, playback, self.state.wipe, command)
                 else:
@@ -191,6 +195,11 @@ class ReplayControls:
                         self.results.put("이 경기에서 제어판으로 되감은 기록이 없습니다")
                         return
             elif key not in KEYS:
+                if key in CAM or key.startswith("save_"):
+                    pid = replay_pid()
+                    if pid != self.camera_pid:
+                        self.modes.clear()
+                        self.camera_pid = pid
                 self.results.put(observe(key, self.modes))
                 return
             else:
