@@ -108,3 +108,4 @@ OBS 경기 브라우저 소스 새로고침 후 Backspace → Enter → Backspac
 입력 테스트 해제, 효과 없이 되감기 체크, 경기 30초 이후 15초 뒤로 버튼으로 확인. CMD [Hanbit seek] 로그로 구분.
 
 - develop 전체 업데이트 후 서버 재시작 및 OBS 브라우저 새로고침. assets/hanbit-2026.webp 포함 필수.
+- 장로와 영혼은 관전 실기 확인 필요. 미니맵 위 배지 이동은 시안 단계.

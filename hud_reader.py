@@ -287,6 +287,11 @@ class DrakeTracker:
     def reset(self):
         self.last = self.ready = self.event = self.banner = None
 
+    def elder_buff(self, clock):
+        for event in reversed(self.history):
+            if event['element'] == 'Elder' and 0 <= clock-event['at'] < 150:
+                return dict(side=event['side'], at=event['at'])
+
     def stacks(self, clock):
         teams = [[], []]
         for event in self.history:
@@ -528,6 +533,9 @@ def watch(server):
                 notice = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
                 banner = read_banner(Image.frombytes('RGB',notice.size,notice.rgb))
             event = drakes.sample(values, clock, blocked, banner)
+            buff = drakes.elder_buff(clock)
+            if buff:
+                values['elderBuff'] = buff
             stacks = drakes.stacks(clock)
             if any(stacks):
                 values['seenDragons'] = stacks

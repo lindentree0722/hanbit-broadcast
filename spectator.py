@@ -159,6 +159,8 @@ def extract(data, partial=False):
             dtype = str(e.get('DragonType') or '').title()
             if dtype == 'Elder':
                 elder = True
+                if side is not None and now-at < 150:
+                    result['elderBuff'] = dict(side=side, at=at)
             else:
                 elemental_kills += 1
                 if side is None:

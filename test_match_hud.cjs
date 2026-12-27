@@ -35,7 +35,7 @@ const value=node=>node.children.at(-1).textContent
  await ctx.refresh()
  assert.deepEqual(nodes.timers.children.map(value),['—','00:59'])
  assert.equal(value(nodes.obj0.children[0]),0)
- assert.equal(value(nodes.obj0.children[1]),0)
+ assert.equal(nodes.obj0.children[1].children.length,0)
  hud.towers=[6,8]
  hud.gold=[72400,75100]
  hud.dragons=[['Fire','Air','Earth','Chemtech'],['Water','Hextech']]
@@ -43,8 +43,20 @@ const value=node=>node.children.at(-1).textContent
  await ctx.refresh()
  assert.equal(nodes.gold0.textContent,'72.4K')
  assert.equal(value(nodes.obj1.children[0]),8)
- assert.equal(value(nodes.obj0.children[1]),4)
- assert.equal(nodes.obj0.children[1].children.length,5)
+ assert.equal(nodes.obj0.children[1].children.length,4)
+ assert.match(nodes.obj0.children[1].children[3].className,/soul/)
+ hud.elderBuff={at:score.clock,side:1}
+ await ctx.refresh()
+ assert.equal(value(nodes.obj1.children[1]),'2:30')
+ score.clock+=149
+ await ctx.refresh()
+ assert.equal(value(nodes.obj1.children[1]),'0:01')
+ score.clock++
+ await ctx.refresh()
+ assert.equal(nodes.obj1.children.length,2)
+ score.clock-=150
+ delete hud.elderBuff
+ await ctx.refresh()
  assert.equal(nodes.timers.children[0].children[1].textContent,'장로')
  assert.equal(value(nodes.timers.children[1]),'05:58')
  for(let i=1;i<=5;i++){
@@ -69,7 +81,7 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(nodes.feed.children.length,1)
  assert.equal(value(nodes.feed.children[0]),'레드팀 용 처치')
  assert.equal(value(nodes.obj0.children[0]),6)
- assert.equal(value(nodes.obj0.children[1]),4)
+ assert.equal(nodes.obj0.children[1].children.length,4)
  hud.vision={grubs:90,herald:89,baron:389,dragon:107,kind:'Air'}
  await ctx.refresh()
  assert.deepEqual(nodes.timers.children.map(value),['01:47','01:30'])
@@ -99,7 +111,7 @@ const value=node=>node.children.at(-1).textContent
  packet={score,hud:null,replay:false}
  await ctx.refresh()
  assert.equal(value(nodes.obj1.children[0]),'—')
- assert.equal(value(nodes.obj0.children[1]),'—')
+ assert.equal(nodes.obj0.children[1].children.length,0)
  packet={score:null,hud:null,replay:true}
  await ctx.refresh()
  assert.equal(nodes.brand.hidden,true)

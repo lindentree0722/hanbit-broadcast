@@ -98,6 +98,8 @@ def vision_hud(hud, values, effects, clock):
     # Never forward a pending capture alert inside the timer packet.
     result = dict(hud or {}, vision={k:v for k,v in values.items() if k not in ('drakeEvent','seenDragons')})
     # Separate lower bounds: never sum two feeds describing the same kill.
+    if values.get('elderBuff'):
+        result.setdefault('elderBuff', values['elderBuff'])
     seen = values.get('seenDragons')
     if seen:
         api = result.get('dragons') or [[], []]
