@@ -237,6 +237,14 @@ class Board(BaseHTTPRequestHandler):
 
 
 class BroadcastServer:
+    def reset_match(self, effects):
+        self.timeline.enable(False)
+        self.state.set_labels(self.state.snapshot()["labels"],next_match=True)
+        self.http.vision = None
+        self.http.compare.hide()
+        self.timeline.enable(effects)
+        self.state.resume_auto()
+
     def __init__(self, state=None, port=8765, reader=read_game, timeline_reader=None, countdown_path=None):
         self.state = state or BroadcastState()
         self.stop = threading.Event()

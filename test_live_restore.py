@@ -16,3 +16,13 @@ class Restore(unittest.TestCase):
         values = dict(grubs=230,dragon=49)
         self.assertEqual(at_tick(values,251,252),dict(grubs=229,dragon=48))
         self.assertEqual(at_tick(values,251,251),values)
+
+    def test_reset(self):
+        from scoreboard import BroadcastServer
+        s = BroadcastServer(port=0)
+        self.addCleanup(s.http.server_close)
+        old = s.state.generation()
+        s.reset_match(True)
+        self.assertGreater(s.state.generation(),old)
+        self.assertFalse(s.state.snapshot()['waiting'])
+        self.assertIsNone(s.state.snapshot()['frame'])

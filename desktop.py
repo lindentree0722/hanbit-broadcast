@@ -43,6 +43,7 @@ class Panel:
         ttk.Button(outer, text="현재 값 가져오기", command=self.copy_current).grid(row=8, column=2, sticky="ew")
         ttk.Button(outer, text="수동 점수 적용", command=self.apply_manual).grid(row=9, column=2, sticky="ew")
         ttk.Button(outer, text="점수판 자동 수집 재시작", command=self.reset).grid(row=10, column=2, sticky="ew")
+        ttk.Button(outer,text="경기 초기화",command=self.reset_match).grid(row=11,column=0,sticky="ew")
         ttk.Button(outer, text="점수판 숨기기", command=lambda: self.state.hide()).grid(row=11, column=1, sticky="ew", padx=12, pady=10)
         ttk.Button(outer, text="점수판 표시", command=lambda: self.state.hide(False)).grid(row=11, column=2, sticky="ew")
         ttk.Label(outer, text="OBS 브라우저 소스 주소").grid(row=12, columnspan=3, sticky="w")
@@ -232,6 +233,13 @@ class Panel:
                                            [int(v.get()) for v in self.manual])))
         except ValueError:
             messagebox.showerror("입력 오류", "킬 0~999, 시간 0~86400초를 모두 입력하세요.", parent=self.root)
+
+    def reset_match(self):
+        if not messagebox.askyesno("경기 초기화", "현재 경기 기록과 표시를 초기화하고 수집을 재시작할까요?\n열려 있는 경기의 API 기록은 다시 수집됩니다.",parent=self.root):
+            return
+        self.server.reset_match(self.effects.get())
+        for var in self.manual:
+            var.set("")
 
     def reset(self):
         if messagebox.askyesno("자동 복귀", "수동 값과 이전 자동 표본을 삭제하고 새 데이터를 받을까요?", parent=self.root):
