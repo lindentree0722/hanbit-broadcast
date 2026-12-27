@@ -46,9 +46,13 @@ const value=node=>node.children.at(-1).textContent
   assert.equal(icons.filter(i=>i.className.includes('soul')).length,1)
   assert.equal(icons[3].className,'symbol soul soul-'+key+' earned')
  }
- ctx.showHerald({side:1,champion:'아리',icon:'Ahri'})
- assert.equal(nodes.heraldHolder.className,'red')
- assert.equal(value(nodes.heraldHolder),'아리 · 전령의 눈 보유')
+ const holder={side:1,slot:7,champion:'아리',icon:'Ahri'}
+ ctx.showHerald(holder)
+ assert.equal(nodes.heraldHolder.className,'eyeOutline slot7')
+ ctx.paint(score,{herald:holder,comparison:{teams:[[],[]],points:[],compact:true}},false)
+ assert.equal(nodes.heraldHolder.hidden,true)
+ ctx.paint(score,{herald:holder},false)
+ assert.equal(nodes.heraldHolder.hidden,false)
  ctx.showHerald({side:0})
  assert.equal(value(nodes.heraldHolder),'전령 처치')
  ctx.paint(score,{herald:{side:0}},true)

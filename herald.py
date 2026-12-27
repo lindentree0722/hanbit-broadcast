@@ -32,5 +32,7 @@ def holder_card(players):
     if not isinstance(name, str) or not name.strip():
         return None
     icon = raw.split('_')[-1] if isinstance(raw, str) else ''
+    from legendary import portrait_slots
     return dict(side=SIDES.index(player['team']), champion=name[:24],
+                slot=portrait_slots(players).get(id(player)),
                 icon=icon if icon.isascii() and icon.isalnum() and len(icon)<=40 else '')

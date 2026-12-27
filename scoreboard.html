@@ -126,11 +126,14 @@ function showHerald(info){
  card.hidden=!info
  card.replaceChildren()
  if(!info)return
- card.className=info.side?'red':'blue'
- card.append(symbol('herald'),make('strong','',info.side?'레드팀':'블루팀'))
  if(info.champion){
-  card.append(art('champion',info.icon,''),make('span','',info.champion+' · 전령의 눈 보유'))
- }else card.append(make('span','','전령 처치'))
+  const slot=info.slot
+  card.hidden=!Number.isInteger(slot)||slot<0||slot>9
+  if(!card.hidden)card.className='eyeOutline slot'+slot
+  return
+ }
+ card.className=info.side?'red':'blue'
+ card.append(symbol('herald'),make('strong','',info.side?'레드팀':'블루팀'),make('span','','전령 처치'))
 }
 let feedKey='',lastLive=new Set(),suppressed=new Set()
 const eventKey=e=>JSON.stringify([e.at,e.kind,e.victim])
@@ -284,7 +287,7 @@ function paint(data,h,replay){
    if(id==='left'||id==='right')node.classList.toggle('compact',value.length>8)
   }
  }
- showHerald(replay?null:h?.herald)
+ showHerald(replay||h?.comparison?null:h?.herald)
  board.hidden=false
  el('brand').hidden=false
  el('timers').hidden=false

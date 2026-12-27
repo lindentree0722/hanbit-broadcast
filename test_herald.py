@@ -19,7 +19,7 @@ class HeraldTest(TestCase):
     def test_distinct_holder_and_killer(self):
         self.assertEqual(extract(self.game)['herald'],dict(side=0))
         self.players[2]['items']=[self.eye]
-        self.assertEqual(extract(self.game)['herald'],dict(side=0,champion='C2',icon='C2'))
+        self.assertEqual(extract(self.game)['herald'],dict(side=0,slot=2,champion='C2',icon='C2'))
         self.game['gameData']['gameTime']=906
         self.players[2]['items']=[]
         self.assertNotIn('herald',extract(self.game))

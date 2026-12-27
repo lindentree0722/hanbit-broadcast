@@ -157,3 +157,10 @@ main[hidden] + #heraldHolder{display:none}
 .compactKda .compareItems .art{width:1.7rem;height:1.7rem}
 .compactKda .red .compareRow{direction:rtl}
 .compactKda .red .compareRow b,.compactKda .red .compareRow>span{direction:ltr}
+#heraldHolder.eyeOutline{
+ top:auto;bottom:7%;left:calc(50% + var(--dir)*(2.12rem + var(--n)*3.75rem));
+ transform:translateX(-50%);width:3.18rem;height:3.18rem;padding:0;
+ background:transparent;border:.13rem solid #d49aff;pointer-events:none;
+ box-shadow:0 0 .48rem #a436ff,inset 0 0 .32rem #ae45ff
+}
+#comparePanel:not([hidden])~#heraldHolder.eyeOutline{display:none}
