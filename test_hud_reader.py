@@ -3,10 +3,23 @@ import json
 import time
 from urllib.request import urlopen
 from scoreboard import BroadcastServer
-from hud_reader import stable, digit, DIGITS, region
+from hud_reader import PitTracker, stable, digit, DIGITS, region
 
 
 class HudTests(unittest.TestCase):
+    def test_pit_handoff_and_rewind(self):
+        tracker = PitTracker()
+        def sample(key, clock=60):
+            return tracker.update(key,clock)
+        sample('grubs')
+        self.assertEqual(sample('grubs'),'grubs')
+        self.assertEqual(sample('herald'),'grubs')
+        self.assertEqual(sample(None),'grubs')
+        self.assertEqual([sample('herald') for _ in range(3)][-1],'herald')
+        self.assertEqual([sample('baron') for _ in range(3)][-1],'baron')
+        self.assertIsNone(sample('grubs',30))
+        self.assertEqual(sample('grubs',30),'grubs')
+
     def test_digits(self):
         for n, variants in DIGITS.items():
             for v in variants:

@@ -71,12 +71,22 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(value(nodes.obj0.children[1]),4)
  hud.vision={grubs:90,herald:89,baron:389,dragon:107,kind:'Air'}
  await ctx.refresh()
- assert.deepEqual(nodes.timers.children.map(value),['01:47','06:29','01:30','01:29'])
+ assert.deepEqual(nodes.timers.children.map(value),['01:47','01:30'])
  assert.equal(nodes.timers.children[0].children[1].textContent,'바람')
  delete hud.vision.grubs
  delete hud.vision.kind
  await ctx.refresh()
- assert.equal(nodes.timers.children.length,3)
+ assert.equal(nodes.timers.children.length,2)
+ assert.equal(nodes.timers.children[1].children[1].textContent,'전령')
+ assert.equal(value(nodes.timers.children[1]),'01:29')
+ delete hud.vision.herald
+ hud.vision.pit='herald'
+ await ctx.refresh()
+ assert.equal(value(nodes.timers.children[1]),'—')
+ hud.vision.pit='baron'
+ await ctx.refresh()
+ assert.equal(nodes.timers.children[1].children[1].textContent,'바론')
+ assert.equal(value(nodes.timers.children[1]),'06:29')
  assert.equal(nodes.timers.children[0].children[1].textContent,'용')
  packet={score,hud:null,replay:false}
  await ctx.refresh()

@@ -89,6 +89,34 @@ def stable(previous, current):
     return out
 
 
+def pit_phase(strip, readings):
+    # Keep the active slot while its purple tile remains but digits are absent.
+    rgb = strip.resize((192, 116))
+    for slot in ('grubs', 'herald'):
+        x = SLOTS[slot][0]
+        colors = [rgb.getpixel((x+i, j)) for i in (4, 33, 90) for j in (5, 14, 23)]
+        if slot in readings or sum(r > g+22 and b > g+42 and b > r
+                                    for r,g,b in colors) >= 7:
+            return slot
+    return 'baron' if 'baron' in readings else None
+
+
+class PitTracker:
+    def __init__(self):
+        self.phase = self.candidate = self.clock = None
+        self.count = 0
+
+    def update(self, phase, clock):
+        if self.clock is not None and not 0 <= clock-self.clock <= 2:
+            self.__init__()
+        self.clock = clock
+        self.count = self.count+1 if phase == self.candidate else 1
+        self.candidate = phase
+        if self.count >= (3 if self.phase else 2):
+            self.phase = phase
+        return self.phase
+
+
 def watch(server):
     # Read only a small part of the foreground League window, never save frames.
     import ctypes
@@ -109,6 +137,7 @@ def watch(server):
             with Image.open(path) as ref:
                 icons[key] = icon(ref.crop(region(*ref.size)).convert('L').resize((192,116)).crop((96,58,192,87)))
     previous = {}
+    tracker = PitTracker()
     reported = None
     with mss.mss() as screen:
         while not server.stop.wait(.33):
@@ -121,14 +150,19 @@ def watch(server):
                     or not win.GetClientRect(hwnd,ctypes.byref(rect))
                     or not win.ClientToScreen(hwnd,ctypes.byref(origin))):
                 previous = {}
+                tracker = PitTracker()
                 server.http.vision = None
                 continue
             x,y,r,b = region(rect.right,rect.bottom)
             if x < 0 or r-x < 100:
                 continue
             frame = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
-            current = read_strip(Image.frombytes('RGB',frame.size,frame.rgb), icons)
+            strip = Image.frombytes('RGB',frame.size,frame.rgb)
+            current = read_strip(strip, icons)
+            phase = tracker.update(pit_phase(strip, current), snap['frame']['clock'])
             values = stable(previous,current)
+            if phase:
+                values["pit"] = phase
             previous = current
             server.http.vision = (time.monotonic(), snap['frame']['clock'], values)
             if values and values != reported:

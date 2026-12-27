@@ -1,3 +1,6 @@
+## 상단 타이머 통합
+py desktop_vision.py 실행 및 OBS 새로고침. 왼쪽 용, 오른쪽 유충 → 전령 → 바론.
+
 ## 화면 인식 타이머 미리보기 · 12/27
 DESKTOP.md 화면 인식 미리보기 참고. py desktop_vision.py 전용. 기본 실행은 포탑 부등호만 제거.
 
