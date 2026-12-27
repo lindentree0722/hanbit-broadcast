@@ -15,7 +15,7 @@
  <path fill="#00b766" d="M106 3h5l-7 24h-5zM74 108h5l-8 28h-5z"/>
  <path fill="#efba15" d="M113 3h4l-7 24h-4zM82 108h3l-8 28h-3z"/>
 </svg></div>
-<div id="timers" hidden></div><div id="live" hidden><div id="feed"></div></div>
+<div id="timers" hidden></div><div id="live" hidden><div id="purchases"></div><div id="feed"></div></div>
 <script>
 const board=document.querySelector('main')
 const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')
@@ -139,6 +139,19 @@ function objectives(i,h,remaining,replay){
  el('obj'+i).replaceChildren(...row)
 }
 const priorCounts=[null,null]
+let purchaseKey=''
+function purchases(list){
+ const key=JSON.stringify(list)
+ if(key===purchaseKey)return
+ purchaseKey=key
+ el('purchases').replaceChildren(...list.map(e=>{
+  const card=make('div','purchase '+(e.side?'red':'blue'))
+  const copy=make('div','itemCopy')
+  copy.append(make('small','',e.champion+' · 전설 아이템 완성'),make('strong','',e.name))
+  card.append(art('champion',e.icon,''),copy,art('item',String(e.item),'◆'))
+  return card
+ }))
+}
 let statsKey='',timersKey=''
 function paint(data,h,replay){
  const [left,right,stage]=data.labels
@@ -166,6 +179,7 @@ function paint(data,h,replay){
    objectives(i,h,remaining,replay)
   }
  }
+ purchases(replay?[]:(h?.purchases??[]))
  if(replay)alerts([])
  else if(h){
   // Remember individual events, not a whole clock second. A kill can be
@@ -210,7 +224,7 @@ async function refresh(){
    el('timers').hidden=!syncTimers
    if(syncTimers)paintTimers(syncTimers)
    if(!replay&&!cue){lastLive.clear();suppressed.clear()}
-  }else paint(data,hud,replay)
+  }else paint(data,cue&&hud?{...hud,purchases:[]}:hud,replay)
   previous=packet
  }catch{
   previous=''

@@ -21,7 +21,15 @@ vm.runInNewContext('Object.hasOwn=undefined',ctx)
 vm.runInNewContext(src.slice(0,src.lastIndexOf('refresh()')),ctx)
 const value=node=>node.children.at(-1).textContent
 ;(async()=>{
+ hud.purchases=[{champion:'아리',icon:'Ahri',name:'존야의 모래시계',item:3157,side:1}]
  await ctx.refresh()
+ const card=nodes.purchases.children[0]
+ assert.equal(card.className,'purchase red')
+ assert.equal(card.children[1].children[1].textContent,'존야의 모래시계')
+ assert.equal(card.children[2].textContent,'◆')
+ delete hud.purchases
+ await ctx.refresh()
+ assert.equal(nodes.purchases.children.length,0)
  assert.equal(nodes.lineup,undefined)
  assert.equal(nodes.brand.hidden,false)
  assert.match(html,/id="brand" hidden><svg[^>]*viewBox="0 0 283 136"/)

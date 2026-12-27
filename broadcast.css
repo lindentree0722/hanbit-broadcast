@@ -92,3 +92,16 @@ body{visibility:visible;margin:0;overflow:hidden}
 .earned{animation:soulFlash .72s ease-out}
 @keyframes soulFlash{35%{filter:drop-shadow(0 0 .3rem var(--soul));transform:scale(1.12)}}
 .elderBuff{display:flex;align-items:center;gap:.35rem;padding:.12rem .42rem;border:1px solid #796887;border-radius:.16rem;background:#282337;color:#e8dafa;font-size:1rem}
+
+/* Keep clear of the native spectator panel. Tune for the venue HUD scale. */
+#purchases{position:fixed;bottom:var(--detail-top,26%);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,max-content);gap:.32rem;pointer-events:none}
+.purchase{display:flex;align-items:center;gap:.55rem;padding:.32rem .44rem;background:linear-gradient(105deg,#172537fa,#080f19fc);border-left:.2rem solid var(--blue);box-shadow:0 .13rem .5rem #0006;animation:purchaseIn .18s ease-out}
+.purchase.red{border-color:var(--red);background:linear-gradient(105deg,#321b27fa,#080f19fc)}
+.purchase:only-child{grid-column:1/-1;justify-self:center}
+.purchase .art{width:2.15rem;height:2.15rem;display:grid;place-items:center;overflow:hidden;border-radius:50%}
+.purchase .art:last-child{width:2.65rem;height:2.65rem;border-radius:.14rem;border:.1rem solid var(--gold);color:var(--gold)}
+.purchase img{width:100%;height:100%;object-fit:cover}
+.itemCopy{display:grid;gap:.14rem;min-width:8rem}
+.itemCopy small{color:var(--gold);font-size:.65rem}
+.itemCopy strong{font-size:.92rem}
+@keyframes purchaseIn{from{opacity:0;transform:translateY(.5rem)}}

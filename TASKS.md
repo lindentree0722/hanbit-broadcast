@@ -1,4 +1,7 @@
 ## 백그라운드 관전
+
+## 2026-12-28 · feature/legendary-alert
+OBS 1080p에서 위치와 아이콘 로딩, 패치별 legendary.py ID 목록 대조 필요.
 Windows에서 백그라운드 프레임 갱신, OBS와 동시 실행 부하 및 복귀 확인.
 
 ## 타이머 위치 자동 탐색
