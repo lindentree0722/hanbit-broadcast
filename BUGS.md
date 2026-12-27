@@ -143,3 +143,6 @@ selectionName 일치에도 실제 카메라 이동 미확인. cameraAttached 적
 
 ## 2026-12-28 · experiment/live-client-data
 23분 관전 시작도 EventID 0으로 반환됨. 5초 이후 GameStart는 불완전 기록으로 처리한다. API 카운트다운과 OCR 충돌 시 API 우선. 실기 재확인 필요.
+
+## 2026-12-28 · experiment/objective-sync
+바론 360초 재생성 가정. OCR 단독 판정 시 팀을 추측하지 않음. API 누락 및 OCR 오탐 실측 필요.

@@ -468,6 +468,8 @@ def watch(server):
     tracker = PitTracker()
     reported = status = None
     drakes = DrakeTracker()
+    from objective_clock import ObjectiveClock
+    anchor = ObjectiveClock()
     generation = None
     with mss.mss() as screen, WindowFeed() as feed:
         print('[Hanbit HUD] capture ready', flush=True)
@@ -479,6 +481,8 @@ def watch(server):
             if snap['generation'] != generation:
                 drakes = DrakeTracker()
                 previous, prior_kind = {}, None
+                anchor = ObjectiveClock()
+                tracker = PitTracker()
                 generation = snap['generation']
             game = bool(hwnd)
             if not background:
@@ -511,20 +515,34 @@ def watch(server):
                     continue
                 frame = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
                 area = Image.frombytes('RGB',frame.size,frame.rgb)
-            a,c,d,e = region(rect.right,rect.bottom)
-            strip,current,box = select_strip(area,(a-x,c-y,d-x,e-y),icons)
-            state = (rect.right,rect.bottom,box,bool(current))
-            if state != status:
-                status = state
-                print('[Hanbit HUD] client',rect.right,rect.bottom,'timer',box,'read',current,flush=True)
-            phase = tracker.update(pit_phase(strip, current), snap['frame']['clock'])
-            values = confirm(previous, current, prior_kind)
-            prior_kind = previous.get('kind')
-            if phase:
-                values["pit"] = phase
             timeline = server.timeline.snapshot()
             clock = snap['frame']['clock']
             blocked = timeline['replay'] or bool(timeline['cue'])
+            if anchor.last is not None and not 0 <= clock-anchor.last <= 3:
+                previous, prior_kind, tracker = {}, None, PitTracker()
+            anchor.advance(clock, blocked)
+            if blocked:
+                previous, prior_kind, tracker = {}, None, PitTracker()
+                drakes.reset()
+                server.http.vision = None
+                continue
+            if anchor.skip(clock):
+                current = {}
+                previous, prior_kind = {}, None
+                values = anchor.render(clock, {})
+            else:
+                a,c,d,e = region(rect.right,rect.bottom)
+                strip,current,box = select_strip(area,(a-x,c-y,d-x,e-y),icons)
+                state = (rect.right,rect.bottom,box,bool(current))
+                if state != status:
+                    status = state
+                    print('[Hanbit HUD] client',rect.right,rect.bottom,'timer',box,'read',current,flush=True)
+                phase = tracker.update(pit_phase(strip, current), snap['frame']['clock'])
+                values = confirm(previous, current, prior_kind)
+                prior_kind = previous.get('kind')
+                if phase:
+                    values["pit"] = phase
+                values = anchor.sample(clock, values)
             banner = None
             if background and not blocked:
                 banner = read_banner(message)
