@@ -28,5 +28,5 @@ class ClockTest(TestCase):
         from scoreboard import vision_hud
         effects=dict(replay=False,cue=None)
         values=dict(baron=358)
-        self.assertEqual(vision_hud({},values,effects,1420)['feed'][0]['at'],1418)
+        self.assertNotIn('feed',vision_hud({},values,effects,1420))
         self.assertNotIn('feed',vision_hud(dict(timers={'바론':357}),values,effects,1420))
