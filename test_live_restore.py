@@ -1,0 +1,12 @@
+import unittest
+from objective_clock import LiveObjectives
+
+class Restore(unittest.TestCase):
+    def test_live_only(self):
+        live = LiveObjectives()
+        live.project(1,1300,dict(vision=dict(dragon=80,baron=120),dragons=[['Air'],[]]))
+        blank = dict(timers={})
+        self.assertEqual(live.project(1,1280,blank),blank)
+        self.assertEqual(live.project(1,1310,blank),dict(timers={'용':70,'바론':110},dragons=[['Air'],[]]))
+        self.assertFalse(live.project(1,1420,blank)['timers'])
+        self.assertEqual(live.project(2,1310,blank),blank)

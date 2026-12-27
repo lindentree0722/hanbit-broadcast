@@ -46,3 +46,42 @@ class ObjectiveClock:
         if self.phase in self.locked:
             values['pit'] = self.phase
         return values
+
+
+class LiveObjectives:
+    """Retain confirmed live evidence across replay, never publish into the past."""
+    def __init__(self):
+        from threading import Lock
+        self.lock = Lock()
+        self.generation = -1
+
+    def project(self, generation, now, hud):
+        with self.lock:
+            if generation < self.generation:
+                return hud
+            if generation != self.generation:
+                self.generation = generation
+                self.last = -1
+                self.ends = {}
+                self.teams = [[], []]
+            if now < self.last:
+                return hud
+            self.last = now
+            timers = dict(hud.get('timers') or {})
+            vision = hud.get('vision') or {}
+            teams = hud.get('dragons') or [[], []]
+            if any(len(a)>len(b) for a,b in zip(teams,self.teams)):
+                self.ends.pop('용', None)
+            self.teams = [max(a,b,key=len) for a,b in zip(teams,self.teams)]
+            if '장로' in timers or vision.get('centered'):
+                self.ends.pop('용', None)
+            for title,key in [('용','dragon'),('바론','baron')]:
+                left = timers.get(title) or vision.get(key)
+                if left:
+                    self.ends[title] = now+left
+                elif self.ends.get(title,0)>now:
+                    timers[title] = self.ends[title]-now
+            result = dict(hud,timers=timers)
+            if any(self.teams):
+                result['dragons'] = self.teams
+            return result
