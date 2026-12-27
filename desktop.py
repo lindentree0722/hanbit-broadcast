@@ -43,6 +43,7 @@ class Panel:
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
         ttk.Button(outer, text="OBS 장면 관리", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
+        ttk.Button(outer, text="궁극기 · 스펠 시간", command=self.cooldowns).grid(row=6,column=0,sticky="w")
         self.effects = tk.BooleanVar(root, True)
         ttk.Checkbutton(outer, text="롤 시간 이동 감지 · 전환 효과 및 REPLAY 표시",
                         variable=self.effects, command=lambda: server.timeline.enable(
@@ -51,6 +52,43 @@ class Panel:
         root.minsize(650, max(480, outer.winfo_reqheight()))
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
+
+    def cooldowns(self):
+        win = tk.Toplevel(self.root)
+        win.title("선수별 남은 시간")
+        ttk.Label(win, text="관전 화면에서 확인한 남은 초를 입력한 뒤 해당 버튼을 누르세요. 0은 삭제").grid(row=0,columnspan=5,padx=12,pady=8)
+        seconds = tk.StringVar(value="0")
+        ttk.Entry(win,textvariable=seconds).grid(row=1,columnspan=5)
+        status = tk.StringVar()
+        labels = []
+        def enter(i, key):
+            snap = self.state.snapshot(include_hud=True)
+            if not snap['hud'] or self.server.timeline.snapshot()['replay']:
+                status.set('자동 수집 중인 라이브 경기에서만 입력할 수 있어요.')
+                return
+            try:
+                value = int(seconds.get())
+                if not 0 <= value <= 900:
+                    raise ValueError
+            except ValueError:
+                status.set('0~900 사이의 초를 입력하세요.')
+                return
+            self.server.cds.enter(snap['generation'],snap['frame']['clock'],i,key,value)
+            status.set(f"{snap['hud']['players'][i]['name']} · {key} · {value}초")
+        for i in range(10):
+            name = tk.StringVar()
+            labels.append(name)
+            ttk.Label(win,textvariable=name,width=24).grid(row=i+2,column=0,padx=8,pady=3)
+            for j, key in enumerate('RDF',1):
+                ttk.Button(win,text=key,width=6,command=lambda i=i,k=key:enter(i,k)).grid(row=i+2,column=j)
+        ttk.Label(win,textvariable=status).grid(row=12,columnspan=5,pady=8)
+        def update():
+            snap = self.state.snapshot(include_hud=True)
+            for i,label in enumerate(labels):
+                champ = snap['hud']['players'][i]['name'] if snap['hud'] else '—'
+                label.set(('블루' if i<5 else '레드')+str(i%5+1)+'  '+champ)
+            win.after(500,update)
+        update()
 
     def open_obs(self):
         if self.obs_panel is None or self.obs_panel.closed:

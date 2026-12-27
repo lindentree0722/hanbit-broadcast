@@ -6,6 +6,7 @@ import math
 import ssl
 import threading
 import time
+from spectator import extract, Cooldowns
 from timeline import Timeline, monitor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,7 +40,13 @@ def read_game():
         response = conn.getresponse()
         if response.status != 200:
             raise ValueError("client unavailable")
-        return parse(json.loads(response.read(4194304)))
+        data = json.loads(response.read(4194304))
+        frame = parse(data)
+        try:
+            frame["hud"] = extract(data)
+        except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
+            pass  # Bad optional telemetry must never interrupt the score.
+        return frame
     finally:
         conn.close()
 
@@ -48,9 +55,10 @@ def collect(state, stop, reader=read_game, timeline=None):
     while not stop.is_set():
         generation = state.generation()
         try:
-            frame = reader()
+            frame = dict(reader())
+            hud = frame.pop("hud", None)
             if not stop.is_set():
-                if state.accept(frame, generation) and timeline is not None:
+                if state.accept(frame, generation, hud) and timeline is not None:
                     timeline.sample(frame["clock"], source="game")
         except (OSError, http.client.HTTPException, KeyError, ValueError, TypeError, OverflowError):
             pass
@@ -67,6 +75,8 @@ class Board(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/":
             body, mime = self.html, "text/html"
+        elif path == "/anseong.webp":
+            body, mime = Path(__file__).with_name("assets").joinpath("anseong.webp").read_bytes(), "image/webp"
         elif path == "/broadcast.css":
             body, mime = Path(__file__).with_name("broadcast.css").read_bytes(), "text/css"
         elif path == "/draft":
@@ -82,9 +92,12 @@ class Board(BaseHTTPRequestHandler):
             body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
         elif path == "/overlay":
             state = self.server.broadcast
-            snap = state.snapshot()
+            snap = state.snapshot(include_hud=True)
             effects = self.server.timeline.snapshot() if not snap["hidden"] else {"cue": None, "replay": False}
-            body = json.dumps(dict(score=snap["output"], **effects)).encode()
+            hud = None if effects["replay"] else snap["hud"]
+            if hud:
+                hud = dict(hud, cds=self.server.cds.read(snap["generation"], snap["frame"]["clock"]))
+            body = json.dumps(dict(score=snap["output"], hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":
             data = self.server.broadcast.snapshot()["output"]
@@ -94,7 +107,7 @@ class Board(BaseHTTPRequestHandler):
             return
         self.send_response(200)
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Type", mime+"; charset=utf-8")
+        self.send_header("Content-Type", mime if mime.startswith("image/") else mime+"; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -106,6 +119,7 @@ class BroadcastServer:
         self.stop = threading.Event()
         self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
         self.http.broadcast = self.state
+        self.cds = self.http.cds = Cooldowns()
         self.timeline = self.http.timeline = Timeline()
         self.watcher = None
         if reader is read_game or timeline_reader is not None:

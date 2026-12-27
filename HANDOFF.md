@@ -1,3 +1,6 @@
+## 결승 경기 HUD · 12/27
+DESKTOP.md 결승 경기 HUD 참조. 전체 폴더 갱신 후 OBS 소스 새로고침.
+
 ## 대각선 전환 · 12/27
 broadcast.css와 scoreboard.py를 함께 업데이트. 앱 재시작 후 OBS 소스 새로고침.
 

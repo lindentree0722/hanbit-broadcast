@@ -3,7 +3,12 @@
 <link rel="stylesheet" href="/broadcast.css">
 <aside id="badge" hidden>REPLAY</aside>
 <div id="curtain"><article><strong>HANBIT 2026<em></em></strong></article></div>
-<main class="bar" hidden><span></span><b></b><section><small></small><time></time></section><b></b><span></span></main>
+<main class="bar match" hidden>
+ <span></span><i id="gold0"></i><b></b><section><small></small><time></time></section><b></b><i id="gold1"></i><span></span>
+ <div id="obj0"></div><div id="obj1"></div>
+</main>
+<div id="brand" hidden><img src="/anseong.webp" alt=""><div>한빛제<br>E-Sports 대회</div></div>
+<div id="live" hidden><div id="timers"></div><div id="feed"></div><div id="lineup"></div></div>
 <script>
 const board=document.querySelector('main')
 const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')
@@ -21,23 +26,117 @@ function effect(cue,replay){
  curtain.className=cue.label==='LIVE'?'show live':'show'
  watchdog=setTimeout(()=>{curtain.className=''},1300)
 }
+const el=id=>document.getElementById(id)
+const fmt=t=>[Math.floor(t/60),t%60].map(v=>String(v).padStart(2,'0')).join(':')
+const make=(tag,cls,txt='')=>{
+ const node=document.createElement(tag)
+ node.className=cls
+ node.textContent=txt
+ return node
+}
+function art(type,key,fallback){
+ const box=make('div','art',fallback)
+ if(!key||!/^\w+$/.test(key))return box
+ const img=new Image()
+ img.referrerPolicy='no-referrer'
+ img.alt=''
+ img.onload=()=>box.replaceChildren(img)
+ img.src='https://ddragon.leagueoflegends.com/cdn/16.24.1/img/'+type+'/'+key+'.png'
+ return box
+}
+let rosterKey='',feedKey='',seenUntil=-1
+function roster(h){
+ const key=JSON.stringify(h.players.map(({death,...p})=>p))
+ if(key!==rosterKey){
+  rosterKey=key
+  el('lineup').replaceChildren(...h.players.map((p,i)=>{
+   const card=make('div','player '+(i<5?'blue':'red'))
+   const items=make('div','items')
+   for(const id of p.items)items.append(art('item',id,'·'))
+   const portrait=art('champion',p.icon,p.name)
+   portrait.classList.add('portrait')
+   const spells=make('div','spells')
+   p.spells.forEach((s,j)=>{
+    const spell=art('spell',s.icon,s.name.slice(0,2)||'DF'[j])
+    spells.append(spell)
+   })
+   const level=make('span','level',p.level??'')
+   card.append(items,portrait,level,spells)
+   for(const k of ['R','D','F','X']){
+    const timer=make('div','cool '+k)
+    timer.id='cd'+i+k
+    card.append(timer)
+   }
+   return card
+  }))
+ }
+ h.players.forEach((p,i)=>{
+  for(const k of ['R','D','F','X']){
+   const t=el('cd'+i+k),v=k==='X'?p.death:h.cds[i+k]
+   t.hidden=!v
+   if(v)t.textContent=(k==='R'?'R ':'')+v
+  }
+ })
+}
+function alerts(events){
+ const key=JSON.stringify(events)
+ if(key===feedKey)return
+ feedKey=key
+ el('feed').replaceChildren(...events.map(e=>{
+  const row=make('div','event '+(e.side==null?'':e.side?'red':'blue'))
+  if(e.killer)row.append(art('champion',e.left,''),make('strong','',e.killer))
+  row.append(make('span','action',e.kind==='처치'?'처치':e.kind+' 처치'))
+  if(e.victim)row.append(make('strong','',e.victim),art('champion',e.right,''))
+  return row
+ }))
+}
+const dragons={Air:'바람',Earth:'대지',Fire:'화염',Water:'바다',Hextech:'마공',Chemtech:'화공'}
+function paint(data,h,replay){
+ const [left,right,stage]=data.labels
+ const values=[left,data.blue_kills,stage,fmt(data.clock),data.red_kills,right]
+ board.querySelectorAll('span,b,small,time').forEach((node,i)=>{
+  if(node.textContent!==String(values[i])){
+   node.textContent=values[i]
+   if(node.tagName==='SPAN')node.classList.toggle('compact',node.textContent.length>8)
+  }
+ })
+ board.hidden=false
+ el('brand').hidden=false
+ el('live').hidden=!h||replay
+ for(let i=0;i<2;i++){
+  const gold=h?.gold[i]
+  el('gold'+i).textContent=gold==null?'':(gold/1000).toFixed(1)+'K'
+  const types=h?.dragons?.[i]||[]
+  const parts=[h?.towers?'포탑 '+h.towers[i]:'',types.length?'용 '+types.map(t=>dragons[t]||'◆').join(' · '):''].filter(Boolean)
+  el('obj'+i).textContent=(i?parts.reverse():parts).join('     ')
+ }
+ if(!h||replay){alerts([]);return}
+ roster(h)
+ alerts(h.feed.filter(e=>e.at>seenUntil))
+ el('timers').replaceChildren(...Object.entries(h.timers).map(([k,t])=>make('div',k==='바론'?'baron':'dragon',k+'  '+fmt(t))))
+}
+let previous='',wasReplay=false
 async function refresh(){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),1200)
  try{
   const res=await fetch('/overlay',{signal:ctrl.signal,cache:'no-store'})
   if(!res.ok)throw Error()
-  const {score:data,cue,replay}=await res.json()
+  const packet=await res.text()
+  if(previous===packet)return
+  const {score:data,cue,replay,hud}=JSON.parse(packet)
   effect(cue,replay)
-  if(!data){board.hidden=true;return}
-  const [left,right,stage]=data.labels
-  const clock=[Math.floor(data.clock/60),data.clock%60].map(n=>String(n).padStart(2,'0')).join(':')
-  const values=[left,data.blue_kills,stage,clock,data.red_kills,right]
-  board.querySelectorAll('span,b,small,time').forEach((el,i)=>{if(el.textContent!==String(values[i])){
-    el.textContent=values[i]
-    if(el.tagName==='SPAN')el.classList.toggle('compact',el.textContent.length>8)
-  }})
-  board.hidden=false
- }catch{board.hidden=true;badge.hidden=true;curtain.className=''}
+  if(replay)wasReplay=true
+  if(data&&!replay&&wasReplay){seenUntil=data.clock;wasReplay=false}
+  if(!data){
+   board.hidden=el('live').hidden=el('brand').hidden=true
+   if(!replay&&!wasReplay)seenUntil=-1
+  }else paint(data,hud,replay)
+  previous=packet
+ }catch{
+  previous=''
+  board.hidden=badge.hidden=el('live').hidden=el('brand').hidden=true
+  curtain.className=''
+ }
  finally{clearTimeout(timer);setTimeout(refresh,80)}
 }
 refresh()

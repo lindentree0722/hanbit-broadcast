@@ -39,7 +39,7 @@ class BroadcastState:
         with self._lock:
             return self._generation
 
-    def accept(self, frame, generation):
+    def accept(self, frame, generation, hud=None):
         frame = checked_frame(frame)
         with self._lock:
             if generation != self._generation:
@@ -63,6 +63,7 @@ class BroadcastState:
                     return False
             self._candidate = None
             self._frame, self._stamp = frame, now
+            self._hud = hud
             return True
 
     def set_manual(self, frame):
@@ -88,14 +89,15 @@ class BroadcastState:
         with self._lock:
             self._hidden = bool(hidden)
 
-    def snapshot(self):
+    def snapshot(self, include_hud=False):
         with self._lock:
             age = None if self._stamp is None else self._now() - self._stamp
             fresh = self._candidate is None and age is not None and 0 <= age < 3
             mode = "manual" if self._manual is not None else "auto"
             frame = self._manual if mode == "manual" else self._frame if fresh else None
             visible = frame is not None and not self._hidden
-            return dict(mode=mode, hidden=self._hidden, fresh=fresh,
+            extra = dict(hud=self._hud if visible and mode == "auto" else None, generation=self._generation) if include_hud else {}
+            return dict(**extra, mode=mode, hidden=self._hidden, fresh=fresh,
                         age=age, labels=list(self._labels),
                         frame=dict(frame) if frame is not None else None,
                         output=dict(frame, labels=list(self._labels)) if visible else None)
