@@ -50,6 +50,14 @@ function comparison(data){
  const box=el('comparePanel')
  const key=JSON.stringify(data||null)
  if(key===compareKey)return
+ const entering=box.hidden||!box.classList.contains?.("compactKda")
+ if(!data&&box.classList.contains?.("compactKda")&&box.animate){
+  compareKey=key
+  const exit=box.animate([{transform:"translate(-50%,0)"},{transform:"translate(-50%,100%)"}],{duration:150,easing:"ease-in"})
+  exit.onfinish=()=>{if(compareKey===key){box.hidden=true;box.replaceChildren()}}
+  return
+ }
+ box.getAnimations?.().forEach(a=>a.cancel())
  compareKey=key
  box.hidden=!data
  box.replaceChildren()
@@ -75,6 +83,7 @@ function comparison(data){
   grid.append(column)
  }
  box.append(grid)
+ if(entering&&data.compact)box.animate?.([{transform:"translate(-50%,100%)"},{transform:"translate(-50%,0)"}],{duration:220,easing:"ease-out"})
  if(data.points.length){
   const [at,b,r]=data.points.at(-1)
   box.append(make('p','','수동 기록 · '+fmt(at)+'   '+b+' G  /  '+r+' G    '+(b===r?'동률':(b>r?'블루':'레드')+' +'+Math.abs(b-r))))
