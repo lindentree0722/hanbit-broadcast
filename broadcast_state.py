@@ -72,7 +72,7 @@ class BroadcastState:
             frame = self._manual or self._frame
             return self._labels, dict(frame) if frame else None
 
-    def publish_result(self, labels, winner, frame):
+    def publish_result(self, labels, winner, frame, stats=None):
         frame = checked_frame(frame)
         if type(winner) is not int or winner not in (0, 1):
             raise ValueError("승리 팀을 선택하세요.")
@@ -81,12 +81,32 @@ class BroadcastState:
                 raise ValueError("팀명이 바뀌었습니다. 결과 창을 다시 여세요.")
             self._published = dict(winner=winner, clock=frame["clock"],
                                    kills=[frame["blue_kills"], frame["red_kills"]])
+            if stats:
+                self._published["stats"] = stats
             self._override = self._use_labels = True
 
     def clear_result(self):
         with self._lock:
             self._published = None
             self._override = True
+
+    def mvp_context(self):
+        with self._lock:
+            return self._labels, self._published
+
+    def choose_mvp(self, result, card):
+        with self._lock:
+            if not result or result is not self._published:
+                return False
+            self._mvp = (result, dict(card))
+            return True
+
+    def mvp_card(self, configured):
+        with self._lock:
+            match, card = getattr(self, '_mvp', (None,None))
+            if match is not None and match is self._published:
+                return card
+            return None if self._override else configured
 
     def scene_data(self, data):
         """Apply runtime overrides only to the draft and result sources."""

@@ -13,3 +13,50 @@ for(const [screen,expected] of Object.entries({waiting:'TEAM ALPHA',roster:'PLAY
  else{assert(els.get('#content').text.includes(expected),screen);assert.equal(els.get('.demo').hidden,false)}
  console.log(screen+' OK');
 }
+{
+ const ctx={document:{querySelector:()=>new Elem()},location:{search:'?screen=waiting'},URLSearchParams,Date}
+ vm.runInNewContext(script.slice(0,script.indexOf("if(screen==='transition')")),ctx)
+ const countdown={status:'running',server_at:100,target_at:162,visible:true,label:'경기 시작까지'}
+ const view=t=>ctx.waitingView({countdown},t)
+ assert.equal(view(0)[2],'01:02')
+ assert.equal(view(4)[2],'00:58')
+ assert.equal(view(4)[3],true)
+ assert.equal(view(10)[0],'경기 준비 중입니다')
+ countdown.target_at=103
+ assert.equal(view(4)[0],'잠시 후 경기가 시작됩니다')
+ countdown.status='paused'
+ countdown.remaining_seconds=44
+ assert.equal(view(5)[2],'00:44')
+ countdown.status='delayed'
+ assert.equal(view(0)[0],'경기 준비 중입니다')
+ countdown.visible=false
+ assert.equal(view(0)[2],'')
+ console.log('Waiting clock OK')
+}
+;(async()=>{
+ let now=0,online=true,refresh,tick
+ const els=new Map()
+ const doc={createElement:()=>new Elem(),querySelector:key=>{if(!els.has(key))els.set(key,new Elem());return els.get(key)}}
+ const data={teams:[{name:'A'},{name:'B'}],stage:'FINAL',countdown:{
+  status:'running',visible:true,server_at:100,target_at:155,label:'경기 시작까지'}}
+ const ctx={document:doc,location:{search:'?screen=waiting'},URLSearchParams,Date,AbortSignal,
+  performance:{now:()=>now},setInterval:fn=>{tick=fn},setTimeout:fn=>{refresh=fn},
+  fetch:async url=>({ok:online&&url==='/waiting-state',json:async()=>data})}
+ vm.runInNewContext(script,ctx)
+ await new Promise(resolve=>setImmediate(resolve))
+ const screen=()=>els.get('#content').text
+ assert(screen().includes('00:55'))
+ online=false
+ await refresh()
+ now=2000
+ tick()
+ assert(screen().includes('00:53'))
+ now=10001
+ tick()
+ assert(screen().includes('경기 준비 중입니다'))
+ online=true
+ data.countdown.server_at=111
+ await refresh()
+ assert(screen().includes('00:44'))
+ console.log('Offline and reconnect OK')
+})().catch(err=>{console.error(err);process.exitCode=1})

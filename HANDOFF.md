@@ -1,3 +1,7 @@
+## 2026-12-28 리허설 통합본
+
+StartVision.cmd 실행 후 경기 단계마다 CheckRehearsal.cmd로 수신 여부 대조. REHEARSAL.md 참고.
+
 ## 백그라운드 관전
 StartVision.cmd로 새 의존성을 설치한다. 롤을 최소화하지 않고 OBS에 포커스를 옮겨 HUD 상태를 확인한다.
 

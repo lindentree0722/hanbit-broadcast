@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from broadcast_state import BroadcastState, DEFAULT_LABELS
 from scoreboard import BroadcastServer
+from countdown_panel import open_countdown
 from graphics_config import load
 from obs_panel import OBSPanel
 class Panel:
@@ -17,7 +18,9 @@ class Panel:
         outer.pack(fill="both", expand=True)
         outer.columnconfigure(1, weight=1)
         ttk.Label(outer, text="HANBIT BROADCAST", font=("Segoe UI", 18, "bold")).grid(
-            row=0, columnspan=3, sticky="w", pady=(0, 8))
+            row=0, columnspan=2, sticky="w", pady=(0, 8))
+        ttk.Button(outer, text='대기 카운트다운', command=lambda: open_countdown(
+            root, server.countdown)).grid(row=0,column=2,sticky='e')
         self.status = tk.StringVar()
         self.live = tk.StringVar()
         ttk.Label(outer, textvariable=self.status).grid(row=1, columnspan=3, sticky="w")
@@ -28,6 +31,9 @@ class Panel:
             ttk.Label(outer, text=title).grid(row=i, column=0, sticky="w", pady=3)
             ttk.Entry(outer, textvariable=var).grid(row=i, column=1, columnspan=2, sticky="ew", padx=(12, 0))
         ttk.Button(outer, text="팀·경기명 적용", command=self.apply_labels).grid(row=6, columnspan=3, sticky="e", pady=6)
+        from notices import show_options
+        ttk.Button(outer,text='경기 알림 설정',command=lambda: show_options(
+            root,server.http)).grid(row=6,column=0,sticky='w')
         ttk.Separator(outer).grid(row=7, columnspan=3, sticky="ew", pady=10)
         self.manual = [tk.StringVar(value="") for _ in range(3)]
         for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
@@ -39,10 +45,16 @@ class Panel:
         ttk.Button(outer, text="점수판 숨기기", command=lambda: self.state.hide()).grid(row=11, column=1, sticky="ew", padx=12, pady=10)
         ttk.Button(outer, text="점수판 표시", command=lambda: self.state.hide(False)).grid(row=11, column=2, sticky="ew")
         ttk.Label(outer, text="OBS 브라우저 소스 주소").grid(row=12, columnspan=3, sticky="w")
+        from mvp_review import panel as mvp_panel
+        ttk.Button(outer,text='MVP 선정',command=lambda:mvp_panel(root,self.state)).grid(
+            row=12,column=2,sticky='e')
         self.address = tk.StringVar(value=server.address + "/")
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
         ttk.Button(outer, text="OBS 장면 관리", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
+        from comparison import panel as comparison_panel
+        ttk.Button(outer,text='경기 비교 · 골드',command=lambda:comparison_panel(root,server)).grid(
+            row=17,columnspan=3,sticky='ew',pady=4)
         self.effects = tk.BooleanVar(root, True)
         ttk.Checkbutton(outer, text="롤 시간 이동 감지 · 전환 효과 및 REPLAY 표시",
                         variable=self.effects, command=lambda: server.timeline.enable(
@@ -96,6 +108,8 @@ class Panel:
         ttk.Button(panel, text="초기화", command=clear).grid(row=8, column=1)
         ttk.Button(panel, text="밴픽 반영 (Enter)", command=send).grid(row=8, column=3, columnspan=2)
         win.bind("<Return>", send)
+        from draft_preview import attach
+        attach(win, panel, fields, status)
 
     def result_dialog(self):
         labels, frame = self.state.result_input()
@@ -120,6 +134,9 @@ class Panel:
             ttk.Label(panel, text="킬" if i < 2 else "초").grid(row=i+1, column=2)
         ttk.Label(panel, text="마지막 기록이 실제 종료 시점과 맞는지 확인하세요.").grid(row=4, columnspan=3, pady=10)
 
+        from result_import import attach, matches
+        selected = attach(win,panel)
+
         def confirm():
             from broadcast_state import checked_frame
             try:
@@ -136,9 +153,15 @@ class Panel:
             note = (f"{labels[side]} 승리 · {minutes:02}:{seconds:02}\n"
                     f"{labels[0]} {values['blue_kills']} : {values['red_kills']} {labels[1]}\n"
                     "이 내용을 결과 장면에 표시할까요?")
+            stats = list(selected) or None
+            if stats:
+                if not matches(stats,values):
+                    messagebox.showerror("기록 불일치","킬 합계를 확인하거나 통계를 제외하세요.",parent=win)
+                    return
+                note += "\n선택한 10명의 종료 통계도 표시합니다."
             if messagebox.askyesno("결과 확정", note, parent=win):
                 try:
-                    self.state.publish_result(labels, side, values)
+                    self.state.publish_result(labels, side, values, stats)
                 except ValueError as exc:
                     messagebox.showerror("결과 오류", str(exc), parent=win)
                     return
@@ -215,7 +238,10 @@ def main(vision=False):
     config = load()
     labels = [config["teams"][0]["name"], config["teams"][1]["name"], config["stage"]] if config else DEFAULT_LABELS
     try:
-        server = BroadcastServer(BroadcastState(labels))
+        import os
+        from pathlib import Path
+        folder = Path(os.getenv('LOCALAPPDATA') or Path.home()) / 'HanbitBroadcast'
+        server = BroadcastServer(BroadcastState(labels), countdown_path=folder/'waiting.json')
     except OSError:
         messagebox.showerror("서버 시작 실패", "포트 8765 사용 중 또는 시작 실패. 기존 scoreboard.py 등을 종료한 뒤 다시 시작하세요.", parent=root)
         root.destroy()

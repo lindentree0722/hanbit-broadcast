@@ -47,7 +47,7 @@ def _read_api(endpoint, timeout):
         conn.close()
 
 
-def read_game(log=None):
+def read_game(log=None, purchases=None, blocked=False):
     data = _read_api("allgamedata", 1)
     frame = parse(data, require_full=getattr(log, "full_roster", False))
     if log is not None and len(data["allPlayers"]) == 10:
@@ -73,6 +73,13 @@ def read_game(log=None):
         frame["hud"] = extract(dict(data, events={"Events": events}), partial=partial)
     except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
         pass  # Bad optional telemetry must not interrupt the score.
+    if purchases is not None and "hud" in frame:
+        try:
+            notices = purchases.sample(data["allPlayers"], frame["clock"], blocked)
+            if notices:
+                frame["hud"]["purchases"] = notices
+        except (ValueError, TypeError, AttributeError, KeyError):
+            purchases.__init__()
     return frame
 
 
@@ -83,8 +90,14 @@ def collect(state, stop, reader=read_game, timeline=None):
         if generation != current:
             generation = current
             log = ObjectiveLog()
+            from legendary import Purchases
+            purchases = Purchases()
         try:
-            frame = read_game(log) if reader is read_game else dict(reader())
+            if reader is read_game:
+                effects = timeline.snapshot() if timeline else {}
+                frame = read_game(log, purchases, bool(effects.get("replay") or effects.get("cue")))
+            else:
+                frame = dict(reader())
             hud = frame.pop("hud", None)
             if not stop.is_set():
                 if state.accept(frame, generation, hud) and timeline is not None:
@@ -97,6 +110,17 @@ def collect(state, stop, reader=read_game, timeline=None):
 def vision_hud(hud, values, effects, clock):
     # Never forward a pending capture alert inside the timer packet.
     result = dict(hud or {}, vision={k:v for k,v in values.items() if k not in ('drakeEvent','seenDragons')})
+    # Suppress conflicting OCR only for slots with an API countdown.
+    # Before 20:00 the same pit also shows grubs and herald.
+    timers = result.get('timers', {})
+    vision = result['vision']
+    if timers.get('바론') is not None:
+        vision.pop('baron', None)
+        if clock >= 1200:
+            vision['pit'] = 'baron'
+    if any(timers.get(name) is not None for name in ('용', '장로')):
+        for key in ('dragon', 'centered', 'kind'):
+            vision.pop(key, None)
     # Separate lower bounds: never sum two feeds describing the same kill.
     if values.get('elderBuff'):
         result.setdefault('elderBuff', values['elderBuff'])
@@ -145,12 +169,16 @@ class Board(BaseHTTPRequestHandler):
             data = dict(stage=data["stage"], teams=[dict(name=t["name"]) for t in data["teams"]],
                         result=data["result"], draft=data["draft"])
             body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
-        elif path == "/graphics-state":
+        elif path in ("/graphics-state", "/waiting-state"):
             data = load_graphics()
             if data is None and not CONFIG.exists():
                 data = default()
                 blue, red, data["stage"] = self.server.broadcast.snapshot()["labels"]
                 data["teams"][0]["name"], data["teams"][1]["name"] = blue, red
+            if data is not None and path == "/waiting-state":
+                data = dict(data, countdown=self.server.countdown.snapshot())
+            if data is not None:
+                data['mvp'] = self.server.broadcast.mvp_card(data.get('mvp'))
             body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
         elif path == "/overlay":
             state = self.server.broadcast
@@ -158,6 +186,7 @@ class Board(BaseHTTPRequestHandler):
             effects = self.server.timeline.snapshot(include_position=True) if not snap["hidden"] else {"cue": None, "replay": False}
             position = effects.pop("position", None)
             score, hud = snap["output"], snap["hud"]
+            hud = self.server.compare.project(snap,hud,effects)
             # Both clocks must agree after a seek. A delayed stats poll may
             # still describe the other side of the transition.
             returning = (effects["cue"] or {}).get("label") == "LIVE"
@@ -179,6 +208,11 @@ class Board(BaseHTTPRequestHandler):
                 stamp, clock, values = sample
                 if time.monotonic()-stamp < 1 and abs(clock-score["clock"]) <= 1:
                     hud = vision_hud(hud, values, effects, score["clock"])
+            if hud and 'notices' in hud:
+                muted = self.server.muted
+                rows = [] if effects['replay'] or effects['cue'] else [
+                    e for e in hud['notices'] if e['text'] not in muted]
+                hud = dict(hud, notices=rows[:2])
             body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":
@@ -196,11 +230,16 @@ class Board(BaseHTTPRequestHandler):
 
 
 class BroadcastServer:
-    def __init__(self, state=None, port=8765, reader=read_game, timeline_reader=None):
+    def __init__(self, state=None, port=8765, reader=read_game, timeline_reader=None, countdown_path=None):
         self.state = state or BroadcastState()
         self.stop = threading.Event()
         self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
         self.http.broadcast = self.state
+        from countdown import CountdownManager
+        self.countdown = self.http.countdown = CountdownManager(countdown_path)
+        self.http.muted = frozenset()
+        from comparison import Comparison
+        self.http.compare = Comparison()
         self.http.vision = None
         self.timeline = self.http.timeline = Timeline()
         self.watcher = None
