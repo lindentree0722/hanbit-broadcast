@@ -1,3 +1,6 @@
+## 드래곤 7종 인식
+py desktop_vision.py 사용. 종류별 이미지 별도 설치 불필요. 앱 및 OBS 경기 소스 새로고침.
+
 ## 상단 타이머 통합
 py desktop_vision.py 실행 및 OBS 새로고침. 왼쪽 용, 오른쪽 유충 → 전령 → 바론.
 

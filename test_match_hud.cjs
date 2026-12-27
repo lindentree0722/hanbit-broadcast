@@ -73,6 +73,13 @@ const value=node=>node.children.at(-1).textContent
  await ctx.refresh()
  assert.deepEqual(nodes.timers.children.map(value),['01:47','01:30'])
  assert.equal(nodes.timers.children[0].children[1].textContent,'바람')
+ for(const [kind,label] of Object.entries({Air:'바람',Earth:'대지',Fire:'화염',Water:'바다',Hextech:'마법공학',Chemtech:'화학공학',Elder:'장로'})){
+  hud.vision={kind,centered:true,grubs:90,herald:89,baron:389}
+  await ctx.refresh()
+  assert.equal(nodes.timers.children[0].children[1].textContent,label)
+  assert.equal(value(nodes.timers.children[0]),'—')
+ }
+ hud.vision={grubs:90,herald:89,baron:389,dragon:107,kind:'Air'}
  delete hud.vision.grubs
  delete hud.vision.kind
  await ctx.refresh()

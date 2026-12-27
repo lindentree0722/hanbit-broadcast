@@ -137,11 +137,11 @@ function paint(data,h,replay){
 const drakeNames={Air:'바람',Earth:'대지',Water:'바다',Fire:'화염',Chemtech:'화학공학',Hextech:'마법공학',Elder:'장로'}
 function paintTimers(slots,v={}){
  const first=Object.prototype.hasOwnProperty.call(slots,'장로')?'장로':'용'
- const kind=v.dragon&&drakeNames[v.kind]?v.kind:null
+ const kind=Object.hasOwn(drakeNames,v.kind)?v.kind:null
  const pit=v.pit??(v.grubs?'grubs':v.herald?'herald':'baron')
  const second=pit==='grubs'?['유충',v.grubs,'grubs']:
               pit==='herald'?['전령',v.herald,'herald']:['바론',v.baron??slots['바론'],'baron']
- const entries=[[kind?drakeNames[kind]:v.dragon?'용':first,v.dragon??slots[first],kind||'drake'],second]
+ const entries=[[kind?drakeNames[kind]:v.dragon?'용':first,v.centered?null:(v.dragon??slots[first]),kind||'drake'],second]
  const timers=JSON.stringify(entries)
  if(timersKey!==timers){
   timersKey=timers

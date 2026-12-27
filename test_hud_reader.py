@@ -3,7 +3,7 @@ import json
 import time
 from urllib.request import urlopen
 from scoreboard import BroadcastServer
-from hud_reader import PitTracker, stable, digit, DIGITS, region
+from hud_reader import classify, confirm, ICONS, KINDS, PitTracker, stable, digit, DIGITS, region
 
 
 class HudTests(unittest.TestCase):
@@ -19,6 +19,21 @@ class HudTests(unittest.TestCase):
         self.assertEqual([sample('baron') for _ in range(3)][-1],'baron')
         self.assertIsNone(sample('grubs',30))
         self.assertEqual(sample('grubs',30),'grubs')
+
+    def test_dragon_signatures(self):
+        self.assertEqual(set(KINDS),set(ICONS))
+        for key, feature in ICONS.items():
+            self.assertEqual(classify(feature, ICONS), key)
+        self.assertIsNone(classify((bytes(64),(0,0,0)), ICONS))
+        ref = ICONS['Air']
+        self.assertIsNone(classify(ref, {'Air':ref, 'Earth':ref}))
+
+    def test_centered_dragon_without_timer(self):
+        row = dict(kind='Fire',centered=True)
+        self.assertEqual(confirm(row,row,'Fire'), row)
+        self.assertEqual(confirm(row,row,'Earth'), {})
+        self.assertEqual(confirm(row,dict(kind='Fire',dragon=111),'Fire'), {})
+        self.assertEqual(confirm(row,{},'Fire'), {})
 
     def test_digits(self):
         for n, variants in DIGITS.items():

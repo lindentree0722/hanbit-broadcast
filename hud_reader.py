@@ -25,9 +25,28 @@ def glyph(cell, x):
     return bits(cell.crop((x, 3, x+12, 24)), max(112, base+36), (8, 13))
 
 
-def icon(cell):
-    return bits(cell.crop((8, 3, 31, 25)), max(91, cell.getpixel((89,13))+45), (14, 14))
+def descriptor(cell, center):
+    # HUD is 96x29. Compare brightness structure and central ink colour.
+    patch = cell.crop((center-10, 4, center+10, 24))
+    shape = patch.convert('L').resize((8, 8)).tobytes()
+    rgb = patch.crop((4, 4, 16, 16)).resize((1, 1)).getpixel((0, 0))
+    return shape, rgb
 
+
+def classify(feature, icons):
+    shape, rgb = feature
+    if max(shape)-min(shape) < 42:
+        return None
+    scores = {}
+    for key, (ref, color) in icons.items():
+        detail = sum(abs(a-b) for a,b in zip(shape,ref))/64
+        tint = sum(abs(a-b) for a,b in zip(rgb,color))/3
+        scores[key] = detail + .8*tint
+    ranked = sorted(scores, key=scores.get)
+    if ranked and scores[ranked[0]] < 32 and (len(ranked)==1 or
+            scores[ranked[1]]-scores[ranked[0]] > 7):
+        return ranked[0]
+    return None
 
 # Normalized stroke descriptors, 8x13 per digit.
 DIGITS = {
@@ -35,14 +54,24 @@ DIGITS = {
     1: (0xe7fe707070707070707070706,0x1e7fcc07070707070707070707,),
     2: (0x3c7e43030202060c18306040ff,0x7ee2820202060c18382060ffc0,),
     3: (0x187e420202061c06020303c77e,0x38fe820303021e06030303c27c,0x7c46020202061c06030382fe38,0x7c62020202061c02030383fe3c,),
-    4: (0x2060e0e1212222242c2ff0602,0x6060c0e1236266644c6ff0600,0x60c0c1a36262646c4c6ff0204,0x60c0c1e12362666c4c6ff0600,0x60e0e1e1636264646c6ff0606,),
+    4: (0x70f0101010101010101810101,0x2060e0e1212222242c2ff0602,0x6060c0e1236266644c6ff0600,0x60c0c1a36262646c4c6ff0204,0x60c0c1e12362666c4c6ff0600,0x60e0e1e1636264646c6ff0606,),
     5: (0x7e7f4040407e7e03030303e67e,0xfffec0c0c0fe8203030383fe78,),
     6: (0xc08103020707ec2c3c3c3e63c,),
     7: (0x7fff020206040c0c0818103020,),
     8: (0x3c7ec2c242667c46c383c3fe7c,),
     9: (0x187e43c3c3437e3e0404081030,0x3c7ec3c1c3437e1e0404081030,0x3c7ec3c3c3c3fe3e040c081030,0x7ee3c3c3c3c37e04040c181030,),
 }
-ICONS = {'Air': 0x40008003100c603181c60f3879e30f98784003001400c003}
+
+# Aggregate HUD features only. No game screenshots are stored.
+ICONS = {
+    'Air': (bytes.fromhex('715e253431507470716743921a405173726a41d2429c47666e3e7bab47d7624f426f8049a4b8343c45912560563565443c530a2847856d47592417363a272867'), (98, 121, 129)),
+    'Earth': (bytes.fromhex('7073443e3556746f6e4537a588255c75422c219475142f59317c1d643c3c6e392e793f2519606539274a57061d692f3f58243d152c34306672592019182d656f'), (82, 64, 53)),
+    'Fire': (bytes.fromhex('6f74522a3c6672706e693b73634576714a224d762e3063713779672c604e28572f823f7049586c3d3c5c5643375e443e5a2a684e533c31666d3e255334346c72'), (126, 67, 33)),
+    'Water': (bytes.fromhex('716e58373b386371642f4aa1a09642623f73a3375bd792413eb98d48296e933e37a3acb39134693d38679d9c953356395a2b546b42151d48705728231f22506a'), (96, 136, 127)),
+    'Hextech': (bytes.fromhex('6e706a3a295e716f706b397d663e72706c366f5470514670315e56564f5e4847215a2f181347453556254f2a403c2a6672552549332c657170734a1027627170'), (53, 78, 86)),
+    'Chemtech': (bytes.fromhex('6f725936254e736f724037ae89396270613fa27aa5903b714e31993487621e6330645e66264e583c2d776b4e465a4332451f3226281e27586d5d41131650656f'), (88, 114, 50)),
+    'Elder': (bytes.fromhex('725b332031336c70713975295d5c527355478b686492326a3784b2afa8bb4b4e317e7d817b8d5844414a536f6d52315a5d27347860232e717034182a211a4b75'), (131, 120, 150)),
+}
 
 
 def digit(mask):
@@ -54,6 +83,7 @@ def digit(mask):
 
 
 def read_strip(strip, icons=ICONS):
+    rgb = strip.convert('RGB').resize((192, 116))
     strip = strip.convert('L').resize((192, 116))
     result = {}
     for name, (x,y) in SLOTS.items():
@@ -73,18 +103,24 @@ def read_strip(strip, icons=ICONS):
         if not 0 < seconds <= (1200 if name == 'baron' else 900):
             continue
         result[name] = seconds
-        if name == 'dragon':
-            mask = icon(cell)
-            matches = [k for k,v in icons.items() if mask and (mask ^ v).bit_count() <= 34]
-            if len(matches) == 1:
-                result['kind'] = matches[0]
+    dragon = rgb.crop((96,58,192,87))
+    centered = classify(descriptor(dragon,50), icons)
+    left = classify(descriptor(dragon,20), icons)
+    if centered and not left and 'dragon' not in result:
+        result.update(kind=centered, centered=True)
+    elif left and not centered:
+        result['kind'] = left
     return result
 
 
 def stable(previous, current):
     out = {key: current[key] for key in SLOTS if key in current and key in previous
            and 0 <= previous[key]-current[key] <= 2}
-    if 'dragon' in out and current.get('kind') and current['kind'] == previous.get('kind'):
+    if (('dragon' in out or current.get('centered'))
+            and current.get('kind') and current['kind'] == previous.get('kind')
+            and current.get('centered') == previous.get('centered')):
+        if current.get('centered'):
+            out['centered'] = True
         out['kind'] = current['kind']
     return out
 
@@ -117,6 +153,14 @@ class PitTracker:
         return self.phase
 
 
+def confirm(previous, current, prior_kind):
+    values = stable(previous, current)
+    if values.get('kind') != prior_kind:
+        values.pop('kind', None)
+        values.pop('centered', None)
+    return values
+
+
 def watch(server):
     # Read only a small part of the foreground League window, never save frames.
     import ctypes
@@ -135,8 +179,11 @@ def watch(server):
         path = Path(__file__).parent/'local'/(key+'.png')
         if path.exists():
             with Image.open(path) as ref:
-                icons[key] = icon(ref.crop(region(*ref.size)).convert('L').resize((192,116)).crop((96,58,192,87)))
+                cell = ref.crop(region(*ref.size)).convert('RGB').resize((192,116)).crop((96,58,192,87))
+                options = [descriptor(cell,x) for x in (20,50)]
+                icons[key] = max(options, key=lambda item: max(item[0])-min(item[0]))
     previous = {}
+    prior_kind = None
     tracker = PitTracker()
     reported = None
     with mss.mss() as screen:
@@ -149,6 +196,7 @@ def watch(server):
             if (cls.value != 'RiotWindowClass' or not snap['fresh'] or snap['hidden']
                     or not win.GetClientRect(hwnd,ctypes.byref(rect))
                     or not win.ClientToScreen(hwnd,ctypes.byref(origin))):
+                prior_kind = None
                 previous = {}
                 tracker = PitTracker()
                 server.http.vision = None
@@ -160,7 +208,8 @@ def watch(server):
             strip = Image.frombytes('RGB',frame.size,frame.rgb)
             current = read_strip(strip, icons)
             phase = tracker.update(pit_phase(strip, current), snap['frame']['clock'])
-            values = stable(previous,current)
+            values = confirm(previous, current, prior_kind)
+            prior_kind = previous.get('kind')
             if phase:
                 values["pit"] = phase
             previous = current
