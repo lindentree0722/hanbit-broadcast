@@ -117,6 +117,9 @@ Windows 활성 운영창의 지정 키만 GUI 스레드 GetKeyState로 읽는 �
 - 영혼 6색 마름모 및 미니맵 상단 로고. Python 100건, HUD 6속성·리플레이 5회, 오버레이 검사 통과.
 - 전용 밴픽 및 결과 확정 구현. 105 Python tests 및 JS 장면·HUD 검사. Windows OBS 미검증.
 
+## 2026-12-28 · 리플레이 기록 판독
+이전 진단 로그와 호환. Python 141개 및 Node 4개 통과. 실표본 중복 킬 5건 확인.
+
 ## 2026-12-28 · 집 PC 리플레이 진단
 ReplayCheck.cmd로 5대5 리플레이 1초 간격 집계. Python 137개 및 Node 4개 통과.
 
