@@ -301,7 +301,7 @@ class DrakeTracker:
                     teams[side].append(event['element'])
         return teams
 
-    def sample(self, values, clock, replay=False, banner=None):
+    def sample(self, values, clock, replay=False, banner=None, first=None):
         if replay:
             self.reset()
             return None
@@ -328,7 +328,7 @@ class DrakeTracker:
             pending = self.event and self.event['side'] is None and clock-self.event['at'] < 5
             if pending or clock > self.high + 10:
                 side, name = banner
-                element = name or (self.event['element'] if pending else
+                element = (first if not self.history else None) or name or (self.event['element'] if pending else
                                    self.ready[1] if self.ready else None)
                 self.high = clock
                 self.event = dict(at=self.event['at'] if pending else clock,
@@ -551,7 +551,11 @@ def watch(server):
                 x,y,r,b = banner_region(rect.right,rect.bottom)
                 notice = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
                 banner = read_banner(Image.frombytes('RGB',notice.size,notice.rgb))
-            event = drakes.sample(values, clock, blocked, banner)
+            selected_gen, first = server.http.first_drake
+            known = (snap.get('hud') or {}).get('dragons') or []
+            if selected_gen != generation or any(known):
+                first = None
+            event = drakes.sample(values, clock, blocked, banner, first)
             buff = drakes.elder_buff(clock)
             if buff:
                 values['elderBuff'] = buff

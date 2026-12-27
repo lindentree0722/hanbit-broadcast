@@ -67,6 +67,15 @@ class Panel:
             row=17,column=1,sticky='ew',padx=6)
         ttk.Button(outer,text='비교 즉시 닫기',command=server.http.compare.hide).grid(
             row=17,column=2,sticky='ew')
+        choices = ("미지정","바람","바다","대지","화염","화학공학","마법공학")
+        ttk.Label(outer,text="첫 용 종류").grid(row=18,column=0,sticky="w")
+        self.first = ttk.Combobox(outer,state="readonly",values=choices)
+        self.first.current(0)
+        self.first.grid(row=18,column=1,sticky="ew",padx=6)
+        def select_first(event):
+            from hud_reader import KINDS
+            server.http.first_drake = (self.state.generation(), (None,*KINDS[:6])[self.first.current()])
+        self.first.bind("<<ComboboxSelected>>",select_first)
         self.effects = tk.BooleanVar(root, True)
         ttk.Checkbutton(outer, text="롤 시간 이동 감지 · 전환 효과 및 REPLAY 표시",
                         variable=self.effects, command=lambda: server.timeline.enable(
@@ -249,6 +258,8 @@ class Panel:
                 var.set("")
 
     def refresh(self):
+        if self.server.http.first_drake[0] != self.state.generation():
+            self.first.current(0)
         snap = self.state.snapshot()
         connection = "자동 데이터 수신 중" if snap["fresh"] else "자동 데이터 없음 / 지연 / 검증 실패"
         if snap["waiting"]:
