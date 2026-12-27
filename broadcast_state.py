@@ -21,6 +21,7 @@ class BroadcastState:
         self._candidate = None
         self._now = clock
         self._generation = 0
+        self._last_lineup = None
         self._frame = None
         self._stamp = None
         self._manual = None
@@ -40,6 +41,7 @@ class BroadcastState:
         with self._lock:
             names = tuple(v.strip() for v in labels)
             if names != self._labels:
+                self._last_lineup = None
                 self._draft = ("",) * 20
                 self._published = None
                 self._override = True
@@ -63,6 +65,10 @@ class BroadcastState:
                 raise ValueError("팀명이 바뀌었습니다. 밴픽 창을 다시 여세요.")
             self._draft = clean
             self._use_labels = True
+
+    def last_lineup(self):
+        with self._lock:
+            return self._last_lineup
 
     def result_input(self):
         with self._lock:
@@ -152,6 +158,8 @@ class BroadcastState:
             self._candidate = None
             self._frame, self._stamp = frame, now
             self._hud = hud
+            if hud and hud.get('lineup'):
+                self._last_lineup = hud['lineup']
             return True
 
     def set_manual(self, frame):
@@ -163,6 +171,7 @@ class BroadcastState:
         """Forget the old timeline while preserving manual and hidden modes."""
         with self._lock:
             self._candidate = None
+            self._last_lineup = None
             self._generation += 1
             self._frame = self._stamp = None
 
@@ -170,6 +179,7 @@ class BroadcastState:
         # Require a fresh response and discard requests already in flight.
         with self._lock:
             self._candidate = None
+            self._last_lineup = None
             self._generation += 1
             self._frame = self._stamp = self._manual = None
 

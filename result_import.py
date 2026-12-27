@@ -16,7 +16,15 @@ def load_stats():
     return teams
 
 
-def matches(teams,values):
+def matches(teams,values,lineup=None):
+    if lineup is not None:
+        if len(lineup)!=2 or len(teams)!=2:
+            return False
+        for side,rows in enumerate(lineup):
+            observed=sorted(p['champ'].replace(' ','').casefold() for p in rows)
+            imported=sorted(p['name'].replace(' ','').casefold() for p in teams[side])
+            if observed!=imported:
+                return False
     return [sum(p['kills'] for p in t) for t in teams]==[values['blue_kills'],values['red_kills']]
 
 
