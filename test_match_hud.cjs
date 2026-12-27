@@ -66,7 +66,7 @@ const value=node=>node.children.at(-1).textContent
  hud.partial=['towers']
  await ctx.refresh()
  assert.equal(nodes.feed.children.length,1)
- assert.equal(value(nodes.feed.children[0]),'용 처치')
+ assert.equal(value(nodes.feed.children[0]),'레드팀 용 처치')
  assert.equal(value(nodes.obj0.children[0]),6)
  assert.equal(value(nodes.obj0.children[1]),4)
  hud.vision={grubs:90,herald:89,baron:389,dragon:107,kind:'Air'}
@@ -115,6 +115,10 @@ const value=node=>node.children.at(-1).textContent
  await ctx.refresh()
  assert.equal(value(nodes.feed.children[0]),'화염의 드래곤 처치')
  assert.equal(nodes.feed.children[0].className.trim(),'event')
+ packet.hud.feed[0].side=0
+ packet.hud.feed[0].element='Air'
+ await ctx.refresh()
+ assert.equal(value(nodes.feed.children[0]),'블루팀 바람의 드래곤 처치')
  assert.equal(nodes.main.hidden,false)
  packet=null
  await ctx.refresh()

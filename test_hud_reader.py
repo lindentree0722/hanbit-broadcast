@@ -66,6 +66,33 @@ class HudTests(unittest.TestCase):
             self.assertEqual(vision_hud({},v,state,601),dict(vision={}))
         self.assertNotIn('feed',vision_hud({},v,live,605))
 
+    def test_banner_without_timer_and_repeat(self):
+        t = DrakeTracker()
+        b = (0,'Air')
+        self.assertIsNone(t.sample({},95,banner=b))
+        self.assertEqual(t.sample({},95,banner=b)['side'],0)
+        for _ in range(12):
+            t.sample({},96,banner=b)
+        self.assertEqual(t.stacks(96),[['Air'],[]])
+        t.sample({},80,True)
+        self.assertEqual(t.stacks(80),[[],[]])
+        t.sample({},95,banner=b)
+        self.assertIsNone(t.sample({},96,banner=b))
+        self.assertEqual(len(t.history),1)
+
+    def test_red_banner_upgrades_pending(self):
+        t = DrakeTracker()
+        t.sample(dict(centered=True,kind='Water'),410)
+        t.sample(dict(dragon=299),411,banner=(1,None))
+        e = t.sample({},411,banner=(1,None))
+        self.assertEqual((e['side'],e['element']),(1,'Water'))
+        values = dict(seenDragons=t.stacks(411),drakeEvent=e)
+        api = dict(dragons=[[],['Water']],feed=[dict(kind='용',side=None)])
+        h = vision_hud(api,values,dict(replay=False,cue=None),411)
+        self.assertEqual(h['dragons'],[[],['Water']])
+        self.assertEqual(h['feed'][0]['side'],1)
+        self.assertEqual(len(h['feed']),1)
+
     def test_digits(self):
         for n, variants in DIGITS.items():
             for v in variants:

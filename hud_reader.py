@@ -161,16 +161,70 @@ def confirm(previous, current, prior_kind):
     return values
 
 
+# Binary stroke features for 드래곤을 and 바람 in the Korean announcement.
+DRAGON_WORD = 0x1202fc007c0ff81f1207ff01c31800011200030300100001120003010110000112004200ff10000112004200001000101e004000001ff81012004007ff000010121fffc000000010120000000000001f920000000100000012040000007ffe0012040001ff00000012040000000000001203fe01ef0000000000000000
+AIR_WORD = 0x8000620881fc6218800462188004621881fc73f881006208f1006208818f620880002208800003f8807fc000804040008040000080400000807fc00000000
+
+
+def banner_region(width, height):
+    scale = height / 1152
+    return (round(width/2-352*scale), round(220*scale),
+            round(width/2+352*scale), round(300*scale))
+
+
+def word_mask(image, left, width, y):
+    text = image.crop((left,y,left+width,y+16))
+    return int.from_bytes(text.point(lambda v: 255 if v >= 132 else 0, mode='1').tobytes(), 'big')
+
+
+def match_word(image, ref, width, positions):
+    best = (0, 0)
+    for x in positions:
+        for y in (9,8,10):
+            bits = word_mask(image,x,width,y)
+            score = (bits & ref).bit_count() / (bits | ref).bit_count()
+            best = max(best, (score,x))
+    return best
+
+
+def read_banner(image):
+    """Korean dragon text plus the team-coloured underline, no chat or scoreboard."""
+    panel = image.convert('RGB').resize((352,40))
+    blue = red = 0
+    for x in range(150,203,3):
+        colors = [panel.getpixel((x,y)) for y in range(30,35)]
+        blue += any(b-r > 85 and b > 135 and g > r+30 for r,g,b in colors)
+        red += any(r-b > 85 and r > 135 and r-g > 55 for r,g,b in colors)
+    if max(blue,red) < 12 or min(blue,red) > 3:
+        return None
+    gray = panel.convert('L')
+    score,x = match_word(gray, DRAGON_WORD, 64, range(124,190))
+    if score < .45:
+        return None
+    air,_ = match_word(gray, AIR_WORD, 32, range(x-59,x-54))
+    return (int(red > blue), 'Air' if air >= .48 else None)
+
+
 class DrakeTracker:
-    """Infer only a neutral objective event from a continuous timer reset."""
+    """Combine timer and banner evidence on the same game timeline."""
     def __init__(self):
         self.high = -1
+        self.history = []
         self.reset()
 
     def reset(self):
-        self.last = self.ready = self.event = None
+        self.last = self.ready = self.event = self.banner = None
 
-    def sample(self, values, clock, replay=False):
+    def stacks(self, clock):
+        teams = [[], []]
+        for event in self.history:
+            if event['at'] <= clock and event['element'] in KINDS and event['element'] != 'Elder':
+                side = event['side']
+                if len(teams[side]) < 4:
+                    teams[side].append(event['element'])
+        return teams
+
+    def sample(self, values, clock, replay=False, banner=None):
         if replay:
             self.reset()
             return None
@@ -192,6 +246,21 @@ class DrakeTracker:
                 self.event = dict(at=clock, side=None, element=element,
                                   kind='장로' if element == 'Elder' else '용',
                                   killer='', victim='', left='', right='')
+        # Two matching frames. Upgrade a pending timer-only alert in place.
+        if banner and banner == self.banner and clock >= self.high:
+            pending = self.event and self.event['side'] is None and clock-self.event['at'] < 5
+            if pending or clock > self.high + 10:
+                side, name = banner
+                element = name or (self.event['element'] if pending else
+                                   self.ready[1] if self.ready else None)
+                self.high = clock
+                self.event = dict(at=self.event['at'] if pending else clock,
+                                  side=side, element=element,
+                                  kind='장로' if element == 'Elder' else '용',
+                                  killer='',victim='',left='',right='')
+                self.history.append(self.event)
+                self.ready = None
+        self.banner = banner
         if self.event and 0 <= clock-self.event['at'] < 5:
             return self.event
         return None
@@ -256,8 +325,17 @@ def watch(server):
             if phase:
                 values["pit"] = phase
             timeline = server.timeline.snapshot()
-            event = drakes.sample(values, snap['frame']['clock'],
-                                  timeline['replay'] or bool(timeline['cue']))
+            clock = snap['frame']['clock']
+            blocked = timeline['replay'] or bool(timeline['cue'])
+            banner = None
+            if not blocked:
+                x,y,r,b = banner_region(rect.right,rect.bottom)
+                notice = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
+                banner = read_banner(Image.frombytes('RGB',notice.size,notice.rgb))
+            event = drakes.sample(values, clock, blocked, banner)
+            stacks = drakes.stacks(clock)
+            if any(stacks):
+                values['seenDragons'] = stacks
             if event:
                 values['drakeEvent'] = event
             previous = current

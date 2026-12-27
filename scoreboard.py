@@ -91,13 +91,24 @@ def collect(state, stop, reader=read_game, timeline=None):
 
 def vision_hud(hud, values, effects, clock):
     # Never forward a pending capture alert inside the timer packet.
-    result = dict(hud or {}, vision={k:v for k,v in values.items() if k != 'drakeEvent'})
+    result = dict(hud or {}, vision={k:v for k,v in values.items() if k not in ('drakeEvent','seenDragons')})
+    # Separate lower bounds: never sum two feeds describing the same kill.
+    seen = values.get('seenDragons')
+    if seen:
+        api = result.get('dragons') or [[], []]
+        if any(len(seen[i]) > len(api[i]) for i in range(2)):
+            result['dragons'] = [max(api[i],seen[i],key=len) for i in range(2)]
+            result['partial'] = sorted(set(result.get('partial', [])) | {'dragons'})
     event = values.get('drakeEvent')
     if not event or effects['replay'] or effects['cue'] or not 0 <= clock-event['at'] < 5:
         return result
     feed = result.get('feed', [])
-    if any(e.get('kind') in ('용', '장로') for e in feed):
-        return result
+    for index,item in enumerate(feed):
+        if item.get('kind') in ('용','장로'):
+            if item.get('side') is None and event.get('side') is not None:
+                result['feed'] = list(feed)
+                result['feed'][index] = dict(item,side=event['side'],element=event['element'])
+            return result
     result['feed'] = [event, *feed[:3]]
     return result
 
