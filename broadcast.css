@@ -1,0 +1,39 @@
+:root{--blue:#54baff;--red:#ff596c;--gold:#f6d174;--ink:#090e16;color:#f6f8fb;font:700 min(1vw,1.77778vh) Pretendard,"Malgun Gothic",Arial,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{visibility:visible;margin:0;overflow:hidden}
+.bar{display:grid;grid-template-columns:1fr 4rem 7rem 4rem 1fr;width:49rem;margin:auto;text-align:center;background:var(--ink);align-items:center}
+.bar span,.bar small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar span{--side:var(--blue);font-size:1.23rem;line-height:3.4rem;padding:0 .8rem;box-shadow:inset 0 -.2rem var(--side);background:linear-gradient(90deg,#14283c,transparent)}
+.bar span:last-child{--side:var(--red);background:linear-gradient(-90deg,#351a27,transparent)}
+.bar span.compact{font-size:1.02rem}
+.bar b{font:900 1.92rem Arial;color:var(--blue)}
+.bar b:last-of-type{color:var(--red)}
+.bar section{display:grid;align-content:center;height:3.4rem;background:#161d28;border-inline:1px solid #ffffff20}
+.bar small{font-size:.76rem;color:var(--gold)}
+.bar time{font:700 1.32rem Arial;font-variant-numeric:tabular-nums}
+.bar.draft{grid-template-columns:1fr 10rem 1fr}
+.bar.draft b{color:var(--gold);font:800 .86rem Arial;letter-spacing:.1em}
+#badge{position:fixed;top:3.4rem;left:50%;transform:translateX(-50%);padding:.28rem 1rem;background:var(--gold);color:var(--ink);font:900 .92rem Arial;letter-spacing:.1em}
+
+/* 16:9 canvas projected onto the normal of a 29.36 degree diagonal.
+   The bottom-left corner is the first point reached by the moving edge. */
+#curtain{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;visibility:hidden;--duration:800ms}
+#curtain.live{--duration:650ms}
+#curtain.show{visibility:visible;animation:clear var(--duration) step-end forwards}
+#curtain article{
+ position:absolute;top:50%;left:50%;width:118rem;height:104rem;
+ display:grid;place-content:center;text-align:center;
+ background:linear-gradient(180deg,var(--gold) 0 .55%,#31a02d .55% 2.4%,transparent 2.4% 97.6%,#31a02d 97.6% 99.45%,var(--gold) 99.45%),
+ repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 2rem),
+ linear-gradient(110deg,#102e28,#080e15 60%,#162331);
+}
+#curtain.show article{animation:rise var(--duration) cubic-bezier(.58,0,.32,1) both}
+#curtain strong{transform:rotate(-29.36deg);font:800 1.25rem Arial;letter-spacing:.4em;color:var(--gold)}
+#curtain em{display:block;color:white;font:italic 900 8rem/.99 Arial;letter-spacing:-.055em;margin-top:.55rem}
+@keyframes rise{
+ 0%{transform:translate(-50%,-50%) rotate(29.36deg) translateY(100%)}
+ 34%,64%{transform:translate(-50%,-50%) rotate(29.36deg) translateY(0)}
+ 100%{transform:translate(-50%,-50%) rotate(29.36deg) translateY(-100%)}
+}
+@keyframes clear{100%{visibility:hidden}}

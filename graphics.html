@@ -1,35 +1,54 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hanbit Broadcast | Graphics</title>
+<style>body{visibility:hidden}</style>
+<link rel="stylesheet" href="/broadcast.css">
 <style>
-:root{font-family:"Pretendard","Malgun Gothic",Arial,sans-serif;color:#f6f8ff;background:#101412;font-size:min(1vw,1.7778vh);font-weight:600;--blue:#31a02d;--red:#f04455}
-*{box-sizing:border-box}body{margin:0;overflow:hidden}main{width:100vw;height:100vh;position:relative;display:flex;flex-direction:column;justify-content:center;padding:5.6rem 8rem 6rem;background:
- linear-gradient(119deg,transparent 81%,#31a02d22 81% 85%,transparent 85%),
- repeating-linear-gradient(119deg,#ffffff03 0 1px,transparent 1px 1.15rem),
- radial-gradient(ellipse at 95% 10%,#22412c,transparent 58%),#101412}
-main:before{content:"";position:absolute;top:0;left:0;inset:0;pointer-events:none;background:linear-gradient(119deg,#31a02d 0 5%,#ffcb00 5% 5.55%,transparent 5.55% 94.45%,#ffcb00 94.45% 95%,#31a02d 95%)}
-header{position:absolute;top:3.4rem;left:8rem;right:8rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #435247;padding-bottom:1.15rem}
-.brand{font:bold 1.6rem Arial;letter-spacing:.12em;display:flex;align-items:center;gap:.7rem}.mark{display:inline-grid;place-items:center;width:2.5rem;height:2.5rem;background:#31a02d;color:white;clip-path:polygon(0 0,100% 0,100% 74%,74% 100%,0 100%);font:900 1.5rem Arial}.stage{font-size:1.15rem;color:#b9c6e1}
-footer{position:absolute;bottom:3rem;left:8rem;right:8rem;border-top:1px solid #435247;padding-top:1rem;display:flex;justify-content:space-between;font:700 .95rem Arial;letter-spacing:.1em;color:#a0b2a8}
-h1,h2,p{margin:0;overflow-wrap:anywhere}h1{font-size:3.8rem;line-height:1.12;letter-spacing:-.04em}h2{font-size:2.25rem}.eyebrow{letter-spacing:.15em;font-size:1.1rem;color:#ffcb00;margin-bottom:1rem}.title{margin-bottom:2.3rem}.teams{display:grid;grid-template-columns:1fr 5rem 1fr;align-items:center;gap:1.25rem}.team{border-top:.38rem solid #5283ff;background:#182544;padding:2.4rem 2rem;min-width:0;text-align:center}.team.red{border-color:#ff586f;background:#342031}.vs{text-align:center;font:900 2.4rem Arial;color:#8f9bb0}.team small{color:#a5b7e1;font:700 .9rem Arial;letter-spacing:.13em}.team h2{margin:.9rem 0 .55rem;white-space:normal}.count{text-align:center;margin-top:2.5rem}.count time{font:900 4.7rem Arial;letter-spacing:.04em;font-variant-numeric:tabular-nums}.muted{color:#b6c4b9;font-size:1.1rem}.empty{padding:2rem;color:#97a8c4;border:1px solid #435247;text-align:center;font-size:1.4rem}.rosters{display:grid;grid-template-columns:1fr 1fr;gap:2rem}.roster{min-width:0}.roster h2{padding:.75rem 1.25rem;border-left:.35rem solid #5283ff;background:#182544;margin-bottom:.65rem}.roster.red h2{border-color:#ff586f;background:#342031}.player{display:grid;grid-template-columns:4rem 1fr 8rem;gap:.8rem;align-items:center;background:#1b2822;border-bottom:1px solid #334157;padding:.8rem 1rem;min-height:3rem}.player strong,.player span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.player span:last-child{text-align:right;color:#a5b7e1;font-size:1.05rem}.role{font:700 1rem Arial;color:#ffcb00}.matches{display:grid;grid-template-columns:1fr 1fr;gap:.75rem 1.3rem}.match{border-left:.3rem solid #5283ff;background:#1b2822;padding:.75rem 1.1rem;display:grid;gap:.55rem;min-width:0}.match .meta{display:flex;justify-content:space-between;color:#a5b7e1;font-size:.9rem}.match .pair{display:grid;grid-template-columns:1fr 2rem 1fr;gap:.5rem;align-items:center;font-size:1.35rem}.match .pair>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.match .pair>span:last-child{text-align:right}.score{font:900 4rem Arial;margin-top:.8rem}.mvp-card{border-left:.55rem solid #31a02d;background:#19281f;padding:2.8rem 3rem;display:grid;gap:1rem;max-width:66rem}.mvp-card h1{font-size:5rem}.demo{position:absolute;top:0;right:0;background:#f1c14d;color:#101412;padding:.55rem 1rem;font:800 1rem Arial;z-index:4}.demo[hidden]{display:none}.transition{position:fixed;inset:0;display:grid;place-items:center;background:transparent}.wipe{position:absolute;inset:0;transform:translateX(-100%);background:#31a02d;animation:wipe 1s cubic-bezier(.7,0,.3,1) both}.wipe.white{background:#f5f8ff;animation-delay:.05s}.wipe.dark{background:#101412;animation-delay:.1s;display:grid;place-items:center;font:900 4rem Arial;letter-spacing:.14em}.transition[hidden]{display:none}@keyframes wipe{0%{transform:translateX(-105%)}45%,55%{transform:translateX(0)}100%{transform:translateX(105%)}}body.trans{background:transparent}body.trans main{display:none}
-
-#content{position:relative;animation:rise .5s ease-out}
-@keyframes rise{from{opacity:0;transform:translateY(1rem)}}
-.brand,.mark,.vs,.eyebrow,.wipe.dark{font-style:italic;font-weight:900}
-.mark{transform:skew(-16deg);border-right:.35rem solid #ffcb00}
-.stage,.count time{color:#f5f7f6}
-.teams+.count,.title{text-align:center}
-.teams{gap:0;grid-template-columns:1fr 7rem 1fr}
-.team{border:0;box-shadow:inset .5rem 0 #2b7fff;background:linear-gradient(105deg,#153f72,#162232);clip-path:polygon(0 0,100% 0,calc(100% - 3rem) 100%,0 100%);padding-right:4rem}
-.team.red{background:linear-gradient(105deg,#301c22,#762331);box-shadow:inset -.5rem 0 #e04343;clip-path:polygon(3rem 0,100% 0,100% 100%,0 100%);padding:2.4rem 2rem 2.4rem 4rem}
-.team small{color:#d8e7ff}.red small{color:#ffdadb}
-.vs{color:#ffcb00}.count time{letter-spacing:-.04em}
-.wipe.white{background:#ffcb00}
-.team h2{line-height:1.25}.score{font-size:3.4rem}.title h1{font-size:3.45rem}
-html:has(.trans){background:transparent}
+main{height:100vh;padding:0 8rem;display:grid;align-items:center;background:
+ linear-gradient(120deg,transparent 70%,#ffffff04 70% 77%,transparent 77%),
+ radial-gradient(ellipse at 50% 125%,#19453d,transparent 63%),#090e16}
+header,footer{position:absolute;left:8rem;right:8rem;display:flex;justify-content:space-between;align-items:center;letter-spacing:.12em}
+header{top:3rem;padding-bottom:1rem;border-bottom:1px solid #ffffff30}
+footer{bottom:3rem;border-top:1px solid #ffffff30;padding-top:1rem;color:#a8b4c2;font-size:.86rem}
+.brand{font:italic 900 1.45rem Arial;letter-spacing:.03em}
+.mark{display:inline-block;margin-right:.7rem;background:#31a02d;border-right:.26rem solid #ffcb00;padding:.14rem .55rem;transform:skew(-15deg)}
+.stage,.eyebrow{color:var(--gold)}
+#content{min-width:0}
+h1,h2,p{margin:0;overflow-wrap:anywhere}
+.title{text-align:center;margin-bottom:2.7rem}
+.eyebrow{font:800 1.1rem Arial;letter-spacing:.24em;margin-bottom:.8rem}
+h1{font-size:3.3rem;letter-spacing:-.045em;line-height:1.25}
+h2{font-size:2.3rem}
+.teams,.rosters,.matches,.pair,.player{display:grid;align-items:center}
+.teams{grid-template-columns:1fr 6rem 1fr}
+.team,.roster{--side:var(--blue);min-width:0}
+.red{--side:var(--red)}
+.team{text-align:center;padding:2rem 1rem;border-top:.2rem solid var(--side);background:linear-gradient(#14283c,transparent)}
+.team.red{background:linear-gradient(#321b27,transparent)}
+.team small{color:var(--side);letter-spacing:.18em;font:800 .92rem Arial}
+.team h2{margin-top:.75rem}
+.vs,.count,.empty{text-align:center}
+.vs{color:var(--gold);font:italic 900 1.9rem Arial}
+.score{font:900 3.6rem Arial;margin-top:.7rem}
+.count{margin-top:2.3rem}
+.count time{font:800 3.5rem Arial;font-variant-numeric:tabular-nums}
+.muted,.empty,.meta,.player span{color:#b0bfce}
+.empty{padding:2rem;font-size:1.5rem}
+.rosters,.matches{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem 1.5rem;align-items:start}
+.roster h2,.player,.match,.mvp-card{padding:.85rem 1.2rem;background:#ffffff08;border-bottom:1px solid #ffffff20}
+.roster h2{border-left:.25rem solid var(--side)}
+.player{grid-template-columns:4rem 1fr 8rem;gap:.8rem;min-height:3.2rem}
+.player .role{color:var(--side)}
+.meta{display:flex;justify-content:space-between;font-size:.9rem}
+.pair{grid-template-columns:1fr 2rem 1fr;font-size:1.35rem}
+.pair span,.player>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pair span:last-child,.player span:last-child{text-align:right}
+.mvp-card{text-align:center;padding:2rem;border-top:.2rem solid var(--gold)}
+.demo{position:absolute;right:0;top:0;background:var(--gold);color:var(--ink);padding:.5rem}
+.trans main{display:none}
 </style></head><body>
 <main><header><div class="brand"><span class="mark">H</span> HANBIT E-SPORTS</div><span class="stage" id="stage"></span></header><div id="content"></div><footer><span>2026 HANBIT FESTIVAL</span><span>LEAGUE OF LEGENDS</span></footer></main>
-<div class="demo" hidden>TEST / 예시 데이터</div><div class="transition" hidden><div class="wipe"></div><div class="wipe white"></div><div class="wipe dark">HANBIT</div></div>
+<div class="demo" hidden>TEST / 예시 데이터</div><div id="curtain" class="transition" hidden><article><strong>HANBIT 2026<em>REPLAY</em></strong></article></div>
 <script>
 'use strict';
 const q=new URLSearchParams(location.search),screen=q.get('screen')||'waiting',demo=q.get('demo')==='1';
@@ -54,7 +73,7 @@ function render(d){
  content.replaceChildren(node);
 }
 const example={stage:'결승전',teams:[{name:'TEAM ALPHA',players:['TOP','JGL','MID','ADC','SUP'].map((role,i)=>({role,name:'PLAYER A'+(i+1),tier:'—'}))},{name:'TEAM BRAVO',players:['TOP','JGL','MID','ADC','SUP'].map((role,i)=>({role,name:'PLAYER B'+(i+1),tier:'—'}))}],start:Math.floor(Date.now()/1000)+300,bracket:Array.from({length:7},(_,i)=>({round:i<4?'8강 · '+(i+1):i<6?'4강 · '+(i-3):'결승',left:'TEAM '+(i*2+1),right:'TEAM '+(i*2+2),status:'예시'})),casters:['CASTER A','CASTER B'],result:{winner:0,kills:[18,12],clock:1834},mvp:{name:'PLAYER A3',team:'TEAM ALPHA',role:'MID',kda:'8 / 2 / 6',note:'예시 선정 결과'}};
-if(screen==='transition'){document.body.classList.add('trans');document.querySelector('.transition').hidden=false}
+if(screen==='transition'){document.body.classList.add('trans');const layer=document.querySelector('.transition');layer.hidden=false;layer.classList.add('show')}
 else if(demo){document.querySelector('.demo').hidden=false;render(example);if(screen==='waiting')setInterval(()=>render(example),1000)}
 else{async function update(){try{const r=await fetch('/graphics-state',{cache:'no-store',signal:AbortSignal.timeout(2500)});if(!r.ok)throw Error();const d=await r.json();if(!d)throw Error();render(d)}catch{stage.textContent='';content.replaceChildren(make('div','empty','방송 정보 준비 중'))}finally{setTimeout(update,1000)}}update()}
 </script></body></html>

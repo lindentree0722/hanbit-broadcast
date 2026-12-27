@@ -1,20 +1,7 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><title>한빛제 밴픽</title>
-<style>
-
-body{margin:0;overflow:hidden;color:#f5f7f6;text-align:center;font:700 1.24vw Pretendard,"Malgun Gothic",sans-serif}
-[hidden]{display:none}
-main{margin:auto;width:55vw;display:grid;grid-template-columns:1fr 4vw 8vw 4vw 1fr;align-items:center;background:#111615;clip-path:polygon(0 0,100% 0,97.6% 100%,2.4% 100%)}
-span,small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-span{line-height:3.6vw;padding:0 1.5vw;background:linear-gradient(108deg,#18487a,#14202b);box-shadow:inset 0 -.19vw #2b7fff}
-span:last-child{background:linear-gradient(108deg,#28191c,#792333);box-shadow:inset 0 -.19vw #e04343}
-
-main{grid-template-columns:1fr 11vw 1fr;animation:enter .35s ease-out}
-b{font:italic 900 1vw Arial;color:#ffcb00;letter-spacing:.07em}
-@keyframes enter{from{transform:translateY(-100%)}}
-
-span.compact{font-size:1.02vw}
-</style>
-<main hidden><span></span><b>HANBIT / DRAFT</b><span></span></main>
+<style>body{visibility:hidden}</style>
+<link rel="stylesheet" href="/broadcast.css">
+<main class="bar draft" hidden><span></span><b>HANBIT / DRAFT</b><span></span></main>
 <script>
 const bar=document.querySelector('main');
 async function update(){

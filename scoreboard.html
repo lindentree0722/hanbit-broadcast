@@ -1,36 +1,9 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><title>Hanbit · Score</title>
-<style>
-
-body{margin:0;overflow:hidden;color:#f5f7f6;text-align:center;font:700 1.24vw Pretendard,"Malgun Gothic",sans-serif}
-[hidden]{display:none}
-main{margin:auto;width:55vw;display:grid;grid-template-columns:1fr 4vw 8vw 4vw 1fr;align-items:center;background:#111615;clip-path:polygon(0 0,100% 0,97.6% 100%,2.4% 100%)}
-span,small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-span{line-height:3.6vw;padding:0 1.5vw;background:linear-gradient(108deg,#18487a,#14202b);box-shadow:inset 0 -.19vw #2b7fff}
-span:last-child{background:linear-gradient(108deg,#28191c,#792333);box-shadow:inset 0 -.19vw #e04343}
-b,time{font:900 1.95vw Arial;font-variant-numeric:tabular-nums}
-section{display:grid;align-content:center;height:3.6vw;background:#1c2a22;transform:skew(-12deg);box-shadow:inset 0 -.14vw #31a02d}
-section>*{transform:skew(12deg)}
-small{color:#ffcb00;font-size:.8vw}
-time{font-size:1.38vw}
-
-#badge{position:fixed;top:3.6vw;left:50%;transform:translateX(-50%);padding:.24vw 1.2vw;background:#ffcb00;color:#101412;font:italic 900 1vw Arial;letter-spacing:.08em;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%)}
-#curtain{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;visibility:hidden}
-#curtain.show{visibility:visible;animation:clear .8s step-end forwards}
-#curtain div{position:absolute;inset:0 -13%;background:#31a02d}
-#curtain div:nth-child(2){background:#ffcb00;inset:0 -11%}
-#curtain div:last-child{inset:0 -10%;background:linear-gradient(90deg,#16261c 26%,#31a02d 26% 27%,#101412 27% 73%,#ffcb00 73% 74%,#16261c 74%);display:grid;place-items:center}
-#curtain.show div{animation:sweep .8s cubic-bezier(.45,0,.21,1) both}
-#curtain.show.live div{animation-direction:reverse;animation-duration:.65s}
-#curtain article{transform:skewX(12deg);font:italic 900 1.4vw Arial;letter-spacing:.35em;color:#ffcb00}
-#curtain em{display:block;color:white;font:italic 900 8vw Arial;letter-spacing:-.055em}
-@keyframes sweep{0%{transform:translateX(-115%) skewX(-18deg)}32.5%,65%{transform:translateX(0) skewX(-18deg)}100%{transform:translateX(115%) skewX(-18deg)}}
-@keyframes clear{100%{visibility:hidden}}
-
-span.compact{font-size:1.02vw}
-</style>
-<aside id="badge" hidden>◀◀ REPLAY</aside>
-<div id="curtain"><div></div><div></div><div><article>HANBIT<em></em></article></div></div>
-<main hidden><span></span><b></b><section><small></small><time></time></section><b></b><span></span></main>
+<style>body{visibility:hidden}</style>
+<link rel="stylesheet" href="/broadcast.css">
+<aside id="badge" hidden>REPLAY</aside>
+<div id="curtain"><article><strong>HANBIT 2026<em></em></strong></article></div>
+<main class="bar" hidden><span></span><b></b><section><small></small><time></time></section><b></b><span></span></main>
 <script>
 const board=document.querySelector('main')
 const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')

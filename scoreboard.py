@@ -67,6 +67,8 @@ class Board(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/":
             body, mime = self.html, "text/html"
+        elif path == "/broadcast.css":
+            body, mime = Path(__file__).with_name("broadcast.css").read_bytes(), "text/css"
         elif path == "/draft":
             body, mime = Path(__file__).with_name("draft.html").read_bytes(), "text/html"
         elif path == "/graphics":
