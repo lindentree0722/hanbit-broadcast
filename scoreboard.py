@@ -158,6 +158,7 @@ class Board(BaseHTTPRequestHandler):
             effects = self.server.timeline.snapshot(include_position=True) if not snap["hidden"] else {"cue": None, "replay": False}
             position = effects.pop("position", None)
             score, hud = snap["output"], snap["hud"]
+            hud = self.server.compare.project(snap,hud,effects)
             # Both clocks must agree after a seek. A delayed stats poll may
             # still describe the other side of the transition.
             returning = (effects["cue"] or {}).get("label") == "LIVE"
@@ -201,6 +202,8 @@ class BroadcastServer:
         self.stop = threading.Event()
         self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
         self.http.broadcast = self.state
+        from comparison import Comparison
+        self.http.compare = Comparison()
         self.http.vision = None
         self.timeline = self.http.timeline = Timeline()
         self.watcher = None

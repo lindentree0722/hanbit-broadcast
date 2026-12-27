@@ -138,6 +138,9 @@ def extract(data, partial=False):
     complete = not partial and complete_history(events)
     dragons, towers = [[], []], [0, 0]
     dragon, baron, elder = 300, 1200, False
+    from comparison import lineup
+    if teams := lineup(data['allPlayers']):
+        result['lineup'] = teams
     elemental_kills = 0
     tower_known = dragon_known = True
     for e in merge_events(events):

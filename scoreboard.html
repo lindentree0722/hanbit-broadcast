@@ -1,5 +1,6 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><title>Hanbit · Score</title>
 <style>body{visibility:hidden}</style>
+<section id="comparePanel" hidden></section>
 <link rel="stylesheet" href="/broadcast.css">
 <aside id="badge" hidden>REPLAY</aside>
 <div id="curtain"><article><strong><img class="crest" src="/anseong.webp" alt="안성고">한빛제 E-Sports 대회<em></em></strong></article></div>
@@ -42,6 +43,49 @@ function effect(cue,replay){
  watchdog=setTimeout(()=>{curtain.className=''},1300)
 }
 const el=id=>document.getElementById(id)
+let compareKey=''
+function comparison(data){
+ const box=el('comparePanel')
+ const key=JSON.stringify(data||null)
+ if(key===compareKey)return
+ compareKey=key
+ box.hidden=!data
+ box.replaceChildren()
+ if(!data)return
+ const grid=make('div','compareGrid')
+ for(const [i,team] of (data.teams||[]).entries()){
+  const column=make('div',i?'red':'blue')
+  column.append(make('strong','',i?'RED  ·  K/D/A  ·  CS':'BLUE  ·  K/D/A  ·  CS'))
+  for(const [j,p] of team.entries()){
+   const row=make('div','compareRow')
+   row.append(make('span','',p.champ),make('span','',p.kda),make('span','',String(p.cs)))
+   const items=make('div','compareItems')
+   for(const id of p.items)items.append(art('item',String(id),'◆'))
+   row.append(items)
+   const other=data.teams[1-i][j]
+   if(p.role&&p.role===other.role&&p.gold!=null&&other.gold!=null)
+    row.append(make('small','',(p.gold>=other.gold?'+':'')+(p.gold-other.gold)+' G'))
+   column.append(row)
+  }
+  grid.append(column)
+ }
+ box.append(grid)
+ if(data.points.length){
+  const [at,b,r]=data.points.at(-1)
+  box.append(make('p','','수동 기록 · '+fmt(at)+'   '+b+' G  /  '+r+' G    '+(b===r?'동률':(b>r?'블루':'레드')+' +'+Math.abs(b-r))))
+  const trend=make('div','trend')
+  const max=Math.max(1,...data.points.map(([,a,b])=>Math.abs(a-b)))
+  for(const [t,a,b] of data.points){
+   const bar=make('i',a>=b?'blue':'red')
+   bar.style.height=(2+38*Math.abs(a-b)/max)+'%'
+   bar.style.alignSelf=a>=b?'end':'start'
+   bar.style.gridRow=a>=b?'1':'2'
+   bar.style.gridColumn=String(trend.children.length+1)
+   trend.append(bar)
+  }
+  box.append(trend)
+ }
+}
 const fmt=t=>[Math.floor(t/60),t%60].map(v=>String(v).padStart(2,'0')).join(':')
 const make=(tag,cls,txt='')=>{
  const node=document.createElement(tag)
@@ -142,6 +186,7 @@ const priorCounts=[null,null]
 let statsKey='',timersKey=''
 function paint(data,h,replay){
  const [left,right,stage]=data.labels
+ comparison(replay?null:h?.comparison)
  board.title=stage
  for(const [id,value] of Object.entries({left,right,blue:data.blue_kills,red:data.red_kills,clock:fmt(data.clock)})){
   const node=el(id)
@@ -156,13 +201,13 @@ function paint(data,h,replay){
  el('live').hidden=!h||replay
  const elapsed=data.clock-h?.elderBuff?.at
  const remaining=elapsed>=0 && elapsed<150?Math.ceil(150-elapsed):0
- const stats=JSON.stringify([remaining,h?.elderBuff?.side,h?.gold,h?.towers,h?.dragons,h?.partial])
+ const stats=JSON.stringify([remaining,h?.elderBuff?.side,h?.manualGold,h?.gold,h?.towers,h?.dragons,h?.partial])
  if(statsKey!==stats){
   statsKey=stats
   el('versus').replaceChildren(symbol('swords'))
   for(let i=0;i<2;i++){
-   const gold=h?.gold?.[i]
-   el('gold'+i).textContent=gold==null?'—':(gold/1000).toFixed(1)+'K'
+   const gold=h?.gold?.[i]??h?.manualGold?.[i+1]
+   el('gold'+i).textContent=gold==null?'—':(h?.manualGold?'≈':'')+(gold/1000).toFixed(1)+'K'
    objectives(i,h,remaining,replay)
   }
  }
@@ -206,6 +251,7 @@ async function refresh(){
   effect(cue,replay)
   if(replay)suppressed=lastLive
   if(!data){
+   comparison(null)
    board.hidden=el('live').hidden=el('brand').hidden=true
    el('timers').hidden=!syncTimers
    if(syncTimers)paintTimers(syncTimers)
@@ -214,6 +260,7 @@ async function refresh(){
   previous=packet
  }catch{
   previous=''
+  comparison(null)
   effect(null,false)
   board.hidden=badge.hidden=el('live').hidden=el('timers').hidden=el('brand').hidden=true
   curtain.className=''
