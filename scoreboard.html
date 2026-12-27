@@ -200,18 +200,49 @@ function objectives(i,h,remaining,replay){
  el('obj'+i).replaceChildren(...row)
 }
 const priorCounts=[null,null]
-let purchaseKey=''
+let itemVersion
+const itemSlots=new Map()
 function purchases(list){
- const key=JSON.stringify(list)
- if(key===purchaseKey)return
- purchaseKey=key
- el('purchases').replaceChildren(...list.map(e=>{
-  const card=make('div','purchase '+(e.side?'red':'blue'))
-  const copy=make('div','itemCopy')
-  copy.append(make('small','',e.champion+' · 전설 아이템 완성'),make('strong','',e.name))
-  card.append(art('champion',e.icon,''),copy,art('item',String(e.item),'◆'))
-  return card
- }))
+ const root=el('purchases')
+ const keep=new Set(),levels=Array(10).fill(0)
+ for(const e of list){
+  const slot=e.slot
+  if(!Number.isInteger(slot)||slot<0||slot>9||!Number.isInteger(e.item)||e.item<=0)continue
+  const key=[slot,e.item,e.at].join('/')
+  if(keep.has(key))continue
+  keep.add(key)
+  let icon=itemSlots.get(key)
+  if(!icon){
+   icon=make('div','itemRise slot'+slot)
+   itemSlots.set(key,icon)
+   const img=new Image()
+   img.alt=''
+   img.referrerPolicy='no-referrer'
+   img.onload=()=>{
+    if(itemSlots.get(key)!==icon)return
+    icon.append(img)
+    icon.classList.add('loaded')
+   }
+   img.onerror=()=>{
+    img.onerror=null
+    itemVersion??=fetch('https://ddragon.leagueoflegends.com/api/versions.json',
+        {signal:AbortSignal.timeout(1800)}).then(r=>r.json()).then(v=>v[0]).catch(()=>null)
+    itemVersion.then(v=>{
+     if(itemSlots.get(key)===icon && typeof v==='string' && /^[0-9.]+$/.test(v))
+      img.src='https://ddragon.leagueoflegends.com/cdn/'+v+'/img/item/'+e.item+'.png'
+    })
+   }
+   img.src='https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/'+e.item+'.png'
+   root.append(icon)
+  }
+  icon.style.setProperty('--stack',levels[slot]++)
+ }
+ for(const [key,node] of itemSlots){
+  if(!keep.has(key)){
+   node.remove()
+   itemSlots.delete(key)
+  }
+ }
 }
 let statsKey='',timersKey=''
 let milestoneKey=''
@@ -288,7 +319,19 @@ function paintTimers(slots,v={}){
  }
 }
 let previous=''
+function itemGuide(){
+ el('live').hidden=false
+ const labels=['TOP','JG','MID','AD','SUP']
+ for(let i=0;i<10;i++){
+  const mark=make('div','itemRise guide slot'+i+(i<5?' blue':' red'),labels[i%5])
+  el('purchases').append(mark)
+ }
+}
 async function refresh(){
+ if(typeof location!=='undefined' && new URLSearchParams(location.search).get('itemGuide')==='1'){
+  itemGuide()
+  return
+ }
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),1200)
  try{
   const res=await fetch('/overlay',{signal:ctrl.signal,cache:'no-store'})
@@ -299,6 +342,7 @@ async function refresh(){
   effect(cue,replay)
   if(replay)suppressed=lastLive
   if(!data){
+   purchases([])
    milestones([])
    comparison(null)
    board.hidden=el('live').hidden=el('brand').hidden=true
@@ -309,6 +353,7 @@ async function refresh(){
   previous=packet
  }catch{
   previous=''
+  purchases([])
   milestones([])
   comparison(null)
   effect(null,false)

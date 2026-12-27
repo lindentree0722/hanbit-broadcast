@@ -29,3 +29,12 @@ class PurchaseTest(TestCase):
         p=Purchases()
         for t in (1,2,50,51,52):
             self.assertFalse(p.sample([player(3089) if t>=50 else player()],t))
+
+    def test_portrait_slots(self):
+        from legendary import portrait_slots,ROLES
+        rows=[dict(team=t,position=r) for r in reversed(ROLES) for t in ('CHAOS','ORDER')]
+        slots=portrait_slots(rows)
+        self.assertEqual([slots[id(p)] for p in rows],[9,4,8,3,7,2,6,1,5,0])
+        for p in rows:
+            p.pop('position')
+        self.assertEqual([portrait_slots(rows)[id(p)] for p in rows],[5,0,6,1,7,2,8,3,9,4])

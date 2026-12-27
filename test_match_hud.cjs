@@ -2,8 +2,9 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync(__dirname+'/scoreboard.html','utf8')
 const nodes={}
 class Element {
- constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.classList={add(){},toggle(){}}}
- append(...children){this.children.push(...children)}
+ constructor(tag){this.tagName=tag.toUpperCase();this.style={setProperty(k,v){this[k]=v}};this.children=[];this.classList={add(){},toggle(){}}}
+ append(...children){for(const c of children)c.parent=this;this.children.push(...children)}
+ remove(){this.parent.children=this.parent.children.filter(c=>c!==this)}
  replaceChildren(...children){this.children=children}
  querySelector(selector){return nodes[selector]}
 }
@@ -21,12 +22,17 @@ vm.runInNewContext('Object.hasOwn=undefined',ctx)
 vm.runInNewContext(src.slice(0,src.lastIndexOf('refresh()')),ctx)
 const value=node=>node.children.at(-1).textContent
 ;(async()=>{
- hud.purchases=[{champion:'아리',icon:'Ahri',name:'존야의 모래시계',item:3157,side:1}]
+ hud.purchases=[{slot:2,item:3157,at:81},{slot:8,item:3031,at:81}]
  await ctx.refresh()
  const card=nodes.purchases.children[0]
- assert.equal(card.className,'purchase red')
- assert.equal(card.children[1].children[1].textContent,'존야의 모래시계')
- assert.equal(card.children[2].textContent,'◆')
+ assert.equal(card.className,'itemRise slot2')
+ assert.equal(nodes.purchases.children[1].className,'itemRise slot8')
+ assert.equal(card.textContent,'')
+ hud.purchases.push({slot:2,item:3089,at:82},{slot:null,item:3157,at:82})
+ await ctx.refresh()
+ assert.equal(nodes.purchases.children.length,3)
+ assert.equal(nodes.purchases.children[0],card)
+ assert.equal(nodes.purchases.children[2].style['--stack'],1)
  delete hud.purchases
  await ctx.refresh()
  assert.equal(nodes.purchases.children.length,0)
@@ -162,5 +168,9 @@ const value=node=>node.children.at(-1).textContent
  await ctx.refresh()
  assert.equal(nodes.live.hidden,true)
  assert.equal(nodes.badge.hidden,true)
+ ctx.itemGuide()
+ assert.equal(nodes.purchases.children.length,10)
+ assert.equal(nodes.purchases.children[2].textContent,'MID')
+ assert.equal(nodes.purchases.children[8].textContent,'AD')
  console.log('Match HUD, missing fields and 5 replay cycles OK')
 })()

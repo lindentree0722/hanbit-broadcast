@@ -102,18 +102,25 @@ main[hidden] + #heraldHolder{display:none}
 @keyframes soulFlash{35%{filter:drop-shadow(0 0 .3rem var(--soul));transform:scale(1.12)}}
 .elderBuff{display:flex;align-items:center;gap:.35rem;padding:.12rem .42rem;border:1px solid #796887;border-radius:.16rem;background:#282337;color:#e8dafa;font-size:1rem}
 
-/* Keep clear of the native spectator panel. Tune for the venue HUD scale. */
-#purchases{position:fixed;bottom:var(--detail-top,26%);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,max-content);gap:.32rem;pointer-events:none}
-.purchase{display:flex;align-items:center;gap:.55rem;padding:.32rem .44rem;background:linear-gradient(105deg,#172537fa,#080f19fc);border-left:.2rem solid var(--blue);box-shadow:0 .13rem .5rem #0006;animation:purchaseIn .18s ease-out}
-.purchase.red{border-color:var(--red);background:linear-gradient(105deg,#321b27fa,#080f19fc)}
-.purchase:only-child{grid-column:1/-1;justify-self:center}
-.purchase .art{width:2.15rem;height:2.15rem;display:grid;place-items:center;overflow:hidden;border-radius:50%}
-.purchase .art:last-child{width:2.65rem;height:2.65rem;border-radius:.14rem;border:.1rem solid var(--gold);color:var(--gold)}
-.purchase img{width:100%;height:100%;object-fit:cover}
-.itemCopy{display:grid;gap:.14rem;min-width:8rem}
-.itemCopy small{color:var(--gold);font-size:.65rem}
-.itemCopy strong{font-size:.92rem}
-@keyframes purchaseIn{from{opacity:0;transform:translateY(.5rem)}}
+/* Relative to the native 16:9 spectator strip. OBS custom CSS can tune all ten centres. */
+#purchases{position:fixed;inset:0;pointer-events:none;--size:2.85rem;--base:13.4%;--step:3.75rem;--split:2.12rem;--centre:50%}
+.itemRise{position:absolute;left:calc(var(--centre) + var(--dir)*(var(--split) + var(--n)*var(--step)));bottom:calc(var(--base) + var(--stack)*(var(--size) + .3rem));width:var(--size);height:var(--size);opacity:0;transform:translateX(-50%);transition:bottom .16s ease-out}
+.itemRise.loaded{animation:itemFloat 3s ease-out both}
+.itemRise img{display:block;width:100%;height:100%;border:.09rem solid #ffdc86;border-radius:.13rem;box-shadow:0 .08rem .24rem #020309,0 0 .55rem #ffbc497d}
+.itemRise:after{content:'';position:absolute;left:42%;top:100%;width:16%;height:.45rem;background:linear-gradient(#ffe9a9,transparent);clip-path:polygon(0 0,100% 0,50% 100%)}
+.slot0,.slot1,.slot2,.slot3,.slot4{--dir:-1}
+.slot5,.slot6,.slot7,.slot8,.slot9{--dir:1}
+.slot0,.slot9{--n:4}
+.slot1,.slot8{--n:3}
+.slot2,.slot7{--n:2}
+.slot3,.slot6{--n:1}
+.slot4,.slot5{--n:0}
+@keyframes itemFloat{
+ 0%{opacity:0;transform:translate(-50%,0) scale(.82)}
+ 10%{opacity:1;transform:translate(-50%,-.7rem) scale(1.04)}
+ 17%,82%{opacity:1;transform:translate(-50%,-.6rem)}
+ 100%{opacity:0;transform:translate(-50%,-1.1rem)}
+}
 #comparePanel{position:fixed;bottom:25%;left:50%;transform:translateX(-50%);background:#070f19f5;padding:1rem 1.4rem;width:68rem;border-top:.14rem solid var(--gold)}
 .compareGrid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
 .compareGrid strong{color:var(--side)}
@@ -123,3 +130,4 @@ main[hidden] + #heraldHolder{display:none}
 #comparePanel p{text-align:center;color:var(--gold);margin:.4rem}
 .trend{display:grid;height:4rem;grid-template-rows:1fr 1fr;grid-auto-columns:1fr;background:linear-gradient(transparent 49%,#ffffff70 50%,transparent 51%)}
 .trend i{background:var(--side);max-width:1rem;justify-self:center;width:100%}
+.itemRise.guide{--stack:0;display:grid;place-items:center;opacity:1;color:var(--side);background:#09101bf0;border:.1rem solid currentColor;font-size:.7rem;transform:translate(-50%,-.6rem)}
