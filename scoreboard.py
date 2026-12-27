@@ -136,6 +136,11 @@ class Board(BaseHTTPRequestHandler):
                 effects["syncTimers"] = {title: math.ceil(deadline-position)
                                          for title, deadline in (("용", 300), ("바론", 1200))
                                          if position < deadline}
+            sample = self.server.vision
+            if sample and score and snap["mode"] == "auto":
+                stamp, clock, values = sample
+                if time.monotonic()-stamp < 1 and abs(clock-score["clock"]) <= 1:
+                    hud = dict(hud or {}, vision=values)
             body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":
@@ -158,6 +163,7 @@ class BroadcastServer:
         self.stop = threading.Event()
         self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
         self.http.broadcast = self.state
+        self.http.vision = None
         self.timeline = self.http.timeline = Timeline()
         self.watcher = None
         if reader is read_game or timeline_reader is not None:

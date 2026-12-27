@@ -41,3 +41,16 @@ Python 3.10 이상과 Tkinter가 있는 PC에서 python desktop.py를 실행한�
 
 ## 포탑 소유 진영 · 12/27
 진단 결과 T1은 TOrder를 포함한 블루 소유 포탑이고, T2는 TChaos를 포함한 레드 소유 포탑이다. 파괴 수는 상대 진영에 반영된다.
+
+## 화면 인식 미리보기
+기존 앱을 닫고 Windows CMD에서 아래 두 줄을 실행한다. 일반 실행 py desktop.py는 화면을 읽지 않는다. OBS 주소는 동일하다.
+
+```
+py -m pip install -r requirements-vision.txt
+py desktop_vision.py
+```
+
+- 롤을 전면에 두고 미니맵 위 타이머를 켠다. 첨부 예시와 동일한 HUD 배율 및 16:9 기준이다. RiotWindowClass 전면 창에서 1·2·5·6번 칸이 포함된 작은 영역만 초당 약 3회 읽는다. 화면을 저장하거나 전송하지 않는다. 다른 창으로 전환하면 화면 인식을 중지하고 기존 API 방식으로 돌아간다.
+- 연속 두 번 일치하는 시간 또는 정상 감소만 반영한다. 미인식 시 용·바론은 기존 타이머로 돌아가고 유충·전령은 숨긴다. CMD의 [Hanbit HUD]에 판독한 초가 나온다. 장면 전환, 가림, 글꼴과 HUD 크기 차이로 오인식될 수 있다.
+- 바람용 기준만 내장했다. 다른 종류는 동일 HUD 설정의 해당 용 타이머가 보이는 전체 화면 PNG를 local 폴더에 Water.png, Fire.png, Earth.png, Chemtech.png, Hextech.png, Elder.png로 저장하고 재실행하면 해당 종류의 비교 기준으로 쓴다. local 폴더는 커밋하지 않는다. 아이콘은 다음 용의 종류이다. 획득한 팀과 누적 수는 추측하지 않는다.
+- 정지 화면 테스트는 py hud_reader.py "스크린샷 경로". 실제 롤에서 0, 8, 두 자리 분, 유충, 장로를 추가 대조한다.

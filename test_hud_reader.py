@@ -1,0 +1,35 @@
+import unittest
+import json
+import time
+from urllib.request import urlopen
+from scoreboard import BroadcastServer
+from hud_reader import stable, digit, DIGITS, region
+
+
+class HudTests(unittest.TestCase):
+    def test_digits(self):
+        for n, variants in DIGITS.items():
+            for v in variants:
+                self.assertEqual(digit(v), n)
+        self.assertIsNone(digit(0))
+
+    def test_slot_filter(self):
+        self.assertEqual(region(2048,1152), (1856,736,2048,852))
+        a = dict(herald=89, grubs=111, dragon=107, kind='Air')
+        b = dict(herald=88, dragon=106, kind='Air')
+        self.assertEqual(stable(a,b),b)
+        self.assertEqual(stable(a,dict(dragon=290,kind='Air')), {})
+        self.assertEqual(stable(a,dict(dragon=106,kind='Fire')), dict(dragon=106))
+
+    def test_server_expiry(self):
+        s = BroadcastServer(port=0,reader=lambda:None)
+        self.addCleanup(s.close)
+        s.web.start()
+        s.state.accept(dict(clock=60, blue_kills=1, red_kills=1),0,{})
+        def read(age,clock):
+            s.http.vision = (time.monotonic()-age,clock,{'herald':89})
+            with urlopen(s.address+'/overlay',timeout=2) as r:
+                return json.load(r)['hud'].get('vision')
+        self.assertEqual(read(0,60),{'herald':89})
+        self.assertIsNone(read(2,60))
+        self.assertIsNone(read(0,45))

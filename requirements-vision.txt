@@ -1,0 +1,3 @@
+-r requirements-obs.txt
+Pillow>=10
+mss>=9,<11

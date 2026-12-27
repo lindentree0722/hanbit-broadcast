@@ -1,6 +1,7 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><title>Hanbit · Score</title>
 <style>body{visibility:hidden}</style>
 <link rel="stylesheet" href="/broadcast.css">
+<style>#timers.multi{display:grid;grid-template-columns:auto auto}#timers.multi time{margin-left:auto}</style>
 <aside id="badge" hidden>REPLAY</aside>
 <div id="curtain"><article><strong><img class="crest" src="/anseong.webp" alt="안성고">한빛제 E-Sports 대회<em></em></strong></article></div>
 <main class="bar match" hidden>
@@ -68,6 +69,9 @@ function alerts(events){
 }
 // Static artwork only. Match text is inserted with textContent.
 const symbols={
+ grubs:['#cc9aff','M2 9l4-6 4 5 2-5 2 5 4-5 4 6-2 10-8 3-8-3zM8 12l4 6 4-6z'],
+ herald:['#e19bff','M1 4l6 3 5-5 5 5 6-3-3 12-8 6-8-6zM5 11l7 6 7-6-7-3zM10 11h4l-2 4z'],
+ Elder:['#fff3ce','M1 2l7 6 4-5 4 5 7-6-4 12-7 9-7-9zM6 11l6 5 6-5-6 2z'],
  tower:['#e8ebf0','M4 2h4v4h2V2h4v4h2V2h4v7l-3 2 1 8h2v3H4v-3h2l1-8-3-2z'],
  Fire:['#ff6344','M12 1c1 6 8 8 8 13a8 8 0 1 1-16 0c0-3 2-6 4-8l1 5zM12 12l-3 5 3 4 3-4z'],
  Water:['#47dff6','M12 1Q4 11 4 15a8 8 0 0 0 16 0Q20 11 12 1ZM7 14q1 5 7 5-7 2-7-5Z'],
@@ -87,7 +91,7 @@ function symbol(key){
 }
 function objectives(i,h){
  const types=h?.dragons?.[i], towers=h?.towers?.[i]
- const count=(field,n)=>h?.partial?.includes(field)?(n?'≥'+n:'—'):(n??'—')
+ const count=(field,n)=>h?.partial?.includes(field)?(n?(field==='towers'?n:'≥'+n):'—'):(n??'—')
  const tower=make('div','tower')
  tower.append(symbol('tower'),make('strong','',count('towers',towers)))
  const drakes=make('div','drakes')
@@ -129,17 +133,23 @@ function paint(data,h,replay){
   lastLive=new Set(events.map(eventKey))
   alerts(events.filter(e=>!suppressed.has(eventKey(e))))
  }else alerts([])
- paintTimers(h?.timers??{})
+ paintTimers(h?.timers??{},h?.vision)
 }
-function paintTimers(slots){
+const drakeNames={Air:'바람',Earth:'대지',Water:'바다',Fire:'화염',Chemtech:'화학공학',Hextech:'마법공학',Elder:'장로'}
+function paintTimers(slots,v={}){
  const first=Object.prototype.hasOwnProperty.call(slots,'장로')?'장로':'용'
- const entries=[[first,slots[first]],['바론',slots['바론']]]
+ const kind=v.dragon&&drakeNames[v.kind]?v.kind:null
+ const entries=[[kind?drakeNames[kind]:v.dragon?'용':first,v.dragon??slots[first],kind||'drake'],
+                ['바론',v.baron??slots['바론'],'baron']]
+ if(v.grubs)entries.push(['유충',v.grubs,'grubs'])
+ if(v.herald)entries.push(['전령',v.herald,'herald'])
  const timers=JSON.stringify(entries)
  if(timersKey!==timers){
   timersKey=timers
-  el('timers').replaceChildren(...entries.map(([k,t])=>{
+  el("timers").classList.toggle("multi",entries.length>2)
+  el('timers').replaceChildren(...entries.map(([k,t,key])=>{
    const chip=make('div',k==='바론'?'baron':'dragon')
-   chip.append(symbol(k==='바론'?'baron':'drake'),make('strong','',k),make('time','',Number.isFinite(t)&&t>0?fmt(t):'—'))
+   chip.append(symbol(key),make('strong','',k),make('time','',Number.isFinite(t)&&t>0?fmt(t):'—'))
    return chip
   }))
  }

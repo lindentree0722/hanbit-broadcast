@@ -107,7 +107,7 @@ class Panel:
             self.root.destroy()
 
 
-def main():
+def main(vision=False):
     root = tk.Tk()
     root.withdraw()
     config = load()
@@ -120,6 +120,9 @@ def main():
         return
     try:
         server.start()
+        if vision:
+            from hud_reader import start
+            start(server)
         Panel(root, server)
         root.deiconify()
         root.mainloop()
