@@ -1,5 +1,6 @@
 """OBS controls on a separate window; all I/O runs off the Tk event loop."""
 import queue
+import obs_replay as replay
 import time
 import threading
 import tkinter as tk
@@ -13,6 +14,7 @@ class OBSWorker:
     def __init__(self):
         self.jobs = queue.Queue(maxsize=1)
         self.results = queue.Queue()
+        self.cancel = threading.Event()
         self.stop = threading.Event()
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
@@ -34,6 +36,18 @@ class OBSWorker:
                         result = setup(client)
                     elif action == "switch":
                         result = client.switch(value)
+                    elif action in ("prepare_clip","buffer","clip"):
+                        try:
+                            if action == "prepare_clip":
+                                replay.prepare(client)
+                            elif action == "buffer":
+                                replay.start(client)
+                            else:
+                                replay.play(client,value,self.cancel)
+                            note = {"prepare_clip":"REPLAY 장면 준비 완료","buffer":"버퍼 시작 요청 완료 · 경기 화면 20초 확보","clip":"리플레이 처리 종료 · 송출 장면 확인"}[action]
+                        except replay.ReplayError as exc:
+                            note = str(exc)
+                        result = dict(client.scenes(),note=note)
                     elif action == "poll":
                         result = client.scenes()
                     else:
@@ -55,8 +69,8 @@ class OBSPanel:
     def __init__(self, parent):
         self.win = tk.Toplevel(parent)
         self.win.title("Hanbit Broadcast — OBS 장면 제어")
-        self.win.geometry("650x460")
-        self.win.minsize(570, 440)
+        self.win.geometry("680x565")
+        self.win.minsize(630, 545)
         self.worker = OBSWorker()
         self.busy = self.connected = False
         self.names = []
@@ -91,9 +105,29 @@ class OBSPanel:
         self.setup_button.grid(row=8, columnspan=3, sticky="ew", pady=8)
         ttk.Label(pane, text="밴픽·경기 장면은 OBS에서 캡처를 UI 아래에 추가하세요.\n장면 단축키는 OBS 설정에서 직접 지정하세요.").grid(
             row=9, columnspan=3, sticky="w")
+        self.ready_at = 0
+        self.clip_buttons = []
+        for idx,(label,act) in enumerate([("REPLAY 장면 준비","prepare_clip"),("버퍼 시작","buffer"),("저장 후 재생","clip")]):
+            button = ttk.Button(pane,text=label,command=lambda a=act:self.clip(a))
+            button.grid(row=10,column=idx,sticky="ew",pady=6)
+            self.clip_buttons.append(button)
+        self.back = ttk.Button(pane,text="재생 취소 · 라이브 복귀",command=self.worker.cancel.set)
+        self.back.grid(row=11,columnspan=3,sticky="ew")
+        ttk.Label(pane,text="OBS 출력에서 버퍼 20초 설정 · 복귀 후 20초 이상 기다린 뒤 재사용").grid(row=12,columnspan=3)
         self.action = None
         self.win.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
+
+    def clip(self, action):
+        if action=="clip" and time.monotonic()<self.ready_at:
+            self.status.set(f"경기 화면 확보 중 · {int(self.ready_at-time.monotonic())+1}초 후 재시도")
+            return
+        if action=="prepare_clip" and not messagebox.askyesno("리플레이 준비",
+                "전용 REPLAY 장면과 무음 영상·배지 소스를 추가할까요?",parent=self.win):
+            return
+        self.worker.cancel.clear()
+        if self.submit(action,self.slots[2].get()):
+            self.status.set("리플레이 처리 중 · 연결 오류 시 OBS에서 경기 장면 직접 선택")
 
     def prepare(self):
         if not self.connected or self.busy:
@@ -134,6 +168,9 @@ class OBSPanel:
             self.status.set("전환 요청 중…")
 
     def update_widgets(self):
+        for button in self.clip_buttons:
+            button.configure(state="normal" if self.connected and not self.busy else "disabled")
+        self.back.configure(state="normal" if self.busy and self.action=="clip" else "disabled")
         self.setup_button.configure(state="normal" if self.connected and not self.busy else "disabled")
         self.connect_button.configure(state="disabled" if self.busy else "normal")
         for button, combo in zip(self.buttons, self.combos):
@@ -149,6 +186,8 @@ class OBSPanel:
             pass
         else:
             self.busy = False
+            if action in ("clip","buffer"):
+                self.ready_at = time.monotonic()+20
             if error:
                 self.connected = False
                 self.names = []
@@ -171,6 +210,8 @@ class OBSPanel:
                 self.current.set("현재 송출 장면: " + result["current"])
                 if action != "poll":
                     self.status.set("OBS 연결됨" if confirmed else "전환 확인 안 됨 — OBS 화면 직접 확인")
+                if result.get("note"):
+                    self.status.set(result["note"])
                 if action == "setup":
                     self.status.set("한빛제 장면 연결 완료 · 대기 장면 전환 버튼으로 확인")
                 elif action == "connect" and not all(v.get() for v in self.slots[:4]):
@@ -182,6 +223,9 @@ class OBSPanel:
         self.win.after(100, self.refresh)
 
     def close(self):
+        if self.busy and self.action=="clip":
+            self.worker.cancel.set()
+            return False
         # In-flight requests cannot be undone; no pending command is retried.
         self.closed = True
         self.password.set("")

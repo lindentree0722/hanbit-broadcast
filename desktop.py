@@ -280,7 +280,8 @@ class Panel:
     def close(self):
         if messagebox.askyesno("종료", "종료하면 중계 오버레이 서버도 중지됩니다. 종료할까요?", parent=self.root):
             if self.obs_panel is not None and not self.obs_panel.closed:
-                self.obs_panel.close()
+                if self.obs_panel.close() is False:
+                    return
             self.root.destroy()
 
 
