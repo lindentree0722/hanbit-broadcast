@@ -116,5 +116,8 @@ Windows 활성 운영창의 지정 키만 GUI 스레드 GetKeyState로 읽는 �
 - 영혼 6색 마름모 및 미니맵 상단 로고. Python 100건, HUD 6속성·리플레이 5회, 오버레이 검사 통과.
 - 전용 밴픽 및 결과 확정 구현. 105 Python tests 및 JS 장면·HUD 검사. Windows OBS 미검증.
 
+## 2026-12-28 · 확정 픽·밴 불러오기와 수동 반영
+제어판 밴픽 창에서 확정 선택만 불러온 후 직접 반영. Python 108개, Node 4개 통과.
+
 ## 2026-12-28 · 관전자 확정 픽·밴 세션 진단
 py draft_probe.py 실행. Python 107개, Node 4개 통과.
