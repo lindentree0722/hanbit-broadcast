@@ -179,6 +179,11 @@ class Board(BaseHTTPRequestHandler):
                 stamp, clock, values = sample
                 if time.monotonic()-stamp < 1 and abs(clock-score["clock"]) <= 1:
                     hud = vision_hud(hud, values, effects, score["clock"])
+            if hud and 'notices' in hud:
+                muted = self.server.muted
+                rows = [] if effects['replay'] or effects['cue'] else [
+                    e for e in hud['notices'] if e['text'] not in muted]
+                hud = dict(hud, notices=rows[:2])
             body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":
@@ -201,6 +206,7 @@ class BroadcastServer:
         self.stop = threading.Event()
         self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
         self.http.broadcast = self.state
+        self.http.muted = frozenset()
         self.http.vision = None
         self.timeline = self.http.timeline = Timeline()
         self.watcher = None

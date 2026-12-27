@@ -136,6 +136,10 @@ def extract(data, partial=False):
     result = dict(gold=gold, feed=[], timers={}, dragons=None, towers=None)
     events = [e for e in history(data) if e['EventTime'] <= now]
     complete = not partial and complete_history(events)
+    from notices import recent
+    notices = recent(merge_events(events),now,lookup,complete)
+    if notices:
+        result['notices'] = notices
     dragons, towers = [[], []], [0, 0]
     dragon, baron, elder = 300, 1200, False
     elemental_kills = 0
