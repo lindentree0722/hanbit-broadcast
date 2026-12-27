@@ -31,3 +31,25 @@ class Rehearsal(TestCase):
     def test_no_raw_diagnostics(self):
         with patch('rehearsal_check._read_api',side_effect=ValueError('private')):
             self.assertNotIn('private',str(check(game_check)))
+
+    def test_bad_inventory_keeps_objective_hud(self):
+        from spectator import extract
+        players=[dict(team=team,championName='A',items=3,
+                      scores=dict(kills=1,deaths=0,assists=0,creepScore=2))
+                 for team in ('ORDER','CHAOS') for _ in range(5)]
+        hud=extract(dict(gameData=dict(gameTime=10),allPlayers=players))
+        self.assertEqual(hud['timers']['용'],290)
+        self.assertNotIn('lineup',hud)
+
+    def test_same_score_wrong_teams(self):
+        from result_import import matches
+        from broadcast_state import BroadcastState
+        teams=[[dict(name=team+str(i),kills=1) for i in range(5)] for team in ('A','B')]
+        observed=[[dict(champ=p['name']) for p in t] for t in teams]
+        frame=dict(clock=100,blue_kills=5,red_kills=5)
+        state=BroadcastState()
+        state.accept(frame,0,dict(lineup=observed))
+        self.assertTrue(matches(teams,frame,state.last_lineup()))
+        self.assertFalse(matches(teams[::-1],frame,state.last_lineup()))
+        state.resume_auto()
+        self.assertIsNone(state.last_lineup())

@@ -155,8 +155,8 @@ class Panel:
                     "이 내용을 결과 장면에 표시할까요?")
             stats = list(selected) or None
             if stats:
-                if not matches(stats,values):
-                    messagebox.showerror("기록 불일치","킬 합계를 확인하거나 통계를 제외하세요.",parent=win)
+                if not matches(stats,values,self.state.last_lineup()):
+                    messagebox.showerror("기록 불일치","양 팀 챔피언 및 킬 합계를 확인하거나 통계를 제외하세요.",parent=win)
                     return
                 note += "\n선택한 10명의 종료 통계도 표시합니다."
             if messagebox.askyesno("결과 확정", note, parent=win):

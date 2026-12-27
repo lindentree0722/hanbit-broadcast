@@ -19,7 +19,10 @@ def lineup(players):
             fields=[scores.get(k) for k in ('kills','deaths','assists','creepScore')]
             if any(type(n) is not int or n<0 for n in fields):
                 return None
-            items=[i['itemID'] for i in (p.get('items') or []) if isinstance(i,dict)
+            inventory=p.get('items')
+            if not isinstance(inventory,list):
+                return None
+            items=[i['itemID'] for i in inventory if isinstance(i,dict)
                    and type(i.get('itemID')) is int and 0<i['itemID']<100000]
             name=p.get('championName')
             if not isinstance(name,str) or not name:
