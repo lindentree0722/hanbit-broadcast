@@ -21,6 +21,8 @@ class BroadcastState:
         self._candidate = None
         self._now = clock
         self._generation = 0
+        self._waiting = False
+        self._hud = None
         self._last_lineup = None
         self._frame = None
         self._stamp = None
@@ -34,13 +36,19 @@ class BroadcastState:
         self._use_labels = tuple(labels) != DEFAULT_LABELS
         self._override = False
 
-    def set_labels(self, labels):
+    def set_labels(self, labels, *, next_match=False):
         if len(labels) != 3 or any(not isinstance(v, str) or not v.strip()
                                     or len(v.strip()) > 64 for v in labels):
             raise ValueError("팀/경기명은 1~64자여야 합니다.")
         with self._lock:
             names = tuple(v.strip() for v in labels)
-            if names != self._labels:
+            if next_match:
+                self._generation += 1
+                self._waiting = True
+                self._frame = self._stamp = self._candidate = None
+                self._manual = self._hud = None
+                self._mvp = (None,None)
+            if next_match or names != self._labels:
                 self._last_lineup = None
                 self._draft = ("",) * 20
                 self._published = None
@@ -136,7 +144,7 @@ class BroadcastState:
     def accept(self, frame, generation, hud=None):
         frame = checked_frame(frame)
         with self._lock:
-            if generation != self._generation:
+            if self._waiting or generation != self._generation:
                 return False
             now = self._now()
             if self._frame is not None:
@@ -181,6 +189,7 @@ class BroadcastState:
             self._candidate = None
             self._last_lineup = None
             self._generation += 1
+            self._waiting = False
             self._frame = self._stamp = self._manual = None
 
     def hide(self, hidden=True):
@@ -195,7 +204,7 @@ class BroadcastState:
             frame = self._manual if mode == "manual" else self._frame if fresh else None
             visible = frame is not None and not self._hidden
             extra = dict(hud=self._hud if visible and mode == "auto" else None, generation=self._generation) if include_hud else {}
-            return dict(**extra, mode=mode, hidden=self._hidden, fresh=fresh,
+            return dict(**extra, waiting=self._waiting, mode=mode, hidden=self._hidden, fresh=fresh,
                         age=age, labels=list(self._labels),
                         frame=dict(frame) if frame is not None else None,
                         output=dict(frame, labels=list(self._labels)) if visible else None)

@@ -34,6 +34,7 @@ class Panel:
         from notices import show_options
         ttk.Button(outer,text='경기 알림 설정',command=lambda: show_options(
             root,server.http)).grid(row=6,column=0,sticky='w')
+        ttk.Button(outer,text='다음 경기 준비',command=self.next_match).grid(row=6,column=1)
         ttk.Separator(outer).grid(row=7, columnspan=3, sticky="ew", pady=10)
         self.manual = [tk.StringVar(value="") for _ in range(3)]
         for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
@@ -187,6 +188,26 @@ class Panel:
         except ValueError as e:
             messagebox.showerror("입력 오류", str(e), parent=self.root)
 
+    def next_match(self):
+        labels = [v.get().strip() for v in self.labels]
+        if any(not value or len(value)>64 for value in labels):
+            messagebox.showerror("입력 확인","팀명과 경기명을 확인하세요.",parent=self.root)
+            return
+        if not messagebox.askyesno("다음 경기 준비",
+                "점수·밴픽·결과·MVP·카운트다운을 초기화하고 자동 수집을 멈출까요?\n"
+                "다음 관전 화면이 열린 뒤 점수판 자동 수집 재시작을 누르세요.",parent=self.root):
+            return
+        try:
+            self.server.countdown.change('reset')
+        except OSError as exc:
+            messagebox.showerror("초기화 실패",str(exc),parent=self.root)
+            return
+        self.state.set_labels(labels,next_match=True)
+        self.server.http.vision = None
+        self.server.timeline.enable(False)
+        for var in self.manual:
+            var.set("")
+
     def copy_current(self):
         frame = self.state.snapshot()["frame"]
         if frame is None:
@@ -212,6 +233,8 @@ class Panel:
     def refresh(self):
         snap = self.state.snapshot()
         connection = "자동 데이터 수신 중" if snap["fresh"] else "자동 데이터 없음 / 지연 / 검증 실패"
+        if snap["waiting"]:
+            connection = "다음 경기 대기 · 관전 진입 후 자동 수집 재시작"
         mode = "수동" if snap["mode"] == "manual" else "자동"
         output = "숨김" if snap["output"] is None else "표시"
         vision = getattr(self.server, 'vision_status', '')

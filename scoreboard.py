@@ -86,6 +86,9 @@ def read_game(log=None, purchases=None, blocked=False):
 def collect(state, stop, reader=read_game, timeline=None):
     generation = None
     while not stop.is_set():
+        if state.snapshot()['waiting']:
+            stop.wait(.5)
+            continue
         current = state.generation()
         if generation != current:
             generation = current
@@ -205,8 +208,9 @@ class Board(BaseHTTPRequestHandler):
                                          if position < deadline}
             sample = self.server.vision
             if sample and score and snap["mode"] == "auto":
-                stamp, clock, values = sample
-                if time.monotonic()-stamp < 1 and abs(clock-score["clock"]) <= 1:
+                stamp, clock, values, generation = sample
+                if (generation == snap['generation'] and time.monotonic()-stamp < 1
+                        and abs(clock-score["clock"]) <= 1):
                     hud = vision_hud(hud, values, effects, score["clock"])
             if hud and 'notices' in hud:
                 muted = self.server.muted
