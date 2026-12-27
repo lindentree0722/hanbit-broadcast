@@ -39,7 +39,7 @@ class SpectatorTest(unittest.TestCase):
         for at in [350,700,1050,1400]:
             self.add('DragonKill',at,DragonType='Fire')
         self.data['gameData']['gameTime']=1401
-        self.assertEqual(extract(self.data)['timers'],{'장로':359})
+        self.assertEqual(extract(self.data)['timers'],{'장로':359,'바론':None})
         self.data['gameData']['gameTime']=710
         self.assertEqual(extract(self.data)['timers']['용'],290)
 
@@ -72,7 +72,26 @@ class SpectatorTest(unittest.TestCase):
         hud = extract(self.data)
         self.assertIsNone(hud['dragons'])
         self.assertEqual(hud['towers'],[1,0])
-        self.assertEqual(hud['timers'],{'바론':1140})
+        self.assertEqual(hud['timers'],{'용':290,'바론':1140})
+
+    def test_empty_log_and_no_active_countdown(self):
+        self.events.clear()
+        self.assertEqual(extract(self.data)['timers'], {'용':240,'바론':1140})
+        self.data['gameData']['gameTime']=1521
+        self.events.append(dict(EventName='GameStart',EventTime=0))
+        self.add('TurretKilled', 50)
+        self.assertEqual(extract(self.data)['timers'], {'용':None,'바론':None})
+
+    def test_missing_objectives_despite_game_start(self):
+        self.data['gameData']['gameTime']=1521
+        for row in self.data['allPlayers']:
+            row['scores']=dict(kills=0)
+        self.add('TurretKilled',50)
+        kills=[dict(EventName='BaronKill',EventTime=1500),
+               dict(EventName='DragonKill',EventTime=1490,DragonType='Elder')]
+        for extra in (kills,self.events+kills):
+            with patch('scoreboard._read_api',side_effect=[self.data,{'Events':extra}]):
+                self.assertEqual(read_game()['hud']['timers'],{'장로':329,'바론':339})
 
     def test_no_player_panel(self):
         hud = extract(self.data)
@@ -94,9 +113,11 @@ class SpectatorTest(unittest.TestCase):
         server.timeline.sample(45)
         self.assertIsNone(read())
         server.state.reset_samples()
+        self.data["gameData"]["gameTime"]=45
         server.state.accept(dict(clock=45,blue_kills=0,red_kills=0),1,extract(self.data))
         self.assertEqual(read()['towers'],[0,0])
-        self.assertEqual(read()['timers'],{})
+        self.assertEqual(read()['timers'],{'용':255,'바론':1155})
+        self.data['gameData']['gameTime']=60
         server.timeline.sample(60)
         self.assertFalse(server.timeline.snapshot()['replay'])
         self.assertIsNone(read())  # still on the old scoreboard frame

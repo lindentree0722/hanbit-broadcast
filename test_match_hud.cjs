@@ -25,6 +25,13 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(nodes.feed.children.length,1)
  assert.equal(value(nodes.timers.children[0]),'03:38')
  assert.equal(nodes.gold0.textContent,'—')
+ hud.timers={}
+ await ctx.refresh()
+ assert.equal(nodes.timers.hidden,false)
+ assert.deepEqual(nodes.timers.children.map(value),['—','—'])
+ hud.timers={용:null,바론:59}
+ await ctx.refresh()
+ assert.deepEqual(nodes.timers.children.map(value),['—','00:59'])
  assert.equal(value(nodes.obj0.children[0]),0)
  assert.equal(value(nodes.obj0.children[1]),0)
  hud.towers=[6,8]
@@ -43,6 +50,8 @@ const value=node=>node.children.at(-1).textContent
   await ctx.refresh()
   assert.equal(nodes.live.hidden,true)
   assert.equal(nodes.badge.hidden,false)
+  assert.equal(nodes.timers.hidden,false)
+  assert.equal(value(nodes.timers.children[0]),'03:18')
   assert.equal(value(nodes.obj0.children[0]),6)
   packet={score,hud,replay:false,cue:{label:'LIVE',age:5,id:2*i+1}}
   await ctx.refresh()
@@ -57,6 +66,7 @@ const value=node=>node.children.at(-1).textContent
  packet={score:null,hud:null,replay:true}
  await ctx.refresh()
  assert.equal(nodes.brand.hidden,true)
+ assert.equal(nodes.timers.hidden,true)
  assert.equal(nodes.badge.hidden,false)
  packet=null
  await ctx.refresh()

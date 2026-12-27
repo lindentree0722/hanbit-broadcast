@@ -8,7 +8,7 @@
  <div id="obj0"></div><time id="clock"></time><div id="obj1"></div>
 </main>
 <div id="brand" hidden><img class="crest" src="/anseong.webp" alt="안성고"><div>한빛제 E-Sports 대회</div></div>
-<div id="live" hidden><div id="timers"></div><div id="feed"></div></div>
+<div id="timers" hidden></div><div id="live" hidden><div id="feed"></div></div>
 <script>
 const board=document.querySelector('main')
 const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')
@@ -99,6 +99,7 @@ function paint(data,h,replay){
  }
  board.hidden=false
  el('brand').hidden=false
+ el('timers').hidden=false
  el('live').hidden=!h||replay
  const stats=JSON.stringify([h?.gold,h?.towers,h?.dragons])
  if(statsKey!==stats){
@@ -110,14 +111,16 @@ function paint(data,h,replay){
    objectives(i,h)
   }
  }
- if(!h||replay){alerts([]);return}
- alerts(h.feed.filter(e=>e.at>seenUntil))
- const timers=JSON.stringify(h.timers)
+ alerts(replay ? [] : (h?.feed??[]).filter(e=>e.at>seenUntil))
+ const slots=h?.timers??{}
+ const first=Object.prototype.hasOwnProperty.call(slots,'장로')?'장로':'용'
+ const entries=[[first,slots[first]],['바론',slots['바론']]]
+ const timers=JSON.stringify(entries)
  if(timersKey!==timers){
   timersKey=timers
-  el('timers').replaceChildren(...Object.entries(h.timers).map(([k,t])=>{
+  el('timers').replaceChildren(...entries.map(([k,t])=>{
    const chip=make('div',k==='바론'?'baron':'dragon')
-   chip.append(symbol(k==='바론'?'baron':'drake'),make('strong','',k),make('time','',fmt(t)))
+   chip.append(symbol(k==='바론'?'baron':'drake'),make('strong','',k),make('time','',Number.isFinite(t)&&t>0?fmt(t):'—'))
    return chip
   }))
  }
@@ -135,13 +138,13 @@ async function refresh(){
   if(replay)wasReplay=true
   if(data&&!replay&&wasReplay){seenUntil=data.clock;wasReplay=false}
   if(!data){
-   board.hidden=el('live').hidden=el('brand').hidden=true
+   board.hidden=el('live').hidden=el('timers').hidden=el('brand').hidden=true
    if(!replay&&!wasReplay)seenUntil=-1
   }else paint(data,hud,replay)
   previous=packet
  }catch{
   previous=''
-  board.hidden=badge.hidden=el('live').hidden=el('brand').hidden=true
+  board.hidden=badge.hidden=el('live').hidden=el('timers').hidden=el('brand').hidden=true
   curtain.className=''
  }
  finally{clearTimeout(timer);setTimeout(refresh,80)}

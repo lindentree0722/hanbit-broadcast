@@ -49,18 +49,40 @@ def read_game():
     data = _read_api("allgamedata", 1)
     frame = parse(data)
     events = history(data)
-    if not complete_history(events):
-        try:
-            extra = _read_api("eventdata", .3)
-            full = history({"events": extra})
-            if complete_history(full) and len(full) >= len(events):
-                data["events"] = extra
-        except (OSError, http.client.HTTPException, ValueError, TypeError):
-            pass
     try:
-        frame["hud"] = extract(data)
+        hud = frame["hud"] = extract(data)
     except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
-        pass  # Optional telemetry must never interrupt the score.
+        return frame  # Bad optional telemetry must not interrupt the score.
+
+    # A GameStart entry alone does not guarantee all objective kills are
+    # present. Consult the dedicated log when the combined feed lacks a timer.
+    if complete_history(events) and None not in hud["timers"].values():
+        return frame
+
+    def objectives(rows):
+        return {(e["EventName"], e["EventTime"]) for e in rows
+                if e.get("EventName") in ("DragonKill", "BaronKill")
+                and e["EventTime"] <= data["gameData"]["gameTime"]}
+
+    try:
+        extra = _read_api("eventdata", .3)
+        full = history({"events": extra})
+        known, found = objectives(events), objectives(full)
+        if complete_history(full) and known <= found and len(full) >= len(events):
+            frame["hud"] = extract(dict(data, events=extra))
+        elif found - known:
+            # Use partial records only for the affected objective. A missing
+            # dragon team must not wipe out an independently verified Baron.
+            added = found - known
+            combined = events + [e for e in full if (e.get("EventName"), e["EventTime"]) in added]
+            timers = extract(dict(data, events={"Events": combined}), partial=True)["timers"]
+            if any(kind == "BaronKill" for kind, _ in added):
+                hud["timers"]["바론"] = timers["바론"]
+            if any(kind == "DragonKill" for kind, _ in added):
+                hud["timers"] = {**timers, "바론": hud["timers"]["바론"]}
+                hud["dragons"] = None
+    except (OSError, http.client.HTTPException, TypeError, ValueError, KeyError, AttributeError, OverflowError):
+        pass  # Keep the original snapshot when the optional endpoint fails.
     return frame
 
 
@@ -117,7 +139,7 @@ class Board(BaseHTTPRequestHandler):
                         or abs(score["clock"] - position) > 2):
                     score = hud = None
                 elif effects["replay"] and hud:
-                    hud = dict(hud, feed=[], timers={})
+                    hud = dict(hud, feed=[])
             body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":

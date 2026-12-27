@@ -32,7 +32,7 @@ def complete_history(events):
     return start
 
 
-def extract(data):
+def extract(data, partial=False):
     now = data['gameData']['gameTime']
     lookup, gold = {}, [0, 0]
     for side, team in enumerate(SIDES):
@@ -52,9 +52,10 @@ def extract(data):
                 gold[side] = gold[side]+value if number(value) else None
     result = dict(gold=gold, feed=[], timers={}, dragons=None, towers=None)
     events = [e for e in history(data) if e['EventTime'] <= now]
-    complete = complete_history(events)
+    complete = not partial and complete_history(events)
     dragons, towers = [[], []], [0, 0]
     dragon, baron, elder = 300, 1200, False
+    elemental_kills = 0
     seen = set()
     tower_known = True
     for e in sorted(events, key=lambda e: e['EventTime']):
@@ -82,12 +83,21 @@ def extract(data):
             dtype = str(e.get('DragonType') or '').title()
             if dtype == 'Elder':
                 elder = True
-            elif side is None:
-                dragons = None
-            elif dragons is not None:
-                dragons[side].append(dtype)
-                elder = len(dragons[side]) >= 4
-            dragon = at+360 if elder else at+300 if dragons is not None else None
+            else:
+                elemental_kills += 1
+                if side is None:
+                    dragons = None
+                elif dragons is not None:
+                    dragons[side].append(dtype)
+                    elder = len(dragons[side]) >= 4
+            # Before a fourth elemental kill, unknown ownership cannot
+            # change the timer. Thereafter avoid guessing a soul.
+            if elder:
+                dragon = at + 360
+            elif (complete and (dragons is not None or elemental_kills < 4)) or at < 1200:
+                dragon = at + 300
+            else:
+                dragon = None
         if kind == 'BaronKill':
             baron = at+360
         if kind in OBJECTIVES and now-at < 5:
@@ -99,14 +109,8 @@ def extract(data):
     if complete:
         result['dragons'] = dragons
         result['towers'] = towers if tower_known else None
-    # A Baron or Elder kill gives a known interval even with a partial log.
-    # Only show it if history is complete or the corresponding kill is present.
-    if not complete:
-        if not any(e.get('EventName') == 'BaronKill' for e in events):
-            baron = None
-        if not elder:
-            dragon = None
+    # The initial spawn schedule is independent of event availability.
+    # Keep both slots present even when no reliable countdown is running.
     for title, deadline in [('장로' if elder else '용', dragon), ('바론', baron)]:
-        if deadline and deadline > now:
-            result['timers'][title] = math.ceil(deadline-now)
+        result['timers'][title] = math.ceil(deadline-now) if deadline and deadline > now else None
     return result
