@@ -3,7 +3,7 @@ import unittest
 from urllib.request import urlopen
 from unittest.mock import patch
 from scoreboard import BroadcastServer, read_game
-from objective_probe import report
+from objective_probe import event_summary, overlay_summary, report
 from spectator import ObjectiveLog, extract
 
 
@@ -145,7 +145,7 @@ class SpectatorTest(unittest.TestCase):
     def test_readonly_probe_does_not_export_player_names(self):
         self.add('DragonKill', 55, DragonType='Earth')
         spec = {'paths': {'/replay/game': {'get': {}}, '/replay/other': {'post': {}}}}
-        with patch('objective_probe.get', side_effect=[spec, {'time':60}, {},
+        with patch('objective_probe.overlay_summary',return_value=None), patch('objective_probe.get', side_effect=[spec, {'time':60}, {},
                    self.data, {'Events':self.events}]) as calls:
             result = report()
         self.assertEqual(result['replayGET'], ['/replay/game'])
@@ -153,6 +153,34 @@ class SpectatorTest(unittest.TestCase):
         self.assertEqual(result['dragonsWithoutTeam'], 0)
         self.assertNotIn('private', json.dumps(result))
         self.assertEqual(calls.call_count,5)
+
+    def test_probe_repeated_turrets_and_unknown_events(self):
+        rows = [dict(EventName='TurretKilled', EventTime=30+i%6,
+                     TurretKilled='Turret_T2_C_0%d_A' % (i%6), KillerName='private')
+                for i in range(32)]
+        rows.append(dict(EventName='OtherObjective', DragonType='Water', KillerName='private'))
+        stats=event_summary({'Events':rows})
+        self.assertEqual(stats['names']['TurretKilled'],32)
+        self.assertEqual(stats['turrets']['T2'],[[5,1]]*4+[[6,1]]*2)
+        self.assertEqual(stats['names']['OtherObjective'],1)
+        self.assertEqual(stats['dragonTypeFields'],1)
+        self.assertEqual(stats['invalidTimes'],1)
+        self.assertNotIn('private',json.dumps(stats))
+
+    def test_probe_actual_overlay_without_names(self):
+        server=BroadcastServer(port=0,reader=lambda:None)
+        self.addCleanup(server.close)
+        server.web.start()
+        self.add('TurretKilled',45,TurretKilled='Turret_T1_L_01_A')
+        self.add('DragonKill',59,DragonType='Fire')
+        server.state.accept(dict(clock=60,blue_kills=0,red_kills=0),0,extract(self.data))
+        output=overlay_summary(server.http.server_port)
+        self.assertEqual(output['towers'],[0,1])
+        self.assertEqual(output['dragons'],[1,0])
+        self.assertEqual(output['dragonAlerts'],1)
+        self.assertNotIn('champ0',json.dumps(output))
+        server.state.hide()
+        self.assertFalse(overlay_summary(server.http.server_port)['hud'])
 
     def test_missing_team_does_not_erase_another_dragon(self):
         self.data['gameData']['gameTime']=730

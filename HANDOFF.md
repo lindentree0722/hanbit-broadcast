@@ -1,3 +1,6 @@
+## 오브젝트 진단 v2 · 12/27
+앱과 롤을 켜 둔 채 진단 파일만 교체하고 용 처치 직후 py objective_probe.py 실행. DESKTOP.md 진단 결과 v2 참고.
+
 ## 관전 이벤트와 앞으로 탐색 · 12/27
 develop 전체 갱신 후 앱 재시작, OBS 경기 소스 새로고침. 경기 처음부터 수집하고 경기 교체 시 자동 수집 재시작. 처치 직후 py objective_probe.py로 두 API를 대조한다. DESKTOP.md 참고.
 

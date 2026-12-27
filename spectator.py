@@ -32,7 +32,8 @@ def complete_history(events):
 
 def event_key(event):
     # A seek can renumber events. Neither API guarantees unique IDs across
-    # separate responses. A turret, unlike a champion, can only die once.
+    # separate responses. Count distinct turret identifiers conservatively.
+    # A respawned structure may reuse its ID. The probe reports distinct times.
     kind = event.get('EventName')
     if kind == 'TurretKilled' and event.get('TurretKilled'):
         return kind, str(event['TurretKilled']).upper()

@@ -28,3 +28,10 @@ Python 3.10 이상과 Tkinter가 있는 PC에서 python desktop.py를 실행한�
 - replayGET은 클라이언트가 공개한 재생 관련 GET 경로다. neutralTimersVisible은 게임 자체 HUD 설정이며 실제 재생성 시간이 아니다.
 - allgamedata와 eventdata의 DragonKill, TurretKilled 및 merged 수치를 확인한다. null은 응답 또는 로그 없음, 0은 해당 기록을 찾지 못했다는 뜻이다. 양쪽에서 처치 이벤트가 빠졌고 앱에서 이전에 본 적도 없다면 자동으로 복구할 수 없다.
 - dragonsWithoutTeam이 증가하면 용 처치 기록은 있으나 팀을 식별하지 못했다. 알림은 표시하고 해당 용을 임의 배정하지 않는다.
+
+### 진단 결과 v2
+앱이 실행 중인 PC에서 용 처치 직후 일시정지하고 `py objective_probe.py`를 실행한다. 앱을 재시작하지 않아도 진단 파일만 교체할 수 있다.
+
+- logs의 all과 extra는 각각 두 API의 이벤트 이름별 빈도다. invalidTimes와 dragonTypeFields는 시간 필터에서 제외되는 행, 별도 이벤트 이름으로 올 수 있는 용 관련 필드를 점검하는 데 쓴다.
+- turrets는 파괴된 포탑 소속별로 각 ID의 [기록 건수, 고유한 시각 수]를 보여 준다. 반복 횟수를 실제 파괴 수로 간주하지 않는다. noTurretId는 식별자가 없는 행 수다.
+- merged에는 미래 시점도 포함될 수 있다. byGameTime은 현재 시각까지의 병합 결과다. overlay는 실행 중인 앱의 브라우저 소스 응답을 요약한다. 화면에 그려진 결과는 별도 확인한다. overlay가 null이면 기본 포트에서 응답을 읽지 못했다.
