@@ -21,7 +21,15 @@ vm.runInNewContext('Object.hasOwn=undefined',ctx)
 vm.runInNewContext(src.slice(0,src.lastIndexOf('refresh()')),ctx)
 const value=node=>node.children.at(-1).textContent
 ;(async()=>{
+ hud.purchases=[{champion:'아리',icon:'Ahri',name:'존야의 모래시계',item:3157,side:1}]
  await ctx.refresh()
+ const card=nodes.purchases.children[0]
+ assert.equal(card.className,'purchase red')
+ assert.equal(card.children[1].children[1].textContent,'존야의 모래시계')
+ assert.equal(card.children[2].textContent,'◆')
+ delete hud.purchases
+ await ctx.refresh()
+ assert.equal(nodes.purchases.children.length,0)
  assert.equal(nodes.lineup,undefined)
  assert.equal(nodes.brand.hidden,false)
  assert.match(html,/id="brand" hidden><svg[^>]*viewBox="0 0 283 136"/)
@@ -32,6 +40,14 @@ const value=node=>node.children.at(-1).textContent
   assert.equal(icons.filter(i=>i.className.includes('soul')).length,1)
   assert.equal(icons[3].className,'symbol soul soul-'+key+' earned')
  }
+ ctx.showHerald({side:1,champion:'아리',icon:'Ahri'})
+ assert.equal(nodes.heraldHolder.className,'red')
+ assert.equal(value(nodes.heraldHolder),'아리 · 전령의 눈 보유')
+ ctx.showHerald({side:0})
+ assert.equal(value(nodes.heraldHolder),'전령 처치')
+ ctx.paint(score,{herald:{side:0}},true)
+ assert.equal(nodes.heraldHolder.hidden,true)
+ ctx.paint(score,hud,false)
  ctx.objectives(1,hud,0,false)
  assert.equal(nodes.feed.children.length,1)
  assert.equal(value(nodes.timers.children[0]),'03:38')

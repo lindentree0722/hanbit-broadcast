@@ -18,7 +18,7 @@ def fetch(path):
 
 def counts(rows):
     return {key: sum(e.get('EventName') == key for e in rows)
-            for key in ('DragonKill', 'TurretKilled', 'BaronKill', 'ChampionKill')}
+            for key in ('DragonKill', 'TurretKilled', 'BaronKill', 'ChampionKill', 'HeraldKill', 'HordeKill')}
 
 
 def overlay_summary(port=8765):

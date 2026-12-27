@@ -1,0 +1,18 @@
+from unittest import TestCase
+from notices import recent
+
+
+class Notices(TestCase):
+    def test_streak(self):
+        lookup={'alias':dict(team='CHAOS',championName='아리')}
+        event=dict(EventTime=4,EventName='Multikill',KillStreak=3,KillerName='alias')
+        rows=recent([event,event],5,lookup,False)
+        self.assertEqual([e['text'] for e in rows],['트리플 킬'])
+        self.assertNotIn('alias',str(rows))
+        self.assertFalse(recent([event],9,lookup,False))
+
+    def test_soul(self):
+        rows=[dict(EventTime=t,EventName='DragonKill',KillerTeam=100,DragonType='Air')
+              for t in (300,650,970,1300)]
+        self.assertFalse(recent(rows,1301,{},False))
+        self.assertEqual(recent(rows,1301,{},True)[0]['text'],'드래곤 영혼')
