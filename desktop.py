@@ -47,10 +47,110 @@ class Panel:
         ttk.Checkbutton(outer, text="롤 시간 이동 감지 · 전환 효과 및 REPLAY 표시",
                         variable=self.effects, command=lambda: server.timeline.enable(
                             self.effects.get())).grid(row=14, columnspan=3, sticky="w", pady=4)
+        ttk.Button(outer, text="밴픽 편집", command=self.draft_dialog).grid(row=16, column=0, sticky="ew")
+        ttk.Button(outer, text="경기 결과 확정 · 수정", command=self.result_dialog).grid(
+            row=16, column=1, columnspan=2, sticky="ew")
         root.update_idletasks()
         root.minsize(650, max(480, outer.winfo_reqheight()))
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
+
+    def draft_dialog(self):
+        labels, slots = self.state.draft_input()
+        win = tk.Toplevel(self.root)
+        win.title("한빛제 밴픽 · " + labels[2])
+        win.transient(self.root)
+        panel = ttk.Frame(win, padding=16)
+        panel.pack(fill="both", expand=True)
+        fields = []
+        status = tk.StringVar(win, "챔피언 한글 이름 또는 영문 ID 입력 · 빈칸은 대기 · - 는 패스")
+        ttk.Label(panel, textvariable=status).grid(row=0, columnspan=5, pady=8)
+        for i, team in enumerate(labels[:2]):
+            ttk.Label(panel, text=team, wraplength=260).grid(row=1, column=1+i*2, columnspan=2)
+            for j, title in enumerate(("픽", "밴")):
+                ttk.Label(panel, text=title).grid(row=2, column=1+i*2+j)
+        for row in range(5):
+            ttk.Label(panel, text=str(row+1)).grid(row=3+row, column=0)
+        for index, value in enumerate(slots):
+            var = tk.StringVar(win, value)
+            fields.append(var)
+            box = ttk.Entry(panel, textvariable=var, width=17)
+            box.grid(row=3+index%5, column=1+2*((index//5)%2)+index//10, padx=4, pady=5)
+            if not index:
+                box.focus_set()
+
+        def send(event=None):
+            try:
+                self.state.publish_draft(labels, [v.get() for v in fields])
+            except ValueError as exc:
+                status.set(str(exc))
+                return
+            status.set("밴픽 반영 완료 · " + self.server.address + "/draft-full")
+
+        def clear():
+            if messagebox.askyesno("밴픽 초기화", "양 팀의 픽과 밴을 지울까요?", parent=win):
+                for v in fields:
+                    v.set("")
+                send()
+
+        ttk.Button(panel, text="초기화", command=clear).grid(row=8, column=1)
+        ttk.Button(panel, text="밴픽 반영 (Enter)", command=send).grid(row=8, column=3, columnspan=2)
+        win.bind("<Return>", send)
+
+    def result_dialog(self):
+        labels, frame = self.state.result_input()
+        win = tk.Toplevel(self.root)
+        win.title("결과 장면 · " + labels[2])
+        win.transient(self.root)
+        win.grab_set()
+        panel = ttk.Frame(win, padding=18)
+        panel.pack(fill="both", expand=True)
+        winner = tk.IntVar(win, -1)
+        ttk.Label(panel, text="승리 팀 선택 및 최종 기록 확인", font=("Segoe UI", 13, "bold")).grid(
+            row=0, columnspan=3, pady=8)
+        fields = []
+        for i, key in enumerate(("blue_kills", "red_kills", "clock")):
+            if i < 2:
+                ttk.Radiobutton(panel, text=labels[i], variable=winner, value=i).grid(row=i+1, column=0, sticky="w")
+            else:
+                ttk.Label(panel, text="경기 시간").grid(row=3, column=0, sticky="w")
+            value = tk.StringVar(win, str(frame[key]) if frame else "")
+            fields.append(value)
+            ttk.Entry(panel, textvariable=value, width=10).grid(row=i+1, column=1, padx=8, pady=4)
+            ttk.Label(panel, text="킬" if i < 2 else "초").grid(row=i+1, column=2)
+        ttk.Label(panel, text="마지막 기록이 실제 종료 시점과 맞는지 확인하세요.").grid(row=4, columnspan=3, pady=10)
+
+        def confirm():
+            from broadcast_state import checked_frame
+            try:
+                values = checked_frame(dict(zip(("blue_kills", "red_kills", "clock"),
+                                                (int(v.get()) for v in fields))))
+            except ValueError:
+                messagebox.showerror("입력 오류", "킬 0~999, 시간 0~86400초를 입력하세요.", parent=win)
+                return
+            side = winner.get()
+            if side < 0:
+                messagebox.showerror("승리 팀", "승리 팀을 선택하세요.", parent=win)
+                return
+            minutes, seconds = divmod(values["clock"], 60)
+            note = (f"{labels[side]} 승리 · {minutes:02}:{seconds:02}\n"
+                    f"{labels[0]} {values['blue_kills']} : {values['red_kills']} {labels[1]}\n"
+                    "이 내용을 결과 장면에 표시할까요?")
+            if messagebox.askyesno("결과 확정", note, parent=win):
+                try:
+                    self.state.publish_result(labels, side, values)
+                except ValueError as exc:
+                    messagebox.showerror("결과 오류", str(exc), parent=win)
+                    return
+                win.destroy()
+
+        def clear():
+            if messagebox.askyesno("결과 초기화", "결과 장면을 확정 대기로 돌릴까요?", parent=win):
+                self.state.clear_result()
+                win.destroy()
+
+        ttk.Button(panel, text="확정 대기로 초기화", command=clear).grid(row=5, column=0)
+        ttk.Button(panel, text="결과 반영", command=confirm).grid(row=5, column=1, columnspan=2)
 
     def open_obs(self):
         if self.obs_panel is None or self.obs_panel.closed:

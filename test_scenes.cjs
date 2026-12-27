@@ -1,0 +1,58 @@
+const vm=require('node:vm'), fs=require('node:fs'), assert=require('node:assert/strict')
+const source=name=>fs.readFileSync(__dirname+'/'+name+'.html','utf8').split('<script>')[1].split('</script>')[0]
+class Element {
+ constructor(){this.children=[];this.classList={toggle(){}};this.textContent=''}
+ append(...items){this.children.push(...items)}
+ replaceChildren(...items){this.children=items}
+ get text(){return [this.textContent,...this.children.map(c=>c.text)].join(' ')}
+}
+async function run(){
+ const bar=new Element(), content=new Element(), stage=new Element()
+ bar.firstElementChild=new Element()
+ bar.lastElementChild=new Element()
+ bar.querySelectorAll=()=>[bar.firstElementChild,bar.lastElementChild]
+ const doc={createElement:()=>new Element(),querySelector:s=>({'#content':content,'#stage':stage,main:bar})[s]}
+ const data={stage:'결승',teams:[{name:'Blue'},{name:'Red'}],result:null}
+ let next,url
+ const env={document:doc,location:{search:'?screen=result'},URLSearchParams,AbortSignal,
+   fetch:async path=>{url=path;return {ok:true,json:async()=>data}},
+   setTimeout:f=>{next=f}}
+ await vm.runInNewContext(source('draft'),env)
+ assert.equal(url,'/scene-state')
+ assert.equal(bar.firstElementChild.textContent,'Blue')
+ data.teams[1].name='B2'
+ await next()
+ assert.equal(bar.lastElementChild.textContent,'B2')
+ await vm.runInNewContext(source('graphics'),{...env})
+ assert.match(content.text,/확정 대기/)
+ data.result={winner:1,kills:[21,12],clock:1791}
+ await next()
+ assert.match(content.text,/B2 승리/)
+ assert.match(content.text,/29:51/)
+ assert.match(content.text,/21.*12/)
+ data.result=null
+ await next()
+ assert.doesNotMatch(content.text,/승리/)
+ console.log('Draft labels and pending → red win → pending OK')
+}
+run().catch(e=>{console.error(e);process.exitCode=1})
+
+const ui={}
+const doc={getElementById:k=>ui[k]??=new Element(),createElement:t=>new Element()}
+const ctx={document:doc}
+vm.runInNewContext(source('draft_full').split('\nloadCatalog()')[0],ctx)
+const d={teams:[{name:'A'},{name:'B'}],stage:'결승',draft:Array(20).fill('')}
+ctx.draw(d)
+assert.equal(ui.slots.children.length,6)
+assert.equal(ui.slots.children[5].children.length,11)
+assert.match(ui.slots.text,/선택 대기/)
+vm.runInNewContext("catalog.set('아리',{name:'아리',id:'Ahri'})",ctx)
+d.draft=Array.from({length:20},(_,i)=>'챔피언'+i)
+d.draft[0]='아리'
+d.draft[10]='-'
+ctx.draw(d)
+assert.match(ui.slots.children[0].children[0].children[0].src,/Ahri.png$/)
+assert.match(ui.slots.children[0].text,/아리.*챔피언5/)
+assert.match(ui.slots.children[5].text,/PASS.*BANS.*챔피언19/)
+assert.equal(ui.status.textContent,'픽 완료')
+console.log('Full draft 10 picks, 10 bans, pass, portrait and text fallback OK')

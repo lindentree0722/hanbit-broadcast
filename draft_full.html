@@ -1,0 +1,94 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>한빛제 · 밴픽</title>
+<link rel="stylesheet" href="/broadcast.css">
+<style>
+body{background:radial-gradient(ellipse at 50% 115%,#133831,transparent 64%),#090e16;padding:0 5rem}
+header,footer,.group,.teams,.bans,.row{display:flex;align-items:center;justify-content:space-between}
+header{height:7rem;border-bottom:1px solid #34404b;font-size:1.4rem}
+.group{gap:1rem}.crest{width:3.3rem}
+small,footer{color:#b5c2ce;letter-spacing:.14em;font:700 .9rem Arial}
+#stage,#mode{color:var(--gold)}
+.teams{height:7.5rem;font-size:2.25rem}
+.team{width:40rem;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team:last-child{color:var(--red);text-align:right}
+.row{margin-bottom:.44rem}
+.slot{position:relative;display:flex;align-items:center;width:42rem;height:5.15rem;overflow:hidden;background:linear-gradient(100deg,#102940,#101924);border-left:.22rem solid var(--blue);gap:1.35rem;padding:0 1rem;font-size:1.65rem}
+.slot.red{flex-direction:row-reverse;background:linear-gradient(-100deg,#371c29,#171720);border-left:0;border-right:.22rem solid var(--red)}
+.slot img{width:4.45rem;height:4.45rem;object-fit:cover}
+.slot span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pending{color:#91a2b1;font-size:1rem;letter-spacing:.12em}
+.bans{margin-top:1.5rem}
+.bans .slot{width:7.95rem;height:5.7rem;display:grid;justify-items:center;align-content:center;gap:.12rem;padding:0;font-size:.83rem;border:0;border-bottom:.15rem solid var(--blue)}
+.bans .red{border-color:var(--red)}
+.bans img{width:3.4rem;height:3.4rem;filter:grayscale(.85)}
+.bans span{max-width:7.6rem}
+footer{border-top:1px solid #34404b;padding-top:1rem;margin-top:1.3rem}
+</style>
+<header><div class="group"><img class="crest" src="/anseong.webp" alt="">한빛제 E-Sports 대회</div><span id="stage"></span></header>
+<div class="teams"><div class="team" id="blue"></div><small id="mode">DRAFT</small><div class="team" id="red"></div></div>
+<main id="slots"></main><footer><span>2026 HANBIT FESTIVAL</span><span id="status">밴픽 준비 중</span><span>LEAGUE OF LEGENDS</span></footer>
+<script>
+const $=id=>document.getElementById(id)
+const make=(tag,cls,text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+const base='https://ddragon.leagueoflegends.com/cdn/',catalog=new Map()
+const norm=s=>s.toLowerCase().replaceAll(' ','')
+let previous='',version='16.24.1'
+async function loadCatalog(){
+ for(const url of ['https://ddragon.leagueoflegends.com/api/versions.json',null]){
+  try{
+   if(url)version=(await (await fetch(url,{signal:AbortSignal.timeout(3500)})).json())[0]
+   else version='16.24.1'
+   const list=await (await fetch(base+version+'/data/ko_KR/champion.json',{signal:AbortSignal.timeout(5000)})).json()
+   for(const c of Object.values(list.data)){
+    for(const key of [c.name,c.id,c.key])catalog.set(norm(key),c)
+   }
+   previous=''
+   return
+  }catch{}
+ }
+}
+function slot(name,i){
+ const red=Math.floor(i/5)%2
+ const el=make('div','slot'+(red?' red':'')+(!name?' pending':''))
+ const c=catalog.get(norm(name))
+ if(c){
+  const img=make('img','')
+  img.alt=''
+  img.onerror=()=>img.remove()
+  img.src=base+version+'/img/champion/'+c.id+'.png'
+  el.append(img)
+ }
+ el.append(make('span','',name==='-'?'PASS':c?.name||name||(i<10?'선택 대기':'—')))
+ return el
+}
+function draw(d){
+ const key=JSON.stringify([d.teams,d.stage,d.draft])
+ if(key===previous)return
+ $('blue').textContent=d.teams[0].name
+ $('red').textContent=d.teams[1].name
+ $('stage').textContent=d.stage
+ const rows=[]
+ for(let i=0;i<5;i++){
+  const row=make('div','row')
+  row.append(slot(d.draft[i],i),make('small','',String(i+1).padStart(2,'0')),slot(d.draft[5+i],5+i))
+  rows.push(row)
+ }
+ const bans=make('div','bans')
+ for(let i=10;i<20;i++){
+  if(i===15)bans.append(make('small','','BANS'))
+  bans.append(slot(d.draft[i],i))
+ }
+ $('slots').replaceChildren(...rows,bans)
+ $('status').textContent=d.draft.slice(0,10).every(v=>v&&v!=='-')?'픽 완료':'챔피언 선택'
+ previous=key
+}
+async function poll(){
+ try{
+  const r=await fetch('/scene-state',{cache:'no-store',signal:AbortSignal.timeout(2200)})
+  if(!r.ok)throw Error()
+  draw(await r.json())
+ }catch{previous='';$('status').textContent='밴픽 연결 대기'}
+ finally{setTimeout(poll,600)}
+}
+loadCatalog()
+poll()
+</script></html>

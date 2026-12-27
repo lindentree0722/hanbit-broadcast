@@ -110,3 +110,4 @@ OBS 경기 브라우저 소스 새로고침 후 Backspace → Enter → Backspac
 - develop 전체 업데이트 후 서버 재시작 및 OBS 브라우저 새로고침. assets/hanbit-2026.webp 포함 필수.
 - 장로와 영혼은 관전 실기 확인 필요. 미니맵 위 배지 이동은 시안 단계.
 - 미니맵 위 패널 적용. 16:9 기본 캡처 기준으로 실제 OBS에서 맵 경계와 타이머 가림 확인.
+- /draft-full 전용 시안 승인 전 /draft 기본 주소 유지. 결과 확정 후 기존 결과 장면 전환. GRAPHICS.md 참고.

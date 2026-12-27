@@ -6,7 +6,7 @@
 const bar=document.querySelector('main');
 async function update(){
  try{
-  const data=await (await fetch('/graphics-state',{cache:'no-store',signal:AbortSignal.timeout(2400)})).json();
+  const data=await (await fetch('/scene-state',{cache:'no-store',signal:AbortSignal.timeout(2400)})).json();
   bar.firstElementChild.textContent=data.teams[0].name;
   bar.lastElementChild.textContent=data.teams[1].name;
   for(const el of bar.querySelectorAll('span'))el.classList.toggle('compact',el.textContent.length>8);

@@ -44,3 +44,5 @@ OBS Studio 28 이상 WebSocket 5.x 기준. 기존 프로필·장면 모음·송�
 가상 WebSocket 서버 및 모의 소켓 테스트는 완료. 실제 OBS, 장면 모음 배포, 제어판 단축키 실기 검증 및 EXE 패키지 미완료.
 
 참고: https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md
+
+전용 밴픽 미리보기는 별도 브라우저 소스 http://127.0.0.1:8765/draft-full 로 확인한다. 자동 생성 장면의 /draft 주소는 보존된다. 결과 주소는 그대로 사용한다.

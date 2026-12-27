@@ -134,10 +134,17 @@ class Board(BaseHTTPRequestHandler):
             body, mime = Path(__file__).with_name("assets").joinpath(path[1:]).read_bytes(), "image/webp"
         elif path == "/broadcast.css":
             body, mime = Path(__file__).with_name("broadcast.css").read_bytes(), "text/css"
+        elif path == "/draft-full":
+            body, mime = Path(__file__).with_name("draft_full.html").read_bytes(), "text/html"
         elif path == "/draft":
             body, mime = Path(__file__).with_name("draft.html").read_bytes(), "text/html"
         elif path == "/graphics":
             body, mime = Path(__file__).with_name("graphics.html").read_bytes(), "text/html"
+        elif path == "/scene-state":
+            data = self.server.broadcast.scene_data(load_graphics() or default())
+            data = dict(stage=data["stage"], teams=[dict(name=t["name"]) for t in data["teams"]],
+                        result=data["result"], draft=data["draft"])
+            body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
         elif path == "/graphics-state":
             data = load_graphics()
             if data is None and not CONFIG.exists():

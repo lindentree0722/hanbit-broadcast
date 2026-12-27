@@ -26,14 +26,82 @@ class BroadcastState:
         self._manual = None
         self._hidden = False
         self._labels = DEFAULT_LABELS
+        self._published = None
+        self._draft = ("",) * 20
+        self._use_labels = False
         self.set_labels(labels)
+        self._use_labels = tuple(labels) != DEFAULT_LABELS
+        self._override = False
 
     def set_labels(self, labels):
         if len(labels) != 3 or any(not isinstance(v, str) or not v.strip()
                                     or len(v.strip()) > 64 for v in labels):
             raise ValueError("팀/경기명은 1~64자여야 합니다.")
         with self._lock:
-            self._labels = tuple(v.strip() for v in labels)
+            names = tuple(v.strip() for v in labels)
+            if names != self._labels:
+                self._draft = ("",) * 20
+                self._published = None
+                self._override = True
+            self._labels = names
+            self._use_labels = True
+
+    def draft_input(self):
+        with self._lock:
+            return self._labels, self._draft
+
+    def publish_draft(self, labels, slots):
+        """Blue picks, red picks, blue bans, red bans. Empty slots stay in place."""
+        if len(slots) != 20 or any(not isinstance(v, str) or len(v.strip()) > 32 for v in slots):
+            raise ValueError("챔피언 이름은 각 칸에 32자까지 입력하세요.")
+        clean = tuple(v.strip() for v in slots)
+        names = [v.casefold().replace(" ", "") for v in clean if v and v != "-"]
+        if len(names) != len(set(names)):
+            raise ValueError("중복 챔피언을 확인하세요.")
+        with self._lock:
+            if tuple(labels) != self._labels:
+                raise ValueError("팀명이 바뀌었습니다. 밴픽 창을 다시 여세요.")
+            self._draft = clean
+            self._use_labels = True
+
+    def result_input(self):
+        with self._lock:
+            if self._published:
+                blue, red = self._published["kills"]
+                return self._labels, dict(blue_kills=blue, red_kills=red, clock=self._published["clock"])
+            frame = self._manual or self._frame
+            return self._labels, dict(frame) if frame else None
+
+    def publish_result(self, labels, winner, frame):
+        frame = checked_frame(frame)
+        if type(winner) is not int or winner not in (0, 1):
+            raise ValueError("승리 팀을 선택하세요.")
+        with self._lock:
+            if tuple(labels) != self._labels:
+                raise ValueError("팀명이 바뀌었습니다. 결과 창을 다시 여세요.")
+            self._published = dict(winner=winner, clock=frame["clock"],
+                                   kills=[frame["blue_kills"], frame["red_kills"]])
+            self._override = self._use_labels = True
+
+    def clear_result(self):
+        with self._lock:
+            self._published = None
+            self._override = True
+
+    def scene_data(self, data):
+        """Apply runtime overrides only to the draft and result sources."""
+        with self._lock:
+            if self._use_labels:
+                source = tuple(t["name"] for t in data["teams"]) + (data["stage"],)
+                if source != self._labels:
+                    data["result"] = None
+                data["stage"] = self._labels[2]
+                for team, name in zip(data["teams"], self._labels):
+                    team["name"] = name
+            if self._override:
+                data["result"] = self._published
+            data["draft"] = self._draft
+            return data
 
     def generation(self):
         with self._lock:
