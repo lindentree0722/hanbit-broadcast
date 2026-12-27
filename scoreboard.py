@@ -212,6 +212,8 @@ class Board(BaseHTTPRequestHandler):
                 if (generation == snap['generation'] and time.monotonic()-stamp < 1
                         and abs(clock-score["clock"]) <= 1):
                     hud = vision_hud(hud, values, effects, score["clock"])
+            if score and hud and snap['mode']=='auto' and not effects['replay'] and not (effects['cue'] and not returning):
+                hud = self.server.objectives.project(snap['generation'],score['clock'],hud)
             if hud and 'notices' in hud:
                 muted = self.server.muted
                 rows = [] if effects['replay'] or effects['cue'] else [
@@ -245,6 +247,8 @@ class BroadcastServer:
         from comparison import Comparison
         self.http.compare = Comparison()
         self.http.vision = None
+        from objective_clock import LiveObjectives
+        self.http.objectives = LiveObjectives()
         self.timeline = self.http.timeline = Timeline()
         self.watcher = None
         if reader is read_game or timeline_reader is not None:
