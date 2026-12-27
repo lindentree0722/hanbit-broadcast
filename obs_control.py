@@ -48,7 +48,10 @@ class OBSClient:
             msg = json.loads(self.ws.recv(timeout=remaining))
             if not isinstance(msg, dict):
                 raise OBSError("OBS 응답 형식 오류")
-            if msg.get("op") == 5:  # Ignore unsolicited events.
+            if msg.get("op") == 5:  # Buffer save may precede the request response.
+                event = msg.get("d") or {}
+                if event.get("eventType") == "ReplayBufferSaved":
+                    self.saved_path = event.get("eventData", {}).get("savedReplayPath")
                 continue
             data = msg.get("d")
             if msg.get("op") != opcode or not isinstance(data, dict):
@@ -69,7 +72,7 @@ class OBSClient:
             # Do not encourage disabling OBS authentication.
             if not isinstance(auth, dict) or not password:
                 raise OBSError("OBS 인증을 활성화하고 암호를 입력하세요")
-            identify = {"rpcVersion": 1, "eventSubscriptions": 0,
+            identify = {"rpcVersion": 1, "eventSubscriptions": 64,
                         "authentication": authentication(password, auth["salt"], auth["challenge"])}
             self.ws.send(json.dumps({"op": 1, "d": identify}))
             if self._receive(2).get("negotiatedRpcVersion") != 1:

@@ -86,3 +86,6 @@ P1, P0 experiment/objective-api 검증 선행. 지속 OCR 결과를 직접 표�
 
 ## #27 전령의 눈 보유자 하단 초상화 강조
 KDA 표시 중 숨김. Python 149건, Node 4개 통과. 하단 위치 실측 필요 · 자동 테스트 추가, Windows 관전/OBS 검증 전 병합 보류.
+
+## OBS 버퍼 리플레이 · feature/obs-buffer
+OBS.md 절차 참고. 20초 프로그램 영상 저장·무음 재생·복귀. Python 155건 및 Node 4개 통과. Windows OBS 장면 전환·오디오·인코딩 부하 실측 전 병합 보류. 연결 끊김 시 OBS에서 수동 복귀.

@@ -159,6 +159,12 @@ class Board(BaseHTTPRequestHandler):
             body, mime = self.html, "text/html"
         elif path in ("/anseong.webp", "/hanbit-2026.webp"):
             body, mime = Path(__file__).with_name("assets").joinpath(path[1:]).read_bytes(), "image/webp"
+        elif path == "/replay-badge":
+            body = (self.html.split(b'<main class="bar match"')[0]
+                    .replace(b'id="badge" hidden',b'id="badge"')
+                    .replace(b'id="curtain"',b'id="curtain" class="show"')
+                    .replace(b'<em></em>',b'<em>REPLAY</em>'))
+            mime = "text/html"
         elif path == "/broadcast.css":
             body, mime = Path(__file__).with_name("broadcast.css").read_bytes(), "text/css"
         elif path == "/draft-full":
