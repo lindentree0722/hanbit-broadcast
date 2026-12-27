@@ -43,6 +43,9 @@ class Panel:
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
         ttk.Button(outer, text="OBS 장면 관리", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
+        from comparison import panel as comparison_panel
+        ttk.Button(outer,text='경기 비교 · 골드',command=lambda:comparison_panel(root,server)).grid(
+            row=17,columnspan=3,sticky='ew',pady=4)
         self.effects = tk.BooleanVar(root, True)
         ttk.Checkbutton(outer, text="롤 시간 이동 감지 · 전환 효과 및 REPLAY 표시",
                         variable=self.effects, command=lambda: server.timeline.enable(
