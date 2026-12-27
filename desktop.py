@@ -96,6 +96,8 @@ class Panel:
         ttk.Button(panel, text="초기화", command=clear).grid(row=8, column=1)
         ttk.Button(panel, text="밴픽 반영 (Enter)", command=send).grid(row=8, column=3, columnspan=2)
         win.bind("<Return>", send)
+        from draft_preview import attach
+        attach(win, panel, fields, status)
 
     def result_dialog(self):
         labels, frame = self.state.result_input()
