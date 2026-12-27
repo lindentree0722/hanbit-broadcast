@@ -39,6 +39,9 @@ class Panel:
         ttk.Button(outer, text="점수판 숨기기", command=lambda: self.state.hide()).grid(row=11, column=1, sticky="ew", padx=12, pady=10)
         ttk.Button(outer, text="점수판 표시", command=lambda: self.state.hide(False)).grid(row=11, column=2, sticky="ew")
         ttk.Label(outer, text="OBS 브라우저 소스 주소").grid(row=12, columnspan=3, sticky="w")
+        from mvp_review import panel as mvp_panel
+        ttk.Button(outer,text='MVP 선정',command=lambda:mvp_panel(root,self.state)).grid(
+            row=12,column=2,sticky='e')
         self.address = tk.StringVar(value=server.address + "/")
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
             row=13, columnspan=3, sticky="ew", pady=(3, 5))

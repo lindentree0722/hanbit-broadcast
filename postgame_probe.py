@@ -31,6 +31,9 @@ def summarize(data):
             stats=p.get('stats') or {}
             row={name:next((number(stats[k]) for k in keys if k in stats),None)
                  for name,keys in FIELDS.items()}
+            role=p.get('teamPosition') or p.get('position')
+            row['role']=role if role in ('TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY') else None
+            row['objectives']=number(stats.get('objectiveTakedowns'))
             row['champion']=number(p.get('championId'))
             if not row['champion']:
                 raise ValueError
@@ -42,6 +45,10 @@ def summarize(data):
             rows.append(row)
         if len(rows)!=5 or len({r['champion'] for r in rows})!=5:
             raise ValueError
+        if all(p['kills'] is not None and p['assists'] is not None for p in rows):
+            kills=sum(p['kills'] for p in rows)
+            for p in rows:
+                p['participation']=(p['kills']+p['assists'])/kills if kills else None
         teams[side]=rows
     return [teams[100],teams[200]]
 

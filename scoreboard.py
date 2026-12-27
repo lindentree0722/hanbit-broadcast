@@ -151,6 +151,8 @@ class Board(BaseHTTPRequestHandler):
                 data = default()
                 blue, red, data["stage"] = self.server.broadcast.snapshot()["labels"]
                 data["teams"][0]["name"], data["teams"][1]["name"] = blue, red
+            if data is not None:
+                data['mvp'] = self.server.broadcast.mvp_card(data.get('mvp'))
             body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
         elif path == "/overlay":
             state = self.server.broadcast

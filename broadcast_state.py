@@ -90,6 +90,24 @@ class BroadcastState:
             self._published = None
             self._override = True
 
+    def mvp_context(self):
+        with self._lock:
+            return self._labels, self._published
+
+    def choose_mvp(self, result, card):
+        with self._lock:
+            if not result or result is not self._published:
+                return False
+            self._mvp = (result, dict(card))
+            return True
+
+    def mvp_card(self, configured):
+        with self._lock:
+            match, card = getattr(self, '_mvp', (None,None))
+            if match is not None and match is self._published:
+                return card
+            return None if self._override else configured
+
     def scene_data(self, data):
         """Apply runtime overrides only to the draft and result sources."""
         with self._lock:
