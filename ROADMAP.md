@@ -49,3 +49,6 @@ P1, P0 experiment/objective-api 검증 선행. 지속 OCR 결과를 직접 표�
 
 ## 2026-12-28 · experiment/live-client-data
 P0 관전 API 우선 실험 진행 중. 별도 objective-api 검증 및 실기 확인 후 통합 판단.
+
+## 2026-12-28 · experiment/objective-sync
+experiment/live-client-data 기반 오브젝트 시각 보정 실험.

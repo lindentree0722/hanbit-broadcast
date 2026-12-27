@@ -98,3 +98,6 @@ OBS 녹화에서 좌하단 진입 방향과 원본 HUD 노출 여부, 긴 팀명
 
 ## 2026-12-28 · experiment/live-client-data
 완료 — API 오브젝트 카운트다운 우선, 늦은 GameStart 판정, 바론 스틸 표시. 남음 — 사용자 설정 관전 및 탐색 검증.
+
+## 2026-12-28 · experiment/objective-sync
+기본 HUD 배율에서 용·유충·전령·바론 전환과 탐색 후 복구 확인 필요.

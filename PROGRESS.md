@@ -115,3 +115,6 @@ Windows 활성 운영창의 지정 키만 GUI 스레드 GetKeyState로 읽는 �
 
 ## 2026-12-28 · experiment/live-client-data
 첨부 관전 표본 재생 26:34, 29–24, 바론 353초. 원본 미포함. Python 108개 및 Node 스크립트 4개 통과. Windows/OBS 미검증.
+
+## 2026-12-28 · experiment/objective-sync
+Python 111개 및 Node 4개 통과. Windows 관전 미검증.

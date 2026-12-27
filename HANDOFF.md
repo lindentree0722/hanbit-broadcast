@@ -123,3 +123,6 @@ BUGS.md의 유충 타이머 오표시 및 깜빡임 2건부터 재현한다. OCR
 
 ## 2026-12-28 · experiment/live-client-data
 StartVision.cmd 실행 후 5대5 관전에서 바론 스틸과 용 타이머를 대조하고 15초 되감기 및 LIVE 복귀를 확인한다. 골드 수집은 미구현.
+
+## 2026-12-28 · experiment/objective-sync
+StartVision.cmd 실행. 양쪽 타이머가 고정되면 만료 5초 전까지 OCR 간격을 최대 3게임초로 늘림. 8초 미확인 시 해제.
