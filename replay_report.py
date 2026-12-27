@@ -26,6 +26,7 @@ def analyze(lines):
     warnings=[]
     first_at=last_at=None
     active={}
+    anchors={}
     def mark(code, at):
         if code not in active:
             active[code]=dict(issue=code,start=at,end=at,samples=0)
@@ -40,11 +41,13 @@ def analyze(lines):
         if isinstance(row,dict) and row.get('waiting') is True:
             counts['waiting']+=1
             active.clear()
+            anchors.clear()
             continue
         if (not isinstance(row,dict) or not seconds(row.get('t'))
                 or not valid_list(row.get('kills'),2) or not valid_list(row.get('merged'),len(KINDS))):
             counts['unreadable']+=1
             active.clear()
+            anchors.clear()
             continue
         at=row['t']
         if first_at is None:
@@ -52,6 +55,7 @@ def analyze(lines):
         if last_at is not None and at<last_at-.5:
             counts['rewinds']+=1
             active.clear()
+            anchors.clear()
         last_at=at
         counts['samples']+=1
         flags=set()
@@ -72,12 +76,34 @@ def analyze(lines):
         if isinstance(inv,dict) and inv.get('eye') in ('ORDER','CHAOS'):
             counts['eye_visible_samples']+=1
         hud=row.get('overlay')
+        if not isinstance(hud,dict) or hud.get('replay') is True or not seconds(hud.get('clock')):
+            anchors.clear()
         if not isinstance(hud,dict):
             counts['overlay_unavailable']+=1
         elif hud.get('replay') is True:
             counts['replay_samples']+=1
         elif seconds(hud.get('clock')):
             counts['clock_comparisons']+=1
+            clock=hud['clock']
+            timers=hud.get('timers')
+            vision=hud.get('vision')
+            timers=timers if isinstance(timers,dict) else {}
+            vision=vision if isinstance(vision,dict) else {}
+            visible={}
+            for slot,key in (('dragon','용'),('baron','바론'),('elder','장로'),
+                             ('grubs',None),('herald',None)):
+                left=timers.get(key)
+                if not seconds(left):
+                    left=vision.get(slot)
+                if seconds(left) and left>0:
+                    visible[slot]=clock+left
+            for slot,deadline in visible.items():
+                counts[slot+'_samples']+=1
+                if slot in anchors:
+                    prior,stamp=anchors[slot]
+                    if 0<=clock-stamp<=3 and prior>clock+3 and abs(deadline-prior)>3:
+                        flags.add(slot+'_deadline_jump')
+            anchors={k:(v,clock) for k,v in visible.items()}
             if abs(int(at)-hud['clock'])>2:
                 flags.add('clock_offset_over_2s')
         else:

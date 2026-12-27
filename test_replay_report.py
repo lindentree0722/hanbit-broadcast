@@ -27,3 +27,12 @@ class Report(TestCase):
     def test_unknown_schema(self):
         with self.assertRaises(ValueError):
             analyze(iter(['{}']))
+
+    def test_deadlines(self):
+        zero=[0]*7
+        def row(t,left):
+            return dict(t=t,kills=[0,0],all=zero,extra=zero,merged=zero,
+                        overlay=dict(clock=t,vision=dict(herald=left)))
+        result=self.read(row(400,412),row(401,411),row(402,422),row(380,433))
+        self.assertEqual(result['windows'],[dict(issue='herald_deadline_jump',
+                         start=402,end=402,samples=1)])
