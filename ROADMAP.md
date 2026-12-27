@@ -30,6 +30,9 @@
 main은 검증 배포본, develop은 통합용. feature/fix/experiment 작업은 각각 독립 브랜치. 예정 이름은 아직 생성되지 않았음을 의미한다. 실기 필요한 작업은 실제 검증 전 병합 금지. PR에 테스트 결과, 미검증 항목, 회귀 테스트 및 운영 영향 기록. 실험 성공 여부와 구현 완료를 구분한다.
 개발 시작 시 ROADMAP, AGENTS, SPEC, HANDOFF 확인. 작업 종료 시 ROADMAP 상태 및 관련 문서 갱신.
 
+## 2026-12-28 · 종료 통계 10명 필드 수신 진단
+py postgame_probe.py 실행. Python 107개, Node 4개 통과.
+
 ## 상세 문서
 - SPEC.md: 요구사항 및 방송 구성
 - TASKS.md: 세부 검증 체크리스트 및 과거 일정
