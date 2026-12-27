@@ -168,13 +168,13 @@ const value=node=>node.children.at(-1).textContent
  await ctx.refresh()
  assert.equal(nodes.live.hidden,true)
  assert.equal(nodes.badge.hidden,true)
- const sample={champ:'아리',icon:'Ahri',items:[3157,3089],kda:'7/1/2',cs:180}
+ const sample={champ:'아리',icon:'Ahri',items:[3157,3089,1001,1002,1003,1004,1005],kda:'7/1/2',cs:180}
  ctx.comparison({teams:[Array(5).fill(sample),Array(5).fill(sample)],points:[],compact:true})
  const grid=nodes.comparePanel.children[0]
  assert.equal(grid.children.length,2)
  assert.equal(grid.children[0].children.length,6)
  assert.equal(grid.children[1].children[5].children[1].textContent,'7/1/2')
- assert.equal(grid.children[0].children[1].children[3].children.length,2)
+ assert.equal(grid.children[0].children[1].children[3].children.length,7)
  ctx.comparison(null)
  assert.equal(nodes.comparePanel.hidden,true)
  ctx.itemGuide()

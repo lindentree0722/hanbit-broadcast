@@ -132,11 +132,28 @@ main[hidden] + #heraldHolder{display:none}
 .trend i{background:var(--side);max-width:1rem;justify-self:center;width:100%}
 .itemRise.guide{--stack:0;display:grid;place-items:center;opacity:1;color:var(--side);background:#09101bf0;border:.1rem solid currentColor;font-size:.7rem;transform:translate(-50%,-.6rem)}
 
-#comparePanel.compactKda{bottom:15%;width:65rem;padding:.55rem .9rem;animation:showKda .22s ease-out}
-@keyframes showKda{from{opacity:0;transform:translate(-50%,1.3rem)}}
 .compareChamp{display:flex;align-items:center;gap:.3rem;min-width:0}
 .compareChamp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .compareChamp .art{width:1.45rem;height:1.45rem;flex:none;border-radius:50%}
 .compareRow b{font-size:1.04rem;font-variant-numeric:tabular-nums;color:#fff}
-.compactKda .compareRow{grid-template-columns:8rem 5.8rem 3rem 1fr;padding:.16rem 0}
-.compactKda .compareItems .art{width:1.72rem;height:1.72rem}
+
+/* Match HUD lower third: keep the portrait strip covered even on bright terrain. */
+#comparePanel.compactKda{
+ bottom:0;width:49rem;padding:.17rem .42rem;background:#07090b;
+ border:1px solid #ffffff30;border-bottom:0;
+ border-left:.31rem solid var(--blue);border-right:.31rem solid var(--red);
+ z-index:1;
+}
+.compactKda .compareGrid{gap:1rem}
+.compactKda .compareGrid strong,.compactKda .compareChamp span{display:none}
+.compactKda .compareRow{
+ grid-template-columns:1.8rem 5.2rem 2.7rem 1fr;
+ padding:.14rem 0;text-align:center;font-variant-numeric:tabular-nums
+}
+.compactKda .compareRow:first-of-type{border:0}
+.compactKda .compareRow>span{color:#e8e5dd}
+.compactKda .compareChamp .art{border-radius:0;width:1.8rem;height:1.8rem}
+.compactKda .compareItems{gap:.1rem;justify-content:flex-end}
+.compactKda .compareItems .art{width:1.7rem;height:1.7rem}
+.compactKda .red .compareRow{direction:rtl}
+.compactKda .red .compareRow b,.compactKda .red .compareRow>span{direction:ltr}
