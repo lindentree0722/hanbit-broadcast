@@ -211,7 +211,8 @@ class Board(BaseHTTPRequestHandler):
                 stamp, clock, values, generation = sample
                 if (generation == snap['generation'] and time.monotonic()-stamp < 1
                         and abs(clock-score["clock"]) <= 1):
-                    hud = vision_hud(hud, values, effects, score["clock"])
+                    from objective_clock import at_tick
+                    hud = vision_hud(hud, at_tick(values, clock, score["clock"]), effects, score["clock"])
             if score and hud and snap['mode']=='auto' and not effects['replay'] and not (effects['cue'] and not returning):
                 hud = self.server.objectives.project(snap['generation'],score['clock'],hud)
             if hud and 'notices' in hud:
