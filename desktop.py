@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from broadcast_state import BroadcastState, DEFAULT_LABELS
 from scoreboard import BroadcastServer
+from countdown_panel import open_countdown
 from graphics_config import load
 from obs_panel import OBSPanel
 class Panel:
@@ -17,7 +18,9 @@ class Panel:
         outer.pack(fill="both", expand=True)
         outer.columnconfigure(1, weight=1)
         ttk.Label(outer, text="HANBIT BROADCAST", font=("Segoe UI", 18, "bold")).grid(
-            row=0, columnspan=3, sticky="w", pady=(0, 8))
+            row=0, columnspan=2, sticky="w", pady=(0, 8))
+        ttk.Button(outer, text='대기 카운트다운', command=lambda: open_countdown(
+            root, server.countdown)).grid(row=0,column=2,sticky='e')
         self.status = tk.StringVar()
         self.live = tk.StringVar()
         ttk.Label(outer, textvariable=self.status).grid(row=1, columnspan=3, sticky="w")
@@ -215,7 +218,10 @@ def main(vision=False):
     config = load()
     labels = [config["teams"][0]["name"], config["teams"][1]["name"], config["stage"]] if config else DEFAULT_LABELS
     try:
-        server = BroadcastServer(BroadcastState(labels))
+        import os
+        from pathlib import Path
+        folder = Path(os.getenv('LOCALAPPDATA') or Path.home()) / 'HanbitBroadcast'
+        server = BroadcastServer(BroadcastState(labels), countdown_path=folder/'waiting.json')
     except OSError:
         messagebox.showerror("서버 시작 실패", "포트 8765 사용 중 또는 시작 실패. 기존 scoreboard.py 등을 종료한 뒤 다시 시작하세요.", parent=root)
         root.destroy()

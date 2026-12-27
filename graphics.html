@@ -30,6 +30,7 @@ h2{font-size:2.3rem}
 .vs,.count,.empty{text-align:center}
 .vs{color:var(--gold);font:italic 900 1.9rem Arial}
 .score{font:900 3.6rem Arial;margin-top:.7rem}
+.count time.urgent{color:#ffce20;font-size:4rem}
 .count{margin-top:2.3rem}
 .count time{font:800 3.5rem Arial;font-variant-numeric:tabular-nums}
 .muted,.empty,.meta,.player span{color:#b0bfce}
@@ -58,11 +59,38 @@ const add=(parent,...children)=>{parent.append(...children);return parent};
 const clock=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');
 function title(k,t){return add(make('div','title'),make('p','eyebrow',k),make('h1','',t))}
 function teams(d,r){const a=make('div','teams');d.teams.forEach((t,i)=>{if(i)a.append(make('div','vs','VS'));const card=add(make('div',i?'team red':'team'),make('small','',i?'RED SIDE':'BLUE SIDE'),make('h2','',t.name));if(r)card.append(make('div','score',String(r.kills[i])));a.append(card)});return a}
-function render(d){
+let lastWaiting=null, received=0, painted=''
+function waitingView(d,elapsed){
+ const c=d.countdown
+ const heading='잠시 후 경기가 시작됩니다'
+ if(!c)return [heading,'경기 시작까지',d.start==null?'시간 미정':clock(Math.max(0,Math.ceil(d.start-Date.now()/1000)))]
+ if(!c.visible)return ['다음 경기','','']
+ if(elapsed>=10)return ['경기 준비 중입니다','','']
+ if(c.status==='idle'){
+  if(!c.version && d.start!=null)return waitingView({start:d.start},0)
+  return ['다음 경기','경기 시작까지','시간 미정']
+ }
+ if(c.status==='delayed')return ['경기 준비 중입니다','','']
+ const n=c.status==='running'?Math.ceil(c.target_at-c.server_at-elapsed):c.remaining_seconds
+ if(n<=0)return [heading,'','']
+ return ['다음 경기',c.label,clock(n),n<60]
+}
+function paintWaiting(){
+ if(!lastWaiting)return
+ const view=waitingView(lastWaiting,Math.max(0,performance.now()-received)/1000)
+ const key=JSON.stringify([lastWaiting.stage,lastWaiting.teams,view])
+ if(key!==painted){render(lastWaiting,view);painted=key}
+}
+function render(d,view){
  stage.textContent=d.stage;
  let node;
  switch(screen){
- case 'waiting':node=add(make('div'),title('NEXT MATCH','잠시 후 경기가 시작됩니다'),teams(d),add(make('div','count'),make('p','muted','경기 시작까지'),make('time','',d.start==null?'시간 미정':clock(Math.max(0,Math.ceil(d.start-Date.now()/1000))))));break;
+ case 'waiting':{
+  const [heading,label,text,urgent]=view||waitingView(d,0)
+  node=add(make('div'),title('NEXT MATCH',heading),teams(d))
+  if(text)node.append(add(make('div','count'),make('p','muted',label),make('time',urgent?'urgent':'',text)))
+  break
+ }
  case 'roster':node=add(make('div'),title('TEAM ROSTER','출전 선수'));const roster=make('div','rosters');d.teams.forEach((t,i)=>{const group=add(make('div',i?'roster red':'roster'),make('h2','',t.name));if(!t.players.length)group.append(make('div','empty','명단 준비 중'));t.players.forEach(p=>group.append(add(make('div','player'),make('span','role',p.role),make('strong','',p.name),make('span','',p.tier))));roster.append(group)});node.append(roster);break;
  case 'bracket':node=add(make('div'),title('TOURNAMENT','대진표'));const list=make('div','matches');d.bracket.forEach(m=>list.append(add(make('div','match'),add(make('div','meta'),make('span','',m.round),make('span','',m.status)),add(make('div','pair'),make('span','',m.left),make('span','vs','·'),make('span','',m.right)))));node.append(d.bracket.length?list:make('div','empty','대진표 준비 중'));break;
  case 'casters':node=add(make('div'),title('CASTERS','오늘의 해설진'));const cs=make('div','rosters');d.casters.forEach(c=>cs.append(add(make('div','team'),make('h2','',c))));node.append(d.casters.length?cs:make('div','empty','해설진 소개 준비 중'));break;
@@ -75,5 +103,28 @@ function render(d){
 const example={stage:'결승전',teams:[{name:'TEAM ALPHA',players:['TOP','JGL','MID','ADC','SUP'].map((role,i)=>({role,name:'PLAYER A'+(i+1),tier:'—'}))},{name:'TEAM BRAVO',players:['TOP','JGL','MID','ADC','SUP'].map((role,i)=>({role,name:'PLAYER B'+(i+1),tier:'—'}))}],start:Math.floor(Date.now()/1000)+300,bracket:Array.from({length:7},(_,i)=>({round:i<4?'8강 · '+(i+1):i<6?'4강 · '+(i-3):'결승',left:'TEAM '+(i*2+1),right:'TEAM '+(i*2+2),status:'예시'})),casters:['CASTER A','CASTER B'],result:{winner:0,kills:[18,12],clock:1834},mvp:{name:'PLAYER A3',team:'TEAM ALPHA',role:'MID',kda:'8 / 2 / 6',note:'예시 선정 결과'}};
 if(screen==='transition'){document.body.classList.add('trans');const layer=document.querySelector('.transition');layer.hidden=false;layer.classList.add('show')}
 else if(demo){document.querySelector('.demo').hidden=false;render(example);if(screen==='waiting')setInterval(()=>render(example),1000)}
-else{async function update(){try{const r=await fetch(screen==='result'?'/scene-state':'/graphics-state',{cache:'no-store',signal:AbortSignal.timeout(2500)});if(!r.ok)throw Error();const d=await r.json();if(!d)throw Error();render(d)}catch{stage.textContent='';content.replaceChildren(make('div','empty','방송 정보 준비 중'))}finally{setTimeout(update,1000)}}update()}
+else{
+ const waiting=screen==='waiting'
+ if(waiting)setInterval(paintWaiting,150)
+ async function update(){
+  try{
+   const url=waiting?'/waiting-state':screen==='result'?'/scene-state':'/graphics-state'
+   const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(2500)})
+   if(!r.ok)throw Error()
+   const d=await r.json()
+   if(!d)throw Error()
+   if(waiting){
+    lastWaiting=d
+    received=performance.now()
+    paintWaiting()
+   }else render(d)
+  }catch{
+   if(!waiting||!lastWaiting){
+    stage.textContent=''
+    content.replaceChildren(make('div','empty','방송 정보 준비 중'))
+   }
+  }finally{setTimeout(update,1000)}
+ }
+ update()
+}
 </script></body></html>

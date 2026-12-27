@@ -145,12 +145,14 @@ class Board(BaseHTTPRequestHandler):
             data = dict(stage=data["stage"], teams=[dict(name=t["name"]) for t in data["teams"]],
                         result=data["result"], draft=data["draft"])
             body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
-        elif path == "/graphics-state":
+        elif path in ("/graphics-state", "/waiting-state"):
             data = load_graphics()
             if data is None and not CONFIG.exists():
                 data = default()
                 blue, red, data["stage"] = self.server.broadcast.snapshot()["labels"]
                 data["teams"][0]["name"], data["teams"][1]["name"] = blue, red
+            if data is not None and path == "/waiting-state":
+                data = dict(data, countdown=self.server.countdown.snapshot())
             body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
         elif path == "/overlay":
             state = self.server.broadcast
@@ -196,11 +198,13 @@ class Board(BaseHTTPRequestHandler):
 
 
 class BroadcastServer:
-    def __init__(self, state=None, port=8765, reader=read_game, timeline_reader=None):
+    def __init__(self, state=None, port=8765, reader=read_game, timeline_reader=None, countdown_path=None):
         self.state = state or BroadcastState()
         self.stop = threading.Event()
         self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
         self.http.broadcast = self.state
+        from countdown import CountdownManager
+        self.countdown = self.http.countdown = CountdownManager(countdown_path)
         self.http.vision = None
         self.timeline = self.http.timeline = Timeline()
         self.watcher = None
