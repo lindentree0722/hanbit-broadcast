@@ -1,3 +1,6 @@
+## HANBIT 2026 Signature · 12/27
+작업 환경의 Chromium 실행 파일 부재로 실제 픽셀 배치와 OBS 합성 미검증.
+
 # 현재 상태
 기존 제어판 키와 Replay API 조작 결함은 기능 폐기로 종료. 실제 롤 탐색 시 Live Client API가 이동한 시간을 제공하는지는 현장 확인 필요.
 

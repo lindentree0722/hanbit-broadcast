@@ -1,3 +1,6 @@
+## HANBIT 2026 Signature · 12/27
+학교 PC에서 OBS 1080p30 녹화로 긴 팀명, HUD 겹침, 800ms 진입과 650ms 복귀 확인 후 60fps 시험.
+
 # 개발 순서 · 12월 목표
 - [ ] 24일 P0 Astra Light — 사설 관전 API 필드 검증, OCR 정확도 및 부하 측정
 - [ ] 25일 P0 Astra Light — OBS 연결, 상태 복구, 독립 비상 장면, EXE 시험
