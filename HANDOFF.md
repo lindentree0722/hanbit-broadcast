@@ -116,6 +116,9 @@ OBS 경기 브라우저 소스 새로고침 후 Backspace → Enter → Backspac
 - 미니맵 위 패널 적용. 16:9 기본 캡처 기준으로 실제 OBS에서 맵 경계와 타이머 가림 확인.
 - /draft-full 전용 시안 승인 전 /draft 기본 주소 유지. 결과 확정 후 기존 결과 장면 전환. GRAPHICS.md 참고.
 
+## 2026-12-28 · 리플레이 기록 판독
+이전 진단 로그와 호환. Python 140개 및 Node 4개 통과. 실표본 중복 킬 5건 확인. 실제 연속 로그와 Windows 리플레이 시간 대조 필요.
+
 ## 2026-12-28 · 집 PC 리플레이 진단
 ReplayCheck.cmd로 5대5 리플레이 1초 간격 집계. Python 137개 및 Node 4개 통과. Windows 리플레이 실기 필요. 시작 후 별도 명령창에서 Enter로 종료.
 
