@@ -91,7 +91,9 @@ class Panel:
         connection = "자동 데이터 수신 중" if snap["fresh"] else "자동 데이터 없음 / 지연 / 검증 실패"
         mode = "수동" if snap["mode"] == "manual" else "자동"
         output = "숨김" if snap["output"] is None else "표시"
-        self.status.set(f"{connection}  |  {mode} 모드  |  점수판 {output}")
+        vision = getattr(self.server, 'vision_status', '')
+        suffix = f"  |  HUD {vision}" if vision else ""
+        self.status.set(f"{connection}  |  {mode} 모드  |  점수판 {output}{suffix}")
         frame = snap["frame"]
         if frame:
             minutes, seconds = divmod(frame["clock"], 60)

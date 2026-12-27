@@ -43,7 +43,7 @@ Python 3.10 이상과 Tkinter가 있는 PC에서 python desktop.py를 실행한�
 진단 결과 T1은 TOrder를 포함한 블루 소유 포탑이고, T2는 TChaos를 포함한 레드 소유 포탑이다. 파괴 수는 상대 진영에 반영된다.
 
 ## 화면 인식 미리보기
-기존 앱을 닫고 Windows CMD에서 아래 두 줄을 실행한다. 일반 실행 py desktop.py는 화면을 읽지 않는다. OBS 주소는 동일하다.
+기존 앱을 닫고 StartVision.cmd를 더블클릭한다. mss, Pillow, websockets 중 하나라도 불러오지 못할 때만 py -m pip로 requirements-vision.txt를 설치하고 확인 후 실행한다. 제어판 상단 HUD 상태와 CMD의 capture ready를 확인한다. 직접 실행하려면 Windows CMD에서 아래 두 줄을 실행한다. 일반 실행 py desktop.py는 화면을 읽지 않는다. OBS 주소는 동일하다.
 
 ```
 py -m pip install -r requirements-vision.txt

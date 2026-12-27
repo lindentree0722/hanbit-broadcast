@@ -93,6 +93,18 @@ class HudTests(unittest.TestCase):
         self.assertEqual(h['feed'][0]['side'],1)
         self.assertEqual(len(h['feed']),1)
 
+    def test_missing_capture_dependency_reported(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from hud_reader import start
+        server = SimpleNamespace()
+        with patch('hud_reader.watch',side_effect=ModuleNotFoundError('mss')), \
+                patch('threading.Thread') as thread, patch('builtins.print') as log:
+            start(server)
+            thread.call_args.kwargs['target']()
+            self.assertIn('StartVision.cmd', server.vision_status)
+            self.assertIn('requirements-vision.txt',str(log.call_args))
+
     def test_digits(self):
         for n, variants in DIGITS.items():
             for v in variants:

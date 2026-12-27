@@ -294,6 +294,8 @@ def watch(server):
     drakes = DrakeTracker()
     generation = None
     with mss.mss() as screen:
+        print('[Hanbit HUD] capture ready', flush=True)
+        server.vision_status = '롤 화면 대기'
         while not server.stop.wait(.33):
             hwnd = win.GetForegroundWindow()
             cls = ctypes.create_unicode_buffer(128)
@@ -311,6 +313,7 @@ def watch(server):
                 previous = {}
                 tracker = PitTracker()
                 drakes.reset()
+                server.vision_status = "롤 화면 대기"
                 server.http.vision = None
                 continue
             x,y,r,b = region(rect.right,rect.bottom)
@@ -340,6 +343,11 @@ def watch(server):
                 values['drakeEvent'] = event
             previous = current
             server.http.vision = (time.monotonic(), snap['frame']['clock'], values)
+            server.vision_status = '숫자 확인 중'
+            if values.get('dragon'):
+                server.vision_status = '용 %d:%02d' % divmod(values['dragon'], 60)
+            elif values.get('centered'):
+                server.vision_status = '용 아이콘 감지'
             if values and values != reported:
                 reported = values
                 print('[Hanbit HUD]',values,flush=True)
@@ -347,10 +355,15 @@ def watch(server):
 
 def start(server):
     import threading
+    server.vision_status = '캡처 준비 중'
     def run():
         try:
             watch(server)
+        except ImportError as exc:
+            server.vision_status = '설치 필요 · StartVision.cmd 실행'
+            print('[Hanbit HUD]', exc, 'Run: py -m pip install -r requirements-vision.txt', flush=True)
         except Exception as exc:
+            server.vision_status = '캡처 중단 · CMD 확인'
             print('[Hanbit HUD] capture stopped:',type(exc).__name__,str(exc))
     threading.Thread(target=run,daemon=True).start()
 
