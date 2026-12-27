@@ -47,7 +47,7 @@ def _read_api(endpoint, timeout):
         conn.close()
 
 
-def read_game(log=None):
+def read_game(log=None, purchases=None, blocked=False):
     data = _read_api("allgamedata", 1)
     frame = parse(data, require_full=getattr(log, "full_roster", False))
     if log is not None and len(data["allPlayers"]) == 10:
@@ -73,6 +73,13 @@ def read_game(log=None):
         frame["hud"] = extract(dict(data, events={"Events": events}), partial=partial)
     except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
         pass  # Bad optional telemetry must not interrupt the score.
+    if purchases is not None and "hud" in frame:
+        try:
+            notices = purchases.sample(data["allPlayers"], frame["clock"], blocked)
+            if notices:
+                frame["hud"]["purchases"] = notices
+        except (ValueError, TypeError, AttributeError, KeyError):
+            purchases.__init__()
     return frame
 
 
@@ -83,8 +90,14 @@ def collect(state, stop, reader=read_game, timeline=None):
         if generation != current:
             generation = current
             log = ObjectiveLog()
+            from legendary import Purchases
+            purchases = Purchases()
         try:
-            frame = read_game(log) if reader is read_game else dict(reader())
+            if reader is read_game:
+                effects = timeline.snapshot() if timeline else {}
+                frame = read_game(log, purchases, bool(effects.get("replay") or effects.get("cue")))
+            else:
+                frame = dict(reader())
             hud = frame.pop("hud", None)
             if not stop.is_set():
                 if state.accept(frame, generation, hud) and timeline is not None:
