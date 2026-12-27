@@ -148,3 +148,36 @@ class HudTests(unittest.TestCase):
         self.assertEqual(read(0,60),{'herald':89})
         self.assertIsNone(read(2,60))
         self.assertIsNone(read(0,45))
+
+
+class BackgroundTests(unittest.TestCase):
+    def test_window_selection(self):
+        from unittest.mock import Mock
+        from hud_reader import game_window
+        win = Mock()
+        win.FindWindowW.return_value = 44
+        win.IsWindowVisible.return_value = True
+        win.IsIconic.return_value = False
+        win.GetForegroundWindow.return_value = 44
+        self.assertEqual(game_window(win),(44,False))
+        win.GetForegroundWindow.return_value = 77
+        self.assertEqual(game_window(win),(44,True))
+        win.IsIconic.return_value = True
+        self.assertEqual(game_window(win),(None,False))
+        win.FindWindowW.return_value = None
+        self.assertEqual(game_window(win),(None,False))
+
+    def test_frame_expiry_and_cleanup(self):
+        from unittest.mock import Mock, patch
+        from hud_reader import WindowFeed
+        ctrl = Mock()
+        with patch('hud_reader.time.monotonic',return_value=20), WindowFeed() as f:
+            f.target = (44,1920,1080)
+            f.control = ctrl
+            f.started = 19
+            f.latest = (18,'stale','stale')
+            self.assertIsNone(f.take(*f.target))
+            f.latest = (19.9,'timer','banner')
+            self.assertEqual(f.take(*f.target),('timer','banner'))
+            self.assertIsNone(f.take(*f.target))
+        ctrl.stop.assert_called_once()

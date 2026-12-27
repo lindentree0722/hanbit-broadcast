@@ -1,3 +1,6 @@
+## 백그라운드 관전
+StartVision.cmd로 새 의존성을 설치한다. 롤을 최소화하지 않고 OBS에 포커스를 옮겨 HUD 상태를 확인한다.
+
 ## 타이머 위치 자동 탐색
 새 압축을 풀고 StartVision.cmd 실행. 실행 파일이 없으면 py -m pip install -r requirements-vision.txt 후 py desktop_vision.py 실행.
 

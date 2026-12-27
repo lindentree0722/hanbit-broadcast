@@ -338,6 +338,103 @@ class DrakeTracker:
         return None
 
 
+def game_window(win):
+    foreground = win.GetForegroundWindow()
+    hwnd = (win.FindWindowW('RiotWindowClass', None)
+            or win.FindWindowW(None, 'League of Legends (TM) Client'))
+    if not hwnd or not win.IsWindowVisible(hwnd) or win.IsIconic(hwnd):
+        return None, False
+    return hwnd, hwnd != foreground
+
+
+class WindowFeed:
+    """Window-specific capture only. Do not use desktop pixels behind other apps."""
+    def __init__(self):
+        self.control = self.target = self.latest = None
+        self.token = 0
+        self.retry = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+    def close(self):
+        self.token += 1
+        control = self.control
+        self.control = self.target = self.latest = None
+        if control:
+            try:
+                control.stop()
+            except Exception as exc:
+                print('[Hanbit HUD] stop:', type(exc).__name__, flush=True)
+
+    def open(self, hwnd, w, h):
+        from windows_capture import WindowsCapture
+        from PIL import Image
+        token = self.token
+        capture = WindowsCapture(window_hwnd=hwnd, cursor_capture=False,
+                                 minimum_update_interval=250)
+        last = -1
+
+        @capture.event
+        def on_frame_arrived(frame, capture_control):
+            nonlocal last
+            now = time.monotonic()
+            if self.token != token or now-last < .20:
+                return
+            last = now
+            # Borderless frames match client size. For decorated windows
+            # account for side borders and the title bar above the client.
+            dx = (frame.width-w)//2
+            dy = frame.height-h-dx
+            if not (0 <= dx <= 40 and 0 <= dy <= 120):
+                return
+
+            def extract(bounds):
+                x,y,r,b = bounds
+                data = frame.frame_buffer[y+dy:b+dy,x+dx:r+dx]
+                return Image.frombytes('RGB',(r-x,b-y),data.tobytes(),'raw','BGRX')
+            area = extract(search_region(w,h))
+            banner = extract(banner_region(w,h))
+            if token == self.token:
+                self.latest = (now,area,banner)
+
+        @capture.event
+        def on_closed():
+            if token == self.token:
+                self.latest = None
+
+        self.control = capture.start_free_threaded()
+        self.target = (hwnd,w,h)
+        self.started = time.monotonic()
+        print('[Hanbit HUD] background capture started', flush=True)
+
+    def take(self, hwnd, w, h):
+        now = time.monotonic()
+        if self.target != (hwnd,w,h):
+            if now < self.retry:
+                return None
+            self.close()
+            try:
+                self.open(hwnd,w,h)
+            except Exception as exc:
+                self.close()
+                self.retry = now+10
+                print('[Hanbit HUD] background unavailable:',exc,flush=True)
+            return None
+        sample, self.latest = self.latest, None
+        if sample and now-sample[0] < .85:
+            self.started = now
+            return sample[1:]
+        if now-self.started > 4:
+            self.close()
+            self.retry = now+2
+            print('[Hanbit HUD] background frames stopped', flush=True)
+        return None
+
+
 def watch(server):
     # Read only a small part of the foreground League window, never save frames.
     import ctypes
@@ -348,8 +445,9 @@ def watch(server):
     win.GetForegroundWindow.restype = wintypes.HWND
     win.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     win.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
-    win.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
-    win.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    win.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    win.FindWindowW.restype = wintypes.HWND
+    win.IsWindowVisible.argtypes = win.IsIconic.argtypes = [wintypes.HWND]
     if hasattr(win, 'SetThreadDpiAwarenessContext'):
         win.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
     icons = dict(ICONS)
@@ -366,27 +464,24 @@ def watch(server):
     reported = status = None
     drakes = DrakeTracker()
     generation = None
-    with mss.mss() as screen:
+    with mss.mss() as screen, WindowFeed() as feed:
         print('[Hanbit HUD] capture ready', flush=True)
         server.vision_status = '롤 화면 대기'
         while not server.stop.wait(.33):
-            hwnd = win.GetForegroundWindow()
-            cls = ctypes.create_unicode_buffer(128)
+            hwnd, background = game_window(win)
             rect, origin = wintypes.RECT(), wintypes.POINT()
-            win.GetClassNameW(hwnd,cls,128)
             snap = server.state.snapshot(include_hud=True)
             if snap['generation'] != generation:
                 drakes = DrakeTracker()
                 previous, prior_kind = {}, None
                 generation = snap['generation']
-            game = cls.value == 'RiotWindowClass'
-            if not game:
-                title = ctypes.create_unicode_buffer(128)
-                win.GetWindowTextW(hwnd,title,128)
-                game = title.value == 'League of Legends (TM) Client'
+            game = bool(hwnd)
+            if not background:
+                feed.close()
             if (not game or not snap['fresh'] or snap['hidden'] or snap['mode'] != 'auto'
                     or not win.GetClientRect(hwnd,ctypes.byref(rect))
                     or not win.ClientToScreen(hwnd,ctypes.byref(origin))):
+                feed.close()
                 prior_kind = None
                 previous = {}
                 tracker = PitTracker()
@@ -400,8 +495,17 @@ def watch(server):
             x,y,r,b = search_region(rect.right,rect.bottom)
             if x < 0 or r-x < 100:
                 continue
-            frame = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
-            area = Image.frombytes('RGB',frame.size,frame.rgb)
+            if background:
+                sample = feed.take(hwnd,rect.right,rect.bottom)
+                if not sample:
+                    server.vision_status = '백그라운드 프레임 대기'
+                    continue
+                area, message = sample
+            else:
+                if win.GetForegroundWindow() != hwnd:
+                    continue
+                frame = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
+                area = Image.frombytes('RGB',frame.size,frame.rgb)
             a,c,d,e = region(rect.right,rect.bottom)
             strip,current,box = select_strip(area,(a-x,c-y,d-x,e-y),icons)
             state = (rect.right,rect.bottom,box,bool(current))
@@ -417,7 +521,9 @@ def watch(server):
             clock = snap['frame']['clock']
             blocked = timeline['replay'] or bool(timeline['cue'])
             banner = None
-            if not blocked:
+            if background and not blocked:
+                banner = read_banner(message)
+            elif not blocked and win.GetForegroundWindow() == hwnd:
                 x,y,r,b = banner_region(rect.right,rect.bottom)
                 notice = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
                 banner = read_banner(Image.frombytes('RGB',notice.size,notice.rgb))
@@ -434,6 +540,8 @@ def watch(server):
                 server.vision_status = '용 %d:%02d' % divmod(values['dragon'], 60)
             elif values.get('centered'):
                 server.vision_status = '용 아이콘 감지'
+            if background:
+                server.vision_status = '백그라운드 · ' + server.vision_status
             if values and values != reported:
                 reported = values
                 print('[Hanbit HUD]',values,flush=True)

@@ -1,3 +1,6 @@
+## 백그라운드 관전
+Windows에서 백그라운드 프레임 갱신, OBS와 동시 실행 부하 및 복귀 확인.
+
 ## 타이머 위치 자동 탐색
 Windows 전면 창에서 client, timer, read 수신 확인.
 
