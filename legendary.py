@@ -18,6 +18,23 @@ LEGENDARY = frozenset({
 UPGRADE = {3040:3003, 3042:3004, 3121:3119}
 
 
+ROLES = ('TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY')
+
+
+def portrait_slots(players):
+    slots = {}
+    for side, team in enumerate(SIDES):
+        group = [p for p in players if p.get('team') == team]
+        if len(group) != 5:
+            continue
+        roles = [p.get('position') for p in group]
+        # Custom lobbies may have no roles. Retain client order for that side.
+        for index, player in enumerate(group):
+            pos = ROLES.index(roles[index]) if all(role in roles for role in ROLES) else index
+            slots[id(player)] = 5*side + pos
+    return slots
+
+
 class Purchases:
     def __init__(self):
         self.clock = None
@@ -29,6 +46,7 @@ class Purchases:
 
     def sample(self, players, clock, blocked=False):
         current, roster = {}, set()
+        slots = portrait_slots(players)
         for p in players:
             side = SIDES.index(p['team'])
             identity = (side, champion_icon(p) or champion_name(p))
@@ -44,7 +62,7 @@ class Purchases:
                     continue
                 base = UPGRADE.get(code,code)
                 if base in LEGENDARY:
-                    current[identity,base] = dict(side=side, champion=champion_name(p),
+                    current[identity,base] = dict(side=side, slot=slots.get(id(p)), champion=champion_name(p),
                         icon=champion_icon(p), item=code, name=str(item.get('displayName') or code)[:36])
         if roster != self.roster:
             self.high = -1
