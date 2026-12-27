@@ -89,6 +89,19 @@ def collect(state, stop, reader=read_game, timeline=None):
         stop.wait(.5)
 
 
+def vision_hud(hud, values, effects, clock):
+    # Never forward a pending capture alert inside the timer packet.
+    result = dict(hud or {}, vision={k:v for k,v in values.items() if k != 'drakeEvent'})
+    event = values.get('drakeEvent')
+    if not event or effects['replay'] or effects['cue'] or not 0 <= clock-event['at'] < 5:
+        return result
+    feed = result.get('feed', [])
+    if any(e.get('kind') in ('용', '장로') for e in feed):
+        return result
+    result['feed'] = [event, *feed[:3]]
+    return result
+
+
 class Board(BaseHTTPRequestHandler):
     html = Path(__file__).with_name("scoreboard.html").read_bytes()
 
@@ -140,7 +153,7 @@ class Board(BaseHTTPRequestHandler):
             if sample and score and snap["mode"] == "auto":
                 stamp, clock, values = sample
                 if time.monotonic()-stamp < 1 and abs(clock-score["clock"]) <= 1:
-                    hud = dict(hud or {}, vision=values)
+                    hud = vision_hud(hud, values, effects, score["clock"])
             body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":

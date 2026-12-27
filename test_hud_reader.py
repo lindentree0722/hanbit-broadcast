@@ -2,7 +2,8 @@ import unittest
 import json
 import time
 from urllib.request import urlopen
-from scoreboard import BroadcastServer
+from scoreboard import BroadcastServer, vision_hud
+from hud_reader import DrakeTracker
 from hud_reader import classify, confirm, ICONS, KINDS, PitTracker, stable, digit, DIGITS, region
 
 
@@ -34,6 +35,36 @@ class HudTests(unittest.TestCase):
         self.assertEqual(confirm(row,row,'Earth'), {})
         self.assertEqual(confirm(row,dict(kind='Fire',dragon=111),'Fire'), {})
         self.assertEqual(confirm(row,{},'Fire'), {})
+
+    def test_drake_transition(self):
+        tracker = DrakeTracker()
+        ready = dict(centered=True,kind='Fire')
+        next_spawn = dict(dragon=299,kind='Water')
+        self.assertIsNone(tracker.sample(next_spawn,450))
+        tracker.sample(ready,800)
+        event = tracker.sample(next_spawn,801)
+        self.assertEqual(event['element'],'Fire')
+        self.assertIsNone(event['side'])
+        self.assertIsNone(tracker.sample({},802,True))
+        tracker.sample(ready,800)
+        self.assertIsNone(tracker.sample(next_spawn,801))
+        tracker.sample(ready,902)
+        self.assertIsNone(tracker.sample(next_spawn,925))
+        tracker.sample(ready,930)
+        self.assertIsNone(tracker.sample(dict(dragon=220),931))
+        tracker.sample(dict(centered=True,kind='Elder'),2000)
+        self.assertEqual(tracker.sample(dict(dragon=358),2001)['kind'],'장로')
+
+    def test_priority(self):
+        event = dict(at=600,kind='용',side=None)
+        v = dict(drakeEvent=event)
+        live = dict(replay=False,cue=None)
+        api = dict(feed=[dict(at=599,kind='용',side=1)])
+        self.assertEqual(vision_hud(api,v,live,601)['feed'],api['feed'])
+        self.assertEqual(vision_hud({},v,live,601)['feed'],[event])
+        for state in [dict(live,replay=True),dict(live,cue={'label':'LIVE'})]:
+            self.assertEqual(vision_hud({},v,state,601),dict(vision={}))
+        self.assertNotIn('feed',vision_hud({},v,live,605))
 
     def test_digits(self):
         for n, variants in DIGITS.items():

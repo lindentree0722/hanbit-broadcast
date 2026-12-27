@@ -161,6 +161,42 @@ def confirm(previous, current, prior_kind):
     return values
 
 
+class DrakeTracker:
+    """Infer only a neutral objective event from a continuous timer reset."""
+    def __init__(self):
+        self.high = -1
+        self.reset()
+
+    def reset(self):
+        self.last = self.ready = self.event = None
+
+    def sample(self, values, clock, replay=False):
+        if replay:
+            self.reset()
+            return None
+        if self.last is not None and not 0 <= clock-self.last <= 2:
+            self.reset()
+        self.last = clock
+        if values.get('centered') and values.get('kind') in KINDS:
+            self.ready = (clock, values['kind'])
+        elif self.ready and clock-self.ready[0] > 5:
+            self.ready = None
+        elif self.ready and values.get('dragon'):
+            # The new icon is the NEXT spawn. Keep the old icon for the kill.
+            _, element = self.ready
+            self.ready = None
+            left = values['dragon']
+            if (clock >= 300 and clock > self.high + 10
+                    and (295 <= left <= 300 or 355 <= left <= 360)):
+                self.high = clock
+                self.event = dict(at=clock, side=None, element=element,
+                                  kind='장로' if element == 'Elder' else '용',
+                                  killer='', victim='', left='', right='')
+        if self.event and 0 <= clock-self.event['at'] < 5:
+            return self.event
+        return None
+
+
 def watch(server):
     # Read only a small part of the foreground League window, never save frames.
     import ctypes
@@ -186,19 +222,26 @@ def watch(server):
     prior_kind = None
     tracker = PitTracker()
     reported = None
+    drakes = DrakeTracker()
+    generation = None
     with mss.mss() as screen:
         while not server.stop.wait(.33):
             hwnd = win.GetForegroundWindow()
             cls = ctypes.create_unicode_buffer(128)
             rect, origin = wintypes.RECT(), wintypes.POINT()
             win.GetClassNameW(hwnd,cls,128)
-            snap = server.state.snapshot()
-            if (cls.value != 'RiotWindowClass' or not snap['fresh'] or snap['hidden']
+            snap = server.state.snapshot(include_hud=True)
+            if snap['generation'] != generation:
+                drakes = DrakeTracker()
+                previous, prior_kind = {}, None
+                generation = snap['generation']
+            if (cls.value != 'RiotWindowClass' or not snap['fresh'] or snap['hidden'] or snap['mode'] != 'auto'
                     or not win.GetClientRect(hwnd,ctypes.byref(rect))
                     or not win.ClientToScreen(hwnd,ctypes.byref(origin))):
                 prior_kind = None
                 previous = {}
                 tracker = PitTracker()
+                drakes.reset()
                 server.http.vision = None
                 continue
             x,y,r,b = region(rect.right,rect.bottom)
@@ -212,6 +255,11 @@ def watch(server):
             prior_kind = previous.get('kind')
             if phase:
                 values["pit"] = phase
+            timeline = server.timeline.snapshot()
+            event = drakes.sample(values, snap['frame']['clock'],
+                                  timeline['replay'] or bool(timeline['cue']))
+            if event:
+                values['drakeEvent'] = event
             previous = current
             server.http.vision = (time.monotonic(), snap['frame']['clock'], values)
             if values and values != reported:

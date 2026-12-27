@@ -111,6 +111,11 @@ const value=node=>node.children.at(-1).textContent
  packet.syncTimers={'용':15,'바론':915}
  await ctx.refresh()
  assert.deepEqual(nodes.timers.children.map(value),['00:15','15:15'])
+ packet={score,hud:{feed:[{at:82,kind:'용',element:'Fire',side:null}]},replay:false}
+ await ctx.refresh()
+ assert.equal(value(nodes.feed.children[0]),'화염의 드래곤 처치')
+ assert.equal(nodes.feed.children[0].className.trim(),'event')
+ assert.equal(nodes.main.hidden,false)
  packet=null
  await ctx.refresh()
  assert.equal(nodes.live.hidden,true)

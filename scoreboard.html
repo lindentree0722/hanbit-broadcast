@@ -61,7 +61,9 @@ function alerts(events){
  el('feed').replaceChildren(...events.map(e=>{
   const row=make('div','event '+(e.side==null?'':e.side?'red':'blue'))
   if(e.killer)row.append(art('champion',e.left,''),make('strong','',e.killer))
-  row.append(make('span','action',e.kind==='처치'?'처치':e.kind+' 처치'))
+  const element=drakeNames[e.element]
+  const label=element?(e.element==='Elder'?'장로 드래곤':element+(['Air','Water','Earth','Fire'].includes(e.element)?'의 드래곤':' 드래곤')):e.kind
+  row.append(make('span','action',label==='처치'?'처치':label+' 처치'))
   if(e.victim)row.append(make('strong','',e.victim),art('champion',e.right,''))
   return row
  }))
