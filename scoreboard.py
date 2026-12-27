@@ -97,11 +97,22 @@ def collect(state, stop, reader=read_game, timeline=None):
 def vision_hud(hud, values, effects, clock):
     # Never forward a pending capture alert inside the timer packet.
     result = dict(hud or {}, vision={k:v for k,v in values.items() if k not in ('drakeEvent','seenDragons')})
+    # Suppress conflicting OCR only for slots with an API countdown.
+    # Before 20:00 the same pit also shows grubs and herald.
+    timers = result.get('timers', {})
+    vision = result['vision']
+    if timers.get('바론') is not None:
+        vision.pop('baron', None)
+        if clock >= 1200:
+            vision['pit'] = 'baron'
+    if any(timers.get(name) is not None for name in ('용', '장로')):
+        for key in ('dragon', 'centered', 'kind'):
+            vision.pop(key, None)
     # Separate lower bounds: never sum two feeds describing the same kill.
     if values.get('elderBuff'):
         result.setdefault('elderBuff', values['elderBuff'])
     seen = values.get('seenDragons')
-    if seen:
+    if seen and (result.get('dragons') is None or 'dragons' in result.get('partial', [])):
         api = result.get('dragons') or [[], []]
         if any(len(seen[i]) > len(api[i]) for i in range(2)):
             result['dragons'] = [max(api[i],seen[i],key=len) for i in range(2)]

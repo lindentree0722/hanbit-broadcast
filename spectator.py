@@ -23,6 +23,9 @@ def history(data):
 def complete_history(events):
     # A client may omit GameStart. Only trust totals if the event stream
     # starts at zero with contiguous IDs, or includes the original start.
+    # Spectator joins may restart IDs at zero with a late GameStart.
+    if any(e.get("EventName") == "GameStart" and e["EventTime"] > 5 for e in events):
+        return False
     ids = {e.get("EventID") for e in events if type(e.get("EventID")) is int}
     start = any(e.get('EventName') == 'GameStart' for e in events)
     if ids and min(ids) == 0:
@@ -181,6 +184,7 @@ def extract(data, partial=False):
         if kind in OBJECTIVES and now-at < 5:
             result['feed'].append(dict(at=at, side=side,
                 kind='장로' if kind == 'DragonKill' and dtype == 'Elder' else OBJECTIVES[kind],
+                stolen=kind == 'BaronKill' and str(e.get('Stolen')).lower() == 'true',
                 killer=champion_name(killer), victim=champion_name(victim),
                 left=champion_icon(killer), right=champion_icon(victim)))
     # Reserve space for objective kills during a busy fight.

@@ -112,3 +112,6 @@ Windows 활성 운영창의 지정 키만 GUI 스레드 GetKeyState로 읽는 �
 - 용 SVG 7종, 영혼 강조, 장로 150초. unittest 100건, HUD·전환 및 API/화면 인식 양팀 경계값 테스트 통과.
 - 영혼 6색 마름모 및 미니맵 상단 로고. Python 100건, HUD 6속성·리플레이 5회, 오버레이 검사 통과.
 - 전용 밴픽 및 결과 확정 구현. 105 Python tests 및 JS 장면·HUD 검사. Windows OBS 미검증.
+
+## 2026-12-28 · experiment/live-client-data
+첨부 관전 표본 재생 26:34, 29–24, 바론 353초. 원본 미포함. Python 108개 및 Node 스크립트 4개 통과. Windows/OBS 미검증.
