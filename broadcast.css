@@ -131,3 +131,12 @@ main[hidden] + #heraldHolder{display:none}
 .trend{display:grid;height:4rem;grid-template-rows:1fr 1fr;grid-auto-columns:1fr;background:linear-gradient(transparent 49%,#ffffff70 50%,transparent 51%)}
 .trend i{background:var(--side);max-width:1rem;justify-self:center;width:100%}
 .itemRise.guide{--stack:0;display:grid;place-items:center;opacity:1;color:var(--side);background:#09101bf0;border:.1rem solid currentColor;font-size:.7rem;transform:translate(-50%,-.6rem)}
+
+#comparePanel.compactKda{bottom:15%;width:65rem;padding:.55rem .9rem;animation:showKda .22s ease-out}
+@keyframes showKda{from{opacity:0;transform:translate(-50%,1.3rem)}}
+.compareChamp{display:flex;align-items:center;gap:.3rem;min-width:0}
+.compareChamp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compareChamp .art{width:1.45rem;height:1.45rem;flex:none;border-radius:50%}
+.compareRow b{font-size:1.04rem;font-variant-numeric:tabular-nums;color:#fff}
+.compactKda .compareRow{grid-template-columns:8rem 5.8rem 3rem 1fr;padding:.16rem 0}
+.compactKda .compareItems .art{width:1.72rem;height:1.72rem}

@@ -54,8 +54,18 @@ class Panel:
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
         ttk.Button(outer, text="OBS 장면 관리", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
         from comparison import panel as comparison_panel
-        ttk.Button(outer,text='경기 비교 · 골드',command=lambda:comparison_panel(root,server)).grid(
-            row=17,columnspan=3,sticky='ew',pady=4)
+        def show_kda():
+            try:
+                server.http.compare.show_kda(server)
+            except ValueError as exc:
+                messagebox.showinfo('KDA · 아이템',str(exc),parent=root)
+
+        ttk.Button(outer,text='골드 · 비교',command=lambda:comparison_panel(root,server)).grid(
+            row=17,column=0,sticky='ew',pady=4)
+        ttk.Button(outer,text='KDA · 아이템 표시 (10초)',command=show_kda).grid(
+            row=17,column=1,sticky='ew',padx=6)
+        ttk.Button(outer,text='비교 즉시 닫기',command=server.http.compare.hide).grid(
+            row=17,column=2,sticky='ew')
         self.effects = tk.BooleanVar(root, True)
         ttk.Checkbutton(outer, text="롤 시간 이동 감지 · 전환 효과 및 REPLAY 표시",
                         variable=self.effects, command=lambda: server.timeline.enable(

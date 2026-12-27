@@ -54,18 +54,21 @@ function comparison(data){
  box.hidden=!data
  box.replaceChildren()
  if(!data)return
+ box.classList.toggle('compactKda',!!data.compact)
  const grid=make('div','compareGrid')
  for(const [i,team] of (data.teams||[]).entries()){
   const column=make('div',i?'red':'blue')
   column.append(make('strong','',i?'RED  ·  K/D/A  ·  CS':'BLUE  ·  K/D/A  ·  CS'))
   for(const [j,p] of team.entries()){
    const row=make('div','compareRow')
-   row.append(make('span','',p.champ),make('span','',p.kda),make('span','',String(p.cs)))
+   const champ=make('div','compareChamp')
+   champ.append(art('champion',p.icon,''),make('span','',p.champ))
+   row.append(champ,make('b','',p.kda),make('span','',String(p.cs)))
    const items=make('div','compareItems')
    for(const id of p.items)items.append(art('item',String(id),'◆'))
    row.append(items)
    const other=data.teams[1-i][j]
-   if(p.role&&p.role===other.role&&p.gold!=null&&other.gold!=null)
+   if(!data.compact&&p.role&&p.role===other.role&&p.gold!=null&&other.gold!=null)
     row.append(make('small','',(p.gold>=other.gold?'+':'')+(p.gold-other.gold)+' G'))
    column.append(row)
   }
