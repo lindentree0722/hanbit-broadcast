@@ -14,56 +14,72 @@ def icon_id(name):
     return name if isinstance(name, str) and re.fullmatch('[A-Za-z0-9]{1,40}', name) else ''
 
 
+def history(data):
+    group = data.get('events')
+    if not isinstance(group, dict):
+        return []
+    records = group.get('Events')
+    return [e for e in records if isinstance(e, dict) and number(e.get('EventTime'))] if isinstance(records, list) else []
+
+
+def complete_history(events):
+    # A client may omit GameStart. Only trust totals if the event stream
+    # starts at zero with contiguous IDs, or includes the original start.
+    ids = {e.get("EventID") for e in events if type(e.get("EventID")) is int}
+    start = any(e.get('EventName') == 'GameStart' for e in events)
+    if ids and min(ids) == 0:
+        return max(ids) == len(ids)-1
+    return start
+
+
 def extract(data):
     now = data['gameData']['gameTime']
     lookup, gold = {}, [0, 0]
     for side, team in enumerate(SIDES):
         rows = [p for p in data['allPlayers'] if p['team'] == team]
         for p in rows:
-            champ = p.get('championName', '')[:24]
-            icon = icon_id(p.get('rawChampionName', '').split('_')[-1])
+            champ = (p.get('championName') or '')[:24]
+            icon = icon_id((p.get('rawChampionName') or '').split('_')[-1])
             row = dict(name=champ, icon=icon, side=side)
             for key in ('summonerName','riotId','riotIdGameName'):
                 name = p.get(key)
-                if name:
-                    if name in lookup and lookup[name] is not row:
-                        lookup[name] = None
-                    else:
-                        lookup[name] = row
+                if isinstance(name, str) and name:
+                    for alias in (name, name.partition('#')[0]):
+                        alias = alias.casefold()
+                        lookup[alias] = row if lookup.get(alias, row) is row else None
             value = p.get('totalGold')
             if gold[side] is not None:
                 gold[side] = gold[side]+value if number(value) else None
     result = dict(gold=gold, feed=[], timers={}, dragons=None, towers=None)
-    events = (data.get('events') or {}).get('Events')
-    if not isinstance(events, list) or not any(isinstance(e,dict) and e.get('EventName')=='GameStart' for e in events):
-        # Partial logs can still drive kill notifications, but not objective history.
-        if not isinstance(events, list):
-            return result
-        complete = False
-    else:
-        complete = True
+    events = [e for e in history(data) if e['EventTime'] <= now]
+    complete = complete_history(events)
     dragons, towers = [[], []], [0, 0]
     dragon, baron, elder = 300, 1200, False
     seen = set()
-    for e in sorted((e for e in events if isinstance(e,dict) and number(e.get('EventTime')) and e['EventTime']<=now), key=lambda e:e['EventTime']):
+    tower_known = True
+    for e in sorted(events, key=lambda e: e['EventTime']):
         kind, at = e.get('EventName'), e['EventTime']
-        ident = e.get('EventID', (kind,at,e.get('VictimName')))
+        ident = e.get('EventID')
+        if type(ident) is not int:
+            ident = (kind, at, e.get('VictimName'), e.get('TurretKilled'), e.get('KillerName'))
         if ident in seen:
             continue
         seen.add(ident)
-        killer = lookup.get(e.get('KillerName'))
-        victim = lookup.get(e.get('VictimName'))
+        killer = lookup.get(str(e.get('KillerName', '')).casefold())
+        victim = lookup.get(str(e.get('VictimName', '')).casefold())
         side = killer['side'] if killer else None
+        if side is None:
+            side = {'ORDER': 0, 'CHAOS': 1, 100: 0, 200: 1}.get(e.get('KillerTeam'))
         if kind == 'TurretKilled':
-            turret = e.get('TurretKilled','')
-            if turret.startswith(('Turret_T1_', 'Turret_T2_')):
-                towers[int(turret.startswith('Turret_T1_'))] += 1
+            turret = str(e.get('TurretKilled', '')).upper()
+            if turret.startswith(('TURRET_T1_', 'TURRET_T2_')):
+                towers[int(turret.startswith('TURRET_T1_'))] += 1
             elif side is not None:
                 towers[side] += 1
             else:
-                result['unknownTower'] = True
+                tower_known = False
         if kind == 'DragonKill':
-            dtype = e.get('DragonType','')
+            dtype = str(e.get('DragonType') or '').title()
             if dtype == 'Elder':
                 elder = True
             elif side is None:
@@ -75,15 +91,22 @@ def extract(data):
         if kind == 'BaronKill':
             baron = at+360
         if kind in OBJECTIVES and now-at < 5:
-            result['feed'].append(dict(at=at, side=side, kind='장로' if e.get('DragonType')=='Elder' else OBJECTIVES[kind],
+            result['feed'].append(dict(at=at, side=side,
+                kind='장로' if kind == 'DragonKill' and dtype == 'Elder' else OBJECTIVES[kind],
                 killer=killer['name'] if killer else '', victim=victim['name'] if victim else '',
                 left=killer['icon'] if killer else '', right=victim['icon'] if victim else ''))
     result['feed'] = result['feed'][-4:][::-1]
+    if complete:
+        result['dragons'] = dragons
+        result['towers'] = towers if tower_known else None
+    # A Baron or Elder kill gives a known interval even with a partial log.
+    # Only show it if history is complete or the corresponding kill is present.
     if not complete:
-        return result
-    result['dragons'] = dragons
-    result['towers'] = None if result.pop('unknownTower',False) else towers
-    for title, deadline in [('장로' if elder else '용',dragon), ('바론',baron)]:
-        if deadline and deadline>now:
+        if not any(e.get('EventName') == 'BaronKill' for e in events):
+            baron = None
+        if not elder:
+            dragon = None
+    for title, deadline in [('장로' if elder else '용', dragon), ('바론', baron)]:
+        if deadline and deadline > now:
             result['timers'][title] = math.ceil(deadline-now)
     return result

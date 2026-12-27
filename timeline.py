@@ -16,7 +16,11 @@ def playback():
         if response.status != 200:
             raise ValueError("playback unavailable")
         data = json.loads(response.read(8192))
-        return data["time"], data.get("seeking") is True
+        sample = (data["time"], data.get("seeking") is True)
+        length = data.get("length")
+        if type(length) in (int, float) and 0 < length <= 86400:
+            return (*sample, "replay", length)
+        return sample
     finally:
         conn.close()
 
@@ -33,6 +37,10 @@ class Timeline:
         self.source = None
         self.last = self.anchor = self.early = None
         self.was_seeking = False
+        self.rewinds = 0
+        self.distance = 0
+        self.pending_return = None
+        self.last_length = self.edge_gap = None
         self.cue = None
         self.last_jump = -math.inf
 
@@ -41,7 +49,7 @@ class Timeline:
             self.enabled = enabled
             self.clear()
 
-    def sample(self, position, seeking=False, source="replay"):
+    def sample(self, position, seeking=False, source="replay", length=None):
         if type(position) not in (int, float) or not math.isfinite(position) or not 0 <= position <= 86400:
             raise ValueError("invalid timeline")
         with self.lock:
@@ -56,6 +64,7 @@ class Timeline:
                 self.source = source
                 self.last = None
                 self.early = None
+            previous_length, self.last_length = self.last_length, length
             previous = self.last
             self.last = (position, now)
             rising = seeking and not self.was_seeking
@@ -71,12 +80,34 @@ class Timeline:
             if backward:
                 if self.anchor is None:
                     self.anchor = (old, stamp)
+                    self.rewinds = 0
+                    self.distance = 0
+                    # Only use the available playback boundary if we started
+                    # close to it. File duration is not a live clock.
+                    self.edge_gap = (previous_length - old if previous_length is not None
+                                     and 0 <= previous_length - old <= 5 else None)
+                self.rewinds += 1
+                self.distance += old - position
+                self.pending_return = None
                 self.commit("REPLAY", now)
             elif self.anchor:
                 start, at = self.anchor
-                # Estimate the original 1x timeline. A partial skip is not a return.
-                if position >= start + now - at - 1.5 and not seeking:
-                    self.anchor = None
+                # Wall time alone drifts while the observer buffers or pauses.
+                # Track discontinuities, never count normal 1x playback as a seek.
+                jump = position - old - (now - stamp)
+                if jump >= 2:
+                    self.distance = max(0, self.distance - (position - old))
+                    if (self.distance <= 2 or self.rewinds == 1) and position >= start - 2:
+                        self.pending_return = now
+                near_edge = (self.edge_gap is not None and length is not None
+                             and length >= start and position >= start - 1
+                             and 0 <= length - position <= self.edge_gap + 1)
+                caught_up = position >= start + now - at - 1.5
+                if (near_edge or caught_up) and self.pending_return is None:
+                    self.pending_return = now
+                if self.pending_return is not None and (not seeking or now - self.pending_return >= .75):
+                    self.anchor = self.pending_return = None
+                    self.distance = 0
                     self.commit("LIVE", now)
             if self.early is not None and now - self.early > 1.25:
                 self.early = None
@@ -99,7 +130,7 @@ class Timeline:
         except (OSError, ValueError):
             pass
 
-    def snapshot(self):
+    def snapshot(self, include_position=False):
         with self.lock:
             now = self.clock()
             if not self.last or now - self.last[1] > 2:
@@ -109,7 +140,10 @@ class Timeline:
                 serial, label, start = self.cue
                 if now - start < 1.2:
                     cue = dict(id=serial, label=label, age=round((now-start)*1000))
-            return {"replay": self.anchor is not None, "cue": cue}
+            state = {"replay": self.anchor is not None, "cue": cue}
+            if include_position:
+                state["position"] = self.last[0]
+            return state
 
 
 def monitor(timeline, stop, read=playback):

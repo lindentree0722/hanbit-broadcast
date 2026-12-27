@@ -2,19 +2,19 @@
 <style>body{visibility:hidden}</style>
 <link rel="stylesheet" href="/broadcast.css">
 <aside id="badge" hidden>REPLAY</aside>
-<div id="curtain"><article><strong>HANBIT 2026<em></em></strong></article></div>
+<div id="curtain"><article><strong><img class="crest" src="/anseong.webp" alt="안성고">한빛제 E-Sports 대회<em></em></strong></article></div>
 <main class="bar match" hidden>
- <span></span><i id="gold0"></i><b></b><section><small></small><time></time></section><b></b><i id="gold1"></i><span></span>
- <div id="obj0"></div><div id="obj1"></div>
+ <span id="left"></span><i id="gold0"></i><b id="blue"></b><div id="versus"></div><b id="red"></b><i id="gold1"></i><span id="right"></span>
+ <div id="obj0"></div><time id="clock"></time><div id="obj1"></div>
 </main>
-<div id="brand" hidden><img src="/anseong.webp" alt=""><div>한빛제<br>E-Sports 대회</div></div>
+<div id="brand" hidden><img class="crest" src="/anseong.webp" alt="안성고"><div>한빛제 E-Sports 대회</div></div>
 <div id="live" hidden><div id="timers"></div><div id="feed"></div></div>
 <script>
 const board=document.querySelector('main')
 const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')
 let last=0,watchdog
 function effect(cue,replay){
- badge.hidden=!replay
+ badge.hidden=!replay||cue?.label==='LIVE'
  if(!cue){curtain.className='';last=0;return}
  curtain.querySelector('em').textContent=cue.label==='SEEK'?'E-SPORTS':cue.label
  if(cue.id===last)return
@@ -57,29 +57,70 @@ function alerts(events){
   return row
  }))
 }
-const dragons={Air:'바람',Earth:'대지',Fire:'화염',Water:'바다',Hextech:'마공',Chemtech:'화공'}
+// Static artwork only. Match text is inserted with textContent.
+const symbols={
+ tower:['#e8ebf0','M4 2h4v4h2V2h4v4h2V2h4v7l-3 2 1 8h2v3H4v-3h2l1-8-3-2z'],
+ Fire:['#ff6344','M12 1c1 6 8 8 8 13a8 8 0 1 1-16 0c0-3 2-6 4-8l1 5zM12 12l-3 5 3 4 3-4z'],
+ Water:['#47dff6','M12 1Q4 11 4 15a8 8 0 0 0 16 0Q20 11 12 1ZM7 14q1 5 7 5-7 2-7-5Z'],
+ Earth:['#e0ac6d','M1 19l7-12 3 5-4 7zM10 19l6-16 7 16z'],
+ Air:['#c9e6f5','M2 8Q17-3 19 6Q19 10 9 11Q17 8 15 6Q13 4 2 8ZM1 14Q6 9 11 12T23 8Q19 17 11 15T1 14ZM4 17Q10 20 20 16Q10 27 4 17Z'],
+ Hextech:['#a78cff','M13 1 3 14h7l-1 9 12-14h-8z'],
+ Chemtech:['#a8de43','M8 2h8v3h-1v5l7 10-1 2H3l-1-2 7-10V5H8zM11 5v6l-3 5 8-1-3-4V5z'],
+ drake:['#52e5cc','M2 2l8 5h4l8-5-3 10 2 3-6 7H9l-6-7 2-3zM6 10l5 3-1 3zM18 10l-5 3 1 3z'],
+ baron:['#ba89ff','M1 3l7 5 4-7 4 7 7-5-4 13-7 7-7-7zM5 9l6 3-2 4zM19 9l-6 3 2 4z'],
+ swords:['#eaeef4','M2 2l5 1 13 15 2 2-2 2-2-2L3 7zM22 2l-5 1-5 6 3 3 6-5zM9 12l3 3-8 7-2-2z']
+}
+function symbol(key){
+ const [color,path]=Object.hasOwn(symbols,key)?symbols[key]:symbols.drake
+ const node=make('i','symbol')
+ node.innerHTML='<svg viewBox="0 0 24 24" fill="'+color+'" aria-hidden="true"><path fill-rule="evenodd" d="'+path+'"/></svg>'
+ return node
+}
+function objectives(i,h){
+ const types=h?.dragons?.[i], towers=h?.towers?.[i]
+ const tower=make('div','tower')
+ tower.append(symbol('tower'),make('strong','',towers??'—'))
+ const drakes=make('div','drakes')
+ if(types?.length) for(const key of types.slice(0,4))drakes.append(symbol(key))
+ else drakes.append(symbol('drake'))
+ drakes.append(make('strong','',types?.length??'—'))
+ el('obj'+i).replaceChildren(tower,drakes)
+}
+let statsKey='',timersKey=''
 function paint(data,h,replay){
  const [left,right,stage]=data.labels
- const values=[left,data.blue_kills,stage,fmt(data.clock),data.red_kills,right]
- board.querySelectorAll('span,b,small,time').forEach((node,i)=>{
-  if(node.textContent!==String(values[i])){
-   node.textContent=values[i]
-   if(node.tagName==='SPAN')node.classList.toggle('compact',node.textContent.length>8)
+ board.title=stage
+ for(const [id,value] of Object.entries({left,right,blue:data.blue_kills,red:data.red_kills,clock:fmt(data.clock)})){
+  const node=el(id)
+  if(node.textContent!==String(value)){
+   node.textContent=value
+   if(id==='left'||id==='right')node.classList.toggle('compact',value.length>8)
   }
- })
+ }
  board.hidden=false
  el('brand').hidden=false
  el('live').hidden=!h||replay
- for(let i=0;i<2;i++){
-  const gold=h?.gold[i]
-  el('gold'+i).textContent=gold==null?'':(gold/1000).toFixed(1)+'K'
-  const types=h?.dragons?.[i]||[]
-  const parts=[h?.towers?'포탑 '+h.towers[i]:'',types.length?'용 '+types.map(t=>dragons[t]||'◆').join(' · '):''].filter(Boolean)
-  el('obj'+i).textContent=(i?parts.reverse():parts).join('     ')
+ const stats=JSON.stringify([h?.gold,h?.towers,h?.dragons])
+ if(statsKey!==stats){
+  statsKey=stats
+  el('versus').replaceChildren(symbol('swords'))
+  for(let i=0;i<2;i++){
+   const gold=h?.gold?.[i]
+   el('gold'+i).textContent=gold==null?'—':(gold/1000).toFixed(1)+'K'
+   objectives(i,h)
+  }
  }
  if(!h||replay){alerts([]);return}
  alerts(h.feed.filter(e=>e.at>seenUntil))
- el('timers').replaceChildren(...Object.entries(h.timers).map(([k,t])=>make('div',k==='바론'?'baron':'dragon',k+'  '+fmt(t))))
+ const timers=JSON.stringify(h.timers)
+ if(timersKey!==timers){
+  timersKey=timers
+  el('timers').replaceChildren(...Object.entries(h.timers).map(([k,t])=>{
+   const chip=make('div',k==='바론'?'baron':'dragon')
+   chip.append(symbol(k==='바론'?'baron':'drake'),make('strong','',k),make('time','',fmt(t)))
+   return chip
+  }))
+ }
 }
 let previous='',wasReplay=false
 async function refresh(){

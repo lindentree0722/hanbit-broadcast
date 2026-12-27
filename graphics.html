@@ -10,8 +10,8 @@ main{height:100vh;padding:0 8rem;display:grid;align-items:center;background:
 header,footer{position:absolute;left:8rem;right:8rem;display:flex;justify-content:space-between;align-items:center;letter-spacing:.12em}
 header{top:3rem;padding-bottom:1rem;border-bottom:1px solid #ffffff30}
 footer{bottom:3rem;border-top:1px solid #ffffff30;padding-top:1rem;color:#a8b4c2;font-size:.86rem}
-.brand{font:italic 900 1.45rem Arial;letter-spacing:.03em}
-.mark{display:inline-block;margin-right:.7rem;background:#31a02d;border-right:.26rem solid #ffcb00;padding:.14rem .55rem;transform:skew(-15deg)}
+.brand{display:flex;align-items:center;gap:.8rem;font-size:1.42rem;letter-spacing:-.02em}
+.brand .crest{width:3.25rem}
 .stage,.eyebrow{color:var(--gold)}
 #content{min-width:0}
 h1,h2,p{margin:0;overflow-wrap:anywhere}
@@ -47,8 +47,8 @@ h2{font-size:2.3rem}
 .demo{position:absolute;right:0;top:0;background:var(--gold);color:var(--ink);padding:.5rem}
 .trans main{display:none}
 </style></head><body>
-<main><header><div class="brand"><span class="mark">H</span> HANBIT E-SPORTS</div><span class="stage" id="stage"></span></header><div id="content"></div><footer><span>2026 HANBIT FESTIVAL</span><span>LEAGUE OF LEGENDS</span></footer></main>
-<div class="demo" hidden>TEST / 예시 데이터</div><div id="curtain" class="transition" hidden><article><strong>HANBIT 2026<em>REPLAY</em></strong></article></div>
+<main><header><div class="brand"><img class="crest" src="/anseong.webp" alt="안성고">한빛제 E-Sports 대회</div><span class="stage" id="stage"></span></header><div id="content"></div><footer><span>2026 HANBIT FESTIVAL</span><span>LEAGUE OF LEGENDS</span></footer></main>
+<div class="demo" hidden>TEST / 예시 데이터</div><div id="curtain" class="transition" hidden><article><strong><img class="crest" src="/anseong.webp" alt="안성고">한빛제 E-Sports 대회<em>REPLAY</em></strong></article></div>
 <script>
 'use strict';
 const q=new URLSearchParams(location.search),screen=q.get('screen')||'waiting',demo=q.get('demo')==='1';

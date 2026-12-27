@@ -39,25 +39,35 @@ body{visibility:visible;margin:0;overflow:hidden}
 @keyframes clear{100%{visibility:hidden}}
 
 /* Match HUD. Keep the central fight, selected player and minimap unobstructed. */
-.match{position:relative;width:47rem;grid-template-columns:1fr 5rem 3rem 5rem 3rem 5rem 1fr;
- grid-template-rows:3.05rem 1.65rem;background:linear-gradient(#07090bf7 3.05rem,#07090bcc 3.05rem)}
-.match span{line-height:3.05rem;padding:0 .5rem;background:none!important;box-shadow:inset .27rem 0 var(--side)}
-.match span:last-of-type{--side:var(--red);box-shadow:inset -.27rem 0 var(--side)}
-.match b,.match b:last-of-type{color:white;font-size:1.8rem}
-.match i{font:800 1.08rem Arial;color:#ebdfc8}
-.match section{display:contents}
-.match small{grid-area:1/4;font-size:.84rem}
-.match time{grid-area:2/4;font-size:1.18rem}
-.match [id^=obj]{grid-row:2;white-space:pre;font-size:.79rem;color:#ced6db;padding-inline:1rem}
-#obj0{grid-column:1/4;text-align:right}
-#obj1{grid-column:5/8;text-align:left}
-#badge{top:4.7rem}
-#brand{position:fixed;left:0;bottom:0;width:14.5rem;height:5rem;background:#050807;display:flex;align-items:center;gap:.5rem;font-size:1.06rem;line-height:1.25}
-#brand img{height:100%;clip-path:circle(49%)}
-#timers,#feed{position:fixed;display:flex;gap:.25rem}
-#timers{top:.55rem;left:.45rem;font-size:1.12rem;font-variant-numeric:tabular-nums}
-#timers div{padding:.44rem .65rem;background:#050807ed;white-space:pre;border-left:.22rem solid #48e3ce}
-#timers .baron{border-color:#be88ff}
+.crest{display:block;aspect-ratio:1;object-fit:contain;clip-path:circle(49%)}
+.draft b{display:flex;align-items:center;justify-content:center;gap:.6rem}
+.draft .crest{width:2.65rem}
+#curtain .crest{width:8rem;margin:0 auto .9rem}
+#curtain strong{letter-spacing:.04em}
+.match{width:47rem;margin:.65rem auto 0;grid-template-columns:minmax(0,1fr) 5.1rem 3.2rem 3.8rem 3.2rem 5.1rem minmax(0,1fr);
+ grid-template-rows:3.1rem 2.15rem;background:linear-gradient(#07090bf7 3.1rem,#07090bdc 3.1rem);
+ box-shadow:0 0 0 1px #ffffff30;font-variant-numeric:tabular-nums}
+.match span{line-height:3.1rem;padding:0 .6rem;background:none!important;box-shadow:inset .31rem 0 var(--side);font-size:1.43rem;letter-spacing:-.035em}
+.match span:last-of-type{--side:var(--red);box-shadow:inset -.31rem 0 var(--side)}
+.match b,.match b:last-of-type{color:white;font-size:1.94rem;letter-spacing:-.05em}
+.match>i{font:800 1.15rem Arial;color:#e8e5dd}
+.match time{grid-area:2/4;display:grid;place-items:center;font:900 1.25rem Arial;letter-spacing:-.04em;border-top:1px solid #ffffff36;height:100%}
+.symbol{display:inline-flex;flex:none;width:1.17rem;height:1.17rem}
+.symbol svg{width:100%;height:100%}
+#versus{display:grid;place-items:center}
+#versus .symbol{width:1.45rem;height:1.45rem}
+.match [id^=obj]{height:100%;border-top:1px solid #ffffff36;display:flex;align-items:center;justify-content:space-between;padding:0 2.1rem 0 3.2rem;font:900 1.13rem Arial}
+#obj0{grid-area:2/1/3/4}
+#obj1{grid-area:2/5/3/8;padding:0 3.2rem 0 2.1rem}
+.tower,.drakes{display:flex;gap:.35rem;align-items:center}
+#obj1,#obj1 .drakes,#obj1 .tower{flex-direction:row-reverse}
+#badge{top:5.9rem;z-index:2;padding:.2rem 1.55rem;background:linear-gradient(120deg,#f5bd36,#ffeb9c,#e8ad24);font:italic 900 1.13rem Arial;color:#14100a;clip-path:polygon(0 0,100% 0,88% 100%,12% 100%)}
+#brand{position:fixed;left:0;bottom:0;width:18rem;height:4.6rem;background:#050807;display:flex;align-items:center;gap:.5rem;font-size:1.16rem;letter-spacing:-.04em}
+#brand img{width:4.45rem}
+#timers,#feed{position:fixed;display:flex;gap:.4rem}
+#timers{top:.85rem;left:1rem;font-size:1.03rem;font-variant-numeric:tabular-nums}
+#timers div{display:flex;align-items:center;gap:.4rem;padding:.38rem .55rem;background:#050807ef;border:1px solid #ffffff40;border-radius:.18rem}
+#timers time{font:900 1.16rem Arial}
 #feed{right:.6rem;top:7.5rem;flex-direction:column;align-items:flex-end}
 .blue{--side:var(--blue)}.red{--side:var(--red)}
 .event{display:flex;gap:.45rem;align-items:center;background:#070b10ee;padding:.25rem .4rem;font-size:.9rem;border-right:.24rem solid var(--side,#ccc)}

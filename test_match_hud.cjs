@@ -1,35 +1,66 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const html=fs.readFileSync(__dirname+'/scoreboard.html','utf8')
 const nodes={}
 class Element {
  constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.classList={add(){},toggle(){}}}
- set id(v){nodes[v]=this}
  append(...children){this.children.push(...children)}
  replaceChildren(...children){this.children=children}
- querySelectorAll(){return []}
+ querySelector(selector){return nodes[selector]}
 }
-const doc={querySelector:s=>nodes[s]??=new Element('div'),getElementById:k=>nodes[k]??=new Element('div'),createElement:t=>new Element(t)}
-const src=fs.readFileSync(__dirname+'/scoreboard.html','utf8').split('<script>')[1].split('</script>')[0]
+for(const [,tag,id] of html.matchAll(/<(\w+) [^>]*?id="([^"]+)"/g)) nodes[id]=new Element(tag)
+nodes.main=new Element('main')
+nodes.em=new Element('em')
+const doc={querySelector:s=>nodes[s.replace(/^#/,'')],getElementById:k=>nodes[k],createElement:t=>new Element(t)}
+const src=html.split('<script>')[1].split('</script>')[0]
 const score={clock:82,labels:['A','B','Final'],blue_kills:1,red_kills:0}
 const hud={gold:[null,null],towers:[0,0],dragons:[[],[]],feed:[{kind:'처치',side:0,at:81}],timers:{용:218}}
 let packet={score,hud,replay:false}
-const ctx={document:doc,Image:class{},setTimeout(){},clearTimeout(){},AbortController,fetch:async()=>({ok:true,text:async()=>JSON.stringify(packet)})}
+const ctx={document:doc,Image:class{},setTimeout(){},clearTimeout(){},AbortController,fetch:async()=>({ok:!!packet,text:async()=>JSON.stringify(packet)})}
 vm.runInNewContext(src.slice(0,src.lastIndexOf('refresh()')),ctx)
+const value=node=>node.children.at(-1).textContent
 ;(async()=>{
  await ctx.refresh()
  assert.equal(nodes.lineup,undefined)
  assert.equal(nodes.brand.hidden,false)
  assert.equal(nodes.feed.children.length,1)
- assert.equal(nodes.timers.children[0].textContent,'용  03:38')
- packet={score,hud:null,replay:true}
+ assert.equal(value(nodes.timers.children[0]),'03:38')
+ assert.equal(nodes.gold0.textContent,'—')
+ assert.equal(value(nodes.obj0.children[0]),0)
+ assert.equal(value(nodes.obj0.children[1]),0)
+ hud.towers=[6,8]
+ hud.gold=[72400,75100]
+ hud.dragons=[['Fire','Air','Earth','Chemtech'],['Water','Hextech']]
+ hud.timers={장로:198,바론:358}
  await ctx.refresh()
- assert.equal(nodes.live.hidden,true)
- packet={score,hud,replay:false}
+ assert.equal(nodes.gold0.textContent,'72.4K')
+ assert.equal(value(nodes.obj1.children[0]),8)
+ assert.equal(value(nodes.obj0.children[1]),4)
+ assert.equal(nodes.obj0.children[1].children.length,5)
+ assert.equal(nodes.timers.children[0].children[1].textContent,'장로')
+ assert.equal(value(nodes.timers.children[1]),'05:58')
+ for(let i=1;i<=5;i++){
+  packet={score,hud,replay:true,cue:{label:'REPLAY',age:5,id:2*i}}
+  await ctx.refresh()
+  assert.equal(nodes.live.hidden,true)
+  assert.equal(nodes.badge.hidden,false)
+  assert.equal(value(nodes.obj0.children[0]),6)
+  packet={score,hud,replay:false,cue:{label:'LIVE',age:5,id:2*i+1}}
+  await ctx.refresh()
+  assert.equal(nodes.badge.hidden,true)
+  assert.equal(nodes.live.hidden,false)
+  assert.equal(nodes.feed.children.length,0)
+ }
+ packet={score,hud:null,replay:false}
  await ctx.refresh()
- assert.equal(nodes.live.hidden,false)
- assert.equal(nodes.feed.children.length,0)
- packet={score:null,hud:null,replay:false}
+ assert.equal(value(nodes.obj1.children[0]),'—')
+ assert.equal(value(nodes.obj0.children[1]),'—')
+ packet={score:null,hud:null,replay:true}
  await ctx.refresh()
  assert.equal(nodes.brand.hidden,true)
+ assert.equal(nodes.badge.hidden,false)
+ packet=null
+ await ctx.refresh()
  assert.equal(nodes.live.hidden,true)
- console.log('Match HUD OK')
+ assert.equal(nodes.badge.hidden,true)
+ console.log('Match HUD, missing fields and 5 replay cycles OK')
 })()

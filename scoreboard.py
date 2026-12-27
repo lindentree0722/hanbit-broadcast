@@ -6,7 +6,7 @@ import math
 import ssl
 import threading
 import time
-from spectator import extract
+from spectator import extract, history, complete_history
 from timeline import Timeline, monitor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -31,24 +31,37 @@ def parse(data):
                 red_kills=sum(teams["CHAOS"]))
 
 
-def read_game():
+def _read_api(endpoint, timeout):
     # Only the self-signed local client. No proxies, redirects or credentials.
-    conn = http.client.HTTPSConnection("127.0.0.1", 2999, timeout=1,
+    conn = http.client.HTTPSConnection("127.0.0.1", 2999, timeout=timeout,
                                       context=ssl._create_unverified_context())
     try:
-        conn.request("GET", "/liveclientdata/allgamedata")
+        conn.request("GET", "/liveclientdata/" + endpoint)
         response = conn.getresponse()
         if response.status != 200:
             raise ValueError("client unavailable")
-        data = json.loads(response.read(4194304))
-        frame = parse(data)
-        try:
-            frame["hud"] = extract(data)
-        except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
-            pass  # Bad optional telemetry must never interrupt the score.
-        return frame
+        return json.loads(response.read(4194304))
     finally:
         conn.close()
+
+
+def read_game():
+    data = _read_api("allgamedata", 1)
+    frame = parse(data)
+    events = history(data)
+    if not complete_history(events):
+        try:
+            extra = _read_api("eventdata", .3)
+            full = history({"events": extra})
+            if complete_history(full) and len(full) >= len(events):
+                data["events"] = extra
+        except (OSError, http.client.HTTPException, ValueError, TypeError):
+            pass
+    try:
+        frame["hud"] = extract(data)
+    except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
+        pass  # Optional telemetry must never interrupt the score.
+    return frame
 
 
 def collect(state, stop, reader=read_game, timeline=None):
@@ -93,9 +106,19 @@ class Board(BaseHTTPRequestHandler):
         elif path == "/overlay":
             state = self.server.broadcast
             snap = state.snapshot(include_hud=True)
-            effects = self.server.timeline.snapshot() if not snap["hidden"] else {"cue": None, "replay": False}
-            hud = None if effects["replay"] else snap["hud"]
-            body = json.dumps(dict(score=snap["output"], hud=hud, **effects)).encode()
+            effects = self.server.timeline.snapshot(include_position=True) if not snap["hidden"] else {"cue": None, "replay": False}
+            position = effects.pop("position", None)
+            score, hud = snap["output"], snap["hud"]
+            # Both clocks must agree after a seek. A delayed stats poll may
+            # still describe the other side of the transition.
+            returning = (effects["cue"] or {}).get("label") == "LIVE"
+            if effects["replay"] or (returning and snap["mode"] == "auto"):
+                if (snap["mode"] != "auto" or not score or position is None
+                        or abs(score["clock"] - position) > 2):
+                    score = hud = None
+                elif effects["replay"] and hud:
+                    hud = dict(hud, feed=[], timers={})
+            body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":
             data = self.server.broadcast.snapshot()["output"]

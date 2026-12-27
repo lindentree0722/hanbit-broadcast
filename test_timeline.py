@@ -38,6 +38,31 @@ class TimelineTests(unittest.TestCase):
         self.assertTrue(self.step(.3, 85)["replay"])
         self.assertFalse(self.step(.3, 101)["replay"])
 
+    def test_return_after_buffer_delay_then_repeat(self):
+        # The return seek lands back on the original frame, behind wall time.
+        for _ in range(3):
+            self.step(.2, 85)
+            for _ in range(6):
+                self.assertTrue(self.step(1, 85)["replay"])
+            result = self.step(.1, 100)
+            self.assertFalse(result['replay'])
+            self.assertEqual(result['cue']['label'], 'LIVE')
+
+    def test_seek_finishes_after_jump(self):
+        self.step(.2,85)
+        for t in range(86,92):
+            self.step(1,t)
+        self.step(.2,100,True)
+        self.assertFalse(self.step(.1,100.1)['replay'])
+
+    def test_partial_seek_cannot_end_replay_after_two_rewinds(self):
+        self.step(.1,85)
+        self.step(.1,70)
+        for t in range(71,87):
+            self.step(1,t)
+        self.assertTrue(self.step(.2,101)['replay'])
+        self.assertFalse(self.step(.2,116)['replay'])
+
     def test_small_jitter_and_no_direction(self):
         self.assertIsNone(self.step(.1, 99)["cue"])
         self.step(.1, 100, True)
@@ -52,10 +77,37 @@ class TimelineTests(unittest.TestCase):
         self.t.enable(False)
         self.assertIsNone(self.step(.1, 1)["cue"])
 
+    def test_edge_and_stuck_seeking(self):
+        self.step(.1,85)
+        self.step(.1,100,True)
+        self.assertFalse(self.step(.8,100,True)['replay'])
+        self.t.sample(100, length=101)
+        self.t.sample(85, length=101)
+        for _ in range(4):
+            self.now += 1
+            self.t.sample(85, length=101)
+        self.t.sample(99, length=101)
+        self.assertFalse(self.t.snapshot()['replay'])
+
     def test_source_priority(self):
         self.assertFalse(self.step(.1, 65, source="game")["replay"])
         self.step(3, 100, source="game")
         self.assertTrue(self.step(.5, 85, source="game")["replay"])
+
+    def test_playback_boundary(self):
+        with patch("timeline.http.client.HTTPSConnection") as connect:
+            res = connect.return_value.getresponse.return_value
+            res.status = 200
+            res.read.return_value = b'{"time": 100, "length": 101, "seeking":false}'
+            self.t.sample(*playback())
+            self.t.sample(85, length=101)
+            for _ in range(5):
+                self.now += 1
+                self.t.sample(85, length=101)
+            # Catch up in small steps instead of a single large seek.
+            for i in range(86,100):
+                self.t.sample(i, length=101)
+            self.assertFalse(self.t.snapshot()['replay'])
 
     def test_only_get(self):
         with patch("timeline.http.client.HTTPSConnection") as connect:
