@@ -2,7 +2,7 @@ import json
 import unittest
 from urllib.request import urlopen
 from scoreboard import BroadcastServer
-from spectator import extract, Cooldowns
+from spectator import extract
 
 
 class SpectatorTest(unittest.TestCase):
@@ -29,7 +29,7 @@ class SpectatorTest(unittest.TestCase):
         self.assertEqual([x['kind'] for x in hud['feed']],['처치','바론','용'])
         self.assertEqual(hud['feed'][0]['victim'],'champ6')
         self.assertNotIn('private',json.dumps(hud))
-        self.assertEqual(hud['players'][0]['icon'],'Ahri')
+        self.assertEqual(hud['feed'][0]['left'],'Ahri')
         self.assertEqual(hud['gold'],[None,None])
         self.data['gameData']['gameTime']=1305
         self.assertFalse(extract(self.data)['feed'])
@@ -42,12 +42,10 @@ class SpectatorTest(unittest.TestCase):
         self.data['gameData']['gameTime']=710
         self.assertEqual(extract(self.data)['timers']['용'],290)
 
-    def test_cooldowns(self):
-        c=Cooldowns()
-        c.enter(0,100,3,'R',30)
-        self.assertEqual(c.read(0,111),{'3R':19})
-        self.assertEqual(c.read(0,130),{})
-        self.assertEqual(c.read(1,111),{})
+    def test_no_player_panel(self):
+        hud = extract(self.data)
+        self.assertNotIn('players', hud)
+        self.assertNotIn('cds', hud)
 
     def test_overlay(self):
         server=BroadcastServer(port=0,reader=lambda:None)
@@ -57,7 +55,7 @@ class SpectatorTest(unittest.TestCase):
         def read():
             with urlopen(server.address+'/overlay',timeout=2) as r:
                 return json.load(r)['hud']
-        self.assertEqual(len(read()['players']),10)
+        self.assertEqual(read()['timers']['용'],240)
         with urlopen(server.address+'/anseong.webp',timeout=2) as r:
             self.assertEqual(r.read(4),b'RIFF')
         server.timeline.sample(60)

@@ -8,7 +8,7 @@
  <div id="obj0"></div><div id="obj1"></div>
 </main>
 <div id="brand" hidden><img src="/anseong.webp" alt=""><div>한빛제<br>E-Sports 대회</div></div>
-<div id="live" hidden><div id="timers"></div><div id="feed"></div><div id="lineup"></div></div>
+<div id="live" hidden><div id="timers"></div><div id="feed"></div></div>
 <script>
 const board=document.querySelector('main')
 const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')
@@ -44,40 +44,7 @@ function art(type,key,fallback){
  img.src='https://ddragon.leagueoflegends.com/cdn/16.24.1/img/'+type+'/'+key+'.png'
  return box
 }
-let rosterKey='',feedKey='',seenUntil=-1
-function roster(h){
- const key=JSON.stringify(h.players.map(({death,...p})=>p))
- if(key!==rosterKey){
-  rosterKey=key
-  el('lineup').replaceChildren(...h.players.map((p,i)=>{
-   const card=make('div','player '+(i<5?'blue':'red'))
-   const items=make('div','items')
-   for(const id of p.items)items.append(art('item',id,'·'))
-   const portrait=art('champion',p.icon,p.name)
-   portrait.classList.add('portrait')
-   const spells=make('div','spells')
-   p.spells.forEach((s,j)=>{
-    const spell=art('spell',s.icon,s.name.slice(0,2)||'DF'[j])
-    spells.append(spell)
-   })
-   const level=make('span','level',p.level??'')
-   card.append(items,portrait,level,spells)
-   for(const k of ['R','D','F','X']){
-    const timer=make('div','cool '+k)
-    timer.id='cd'+i+k
-    card.append(timer)
-   }
-   return card
-  }))
- }
- h.players.forEach((p,i)=>{
-  for(const k of ['R','D','F','X']){
-   const t=el('cd'+i+k),v=k==='X'?p.death:h.cds[i+k]
-   t.hidden=!v
-   if(v)t.textContent=(k==='R'?'R ':'')+v
-  }
- })
-}
+let feedKey='',seenUntil=-1
 function alerts(events){
  const key=JSON.stringify(events)
  if(key===feedKey)return
@@ -111,7 +78,6 @@ function paint(data,h,replay){
   el('obj'+i).textContent=(i?parts.reverse():parts).join('     ')
  }
  if(!h||replay){alerts([]);return}
- roster(h)
  alerts(h.feed.filter(e=>e.at>seenUntil))
  el('timers').replaceChildren(...Object.entries(h.timers).map(([k,t])=>make('div',k==='바론'?'baron':'dragon',k+'  '+fmt(t))))
 }

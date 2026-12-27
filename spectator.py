@@ -1,7 +1,6 @@
 """Sanitize Live Client samples. No account identifiers leave this module."""
 import math
 import re
-import threading
 
 SIDES = ('ORDER', 'CHAOS')
 OBJECTIVES = {'DragonKill': '용', 'BaronKill': '바론', 'ChampionKill': '처치'}
@@ -15,25 +14,15 @@ def icon_id(name):
     return name if isinstance(name, str) and re.fullmatch('[A-Za-z0-9]{1,40}', name) else ''
 
 
-def slot(data):
-    raw = data.get('rawDisplayName', '').split('_')[-1]
-    return dict(name=data.get('displayName', '')[:12], icon=icon_id(raw))
-
-
 def extract(data):
     now = data['gameData']['gameTime']
-    players, lookup, gold = [], {}, [0, 0]
+    lookup, gold = {}, [0, 0]
     for side, team in enumerate(SIDES):
         rows = [p for p in data['allPlayers'] if p['team'] == team]
         for p in rows:
             champ = p.get('championName', '')[:24]
             icon = icon_id(p.get('rawChampionName', '').split('_')[-1])
-            spells = p.get('summonerSpells') or {}
-            items = [i['itemID'] for i in p.get('items', []) if type(i.get('itemID')) is int and i.get('slot', 0)<6][:6]
-            row = dict(name=champ, icon=icon, side=side, items=items,
-                       spells=[slot(spells.get('summonerSpell'+k) or {}) for k in '12'],
-                       level=p.get('level'), death=math.ceil(p.get('respawnTimer',0)) if p.get('isDead') else 0)
-            players.append(row)
+            row = dict(name=champ, icon=icon, side=side)
             for key in ('summonerName','riotId','riotIdGameName'):
                 name = p.get(key)
                 if name:
@@ -44,7 +33,7 @@ def extract(data):
             value = p.get('totalGold')
             if gold[side] is not None:
                 gold[side] = gold[side]+value if number(value) else None
-    result = dict(players=players, gold=gold, feed=[], timers={}, dragons=None, towers=None)
+    result = dict(gold=gold, feed=[], timers={}, dragons=None, towers=None)
     events = (data.get('events') or {}).get('Events')
     if not isinstance(events, list) or not any(isinstance(e,dict) and e.get('EventName')=='GameStart' for e in events):
         # Partial logs can still drive kill notifications, but not objective history.
@@ -98,26 +87,3 @@ def extract(data):
         if deadline and deadline>now:
             result['timers'][title] = math.ceil(deadline-now)
     return result
-
-
-class Cooldowns:
-    def __init__(self):
-        self.lock = threading.Lock()
-        self.ends = {}
-        self.match = None
-
-    def enter(self, match, now, player, key, seconds):
-        with self.lock:
-            if match != self.match:
-                self.ends.clear()
-                self.match = match
-            if seconds:
-                self.ends[player,key] = now+seconds
-            else:
-                self.ends.pop((player,key),None)
-
-    def read(self, match, now):
-        with self.lock:
-            if self.match != match:
-                return {}
-            return {str(i)+k:end-now for (i,k),end in self.ends.items() if end>now}

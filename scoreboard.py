@@ -6,7 +6,7 @@ import math
 import ssl
 import threading
 import time
-from spectator import extract, Cooldowns
+from spectator import extract
 from timeline import Timeline, monitor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -95,8 +95,6 @@ class Board(BaseHTTPRequestHandler):
             snap = state.snapshot(include_hud=True)
             effects = self.server.timeline.snapshot() if not snap["hidden"] else {"cue": None, "replay": False}
             hud = None if effects["replay"] else snap["hud"]
-            if hud:
-                hud = dict(hud, cds=self.server.cds.read(snap["generation"], snap["frame"]["clock"]))
             body = json.dumps(dict(score=snap["output"], hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":
@@ -119,7 +117,6 @@ class BroadcastServer:
         self.stop = threading.Event()
         self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
         self.http.broadcast = self.state
-        self.cds = self.http.cds = Cooldowns()
         self.timeline = self.http.timeline = Timeline()
         self.watcher = None
         if reader is read_game or timeline_reader is not None:

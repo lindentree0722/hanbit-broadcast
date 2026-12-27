@@ -54,7 +54,7 @@ body{visibility:visible;margin:0;overflow:hidden}
 #badge{top:4.7rem}
 #brand{position:fixed;left:0;bottom:0;width:14.5rem;height:5rem;background:#050807;display:flex;align-items:center;gap:.5rem;font-size:1.06rem;line-height:1.25}
 #brand img{height:100%;clip-path:circle(49%)}
-#timers,#feed,#lineup{position:fixed;display:flex;gap:.25rem}
+#timers,#feed{position:fixed;display:flex;gap:.25rem}
 #timers{top:.55rem;left:.45rem;font-size:1.12rem;font-variant-numeric:tabular-nums}
 #timers div{padding:.44rem .65rem;background:#050807ed;white-space:pre;border-left:.22rem solid #48e3ce}
 #timers .baron{border-color:#be88ff}
@@ -65,16 +65,3 @@ body{visibility:visible;margin:0;overflow:hidden}
 .art{display:grid;place-items:center;overflow:hidden;background:#161b21;text-align:center}
 .art img{width:100%;height:100%;object-fit:cover}
 .event .art{width:1.85rem;height:1.85rem}
-#lineup{bottom:0;left:50%;transform:translateX(-50%);gap:.1rem}
-.player{position:relative;width:4.9rem;height:6.3rem;background:#07090bed;border-bottom:.17rem solid var(--side)}
-.player:nth-child(6){margin-left:1.15rem}
-.portrait{position:absolute;bottom:0;left:0;width:3.2rem;height:3.2rem;font-size:.73rem;overflow-wrap:anywhere}
-.level{position:absolute;bottom:0;left:0;background:#000c;font:700 .76rem Arial;padding:.08rem}
-.items{display:flex;flex-wrap:wrap;justify-content:center;gap:.06rem}
-.items .art{width:1.41rem;height:1.41rem}
-.spells{position:absolute;right:0;bottom:0}
-.spells .art,.cool{width:1.6rem;height:1.6rem;font-size:.69rem}
-.cool{position:absolute;right:0;bottom:0;display:grid;place-items:center;background:#020306df;font:800 .86rem Arial}
-.cool.D{bottom:1.6rem}
-.cool.R{bottom:100%;width:auto;min-width:3rem;right:50%;transform:translateX(50%);color:var(--gold);white-space:pre}
-.cool.X{left:0;width:3.2rem;height:3.2rem;color:#ff969a;font-size:1.2rem}
