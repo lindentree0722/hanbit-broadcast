@@ -85,3 +85,11 @@ class LiveObjectives:
             if any(self.teams):
                 result['dragons'] = self.teams
             return result
+
+
+def at_tick(values, sampled, now):
+    aligned = dict(values)
+    for key in ('dragon', 'baron', 'herald', 'grubs'):
+        if type(values.get(key)) is int:
+            aligned[key] = max(0, values[key]+sampled-now) or None
+    return aligned

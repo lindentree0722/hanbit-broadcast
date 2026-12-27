@@ -240,5 +240,5 @@ def extract(data, partial=False):
     # The initial spawn schedule is independent of event availability.
     # Keep both slots present even when no reliable countdown is running.
     for title, deadline in [('장로' if elder else '용', dragon), ('바론', baron)]:
-        result['timers'][title] = math.ceil(deadline-now) if deadline and deadline > now else None
+        result['timers'][title] = math.ceil(deadline)-math.floor(now) if deadline and math.ceil(deadline)>math.floor(now) else None
     return result

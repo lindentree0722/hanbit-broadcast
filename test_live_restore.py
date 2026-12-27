@@ -10,3 +10,9 @@ class Restore(unittest.TestCase):
         self.assertEqual(live.project(1,1310,blank),dict(timers={'용':70,'바론':110},dragons=[['Air'],[]]))
         self.assertFalse(live.project(1,1420,blank)['timers'])
         self.assertEqual(live.project(2,1310,blank),blank)
+
+    def test_tick(self):
+        from objective_clock import at_tick
+        values = dict(grubs=230,dragon=49)
+        self.assertEqual(at_tick(values,251,252),dict(grubs=229,dragon=48))
+        self.assertEqual(at_tick(values,251,251),values)
