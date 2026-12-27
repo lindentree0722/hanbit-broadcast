@@ -72,7 +72,7 @@ class BroadcastState:
             frame = self._manual or self._frame
             return self._labels, dict(frame) if frame else None
 
-    def publish_result(self, labels, winner, frame):
+    def publish_result(self, labels, winner, frame, stats=None):
         frame = checked_frame(frame)
         if type(winner) is not int or winner not in (0, 1):
             raise ValueError("승리 팀을 선택하세요.")
@@ -81,6 +81,8 @@ class BroadcastState:
                 raise ValueError("팀명이 바뀌었습니다. 결과 창을 다시 여세요.")
             self._published = dict(winner=winner, clock=frame["clock"],
                                    kills=[frame["blue_kills"], frame["red_kills"]])
+            if stats:
+                self._published["stats"] = stats
             self._override = self._use_labels = True
 
     def clear_result(self):
