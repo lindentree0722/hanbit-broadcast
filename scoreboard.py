@@ -1,4 +1,4 @@
-"""Read-only localhost 5v5 scoreboard. Start once per match."""
+"""Read-only localhost scoreboard. Start once per match."""
 import argparse
 import http.client
 import json
@@ -15,7 +15,7 @@ from graphics_config import load as load_graphics, default, CONFIG
 from urllib.parse import urlsplit
 
 
-def parse(data):
+def parse(data, require_full=False):
     clock = data["gameData"]["gameTime"]
     if type(clock) not in (float, int) or not 0 <= clock <= 86400:
         raise ValueError("clock")
@@ -25,7 +25,9 @@ def parse(data):
         if type(kills) is not int or not 0 <= kills <= 999:
             raise ValueError("kills")
         teams[player["team"]].append(kills)
-    if any(len(v) != 5 or sum(v) > 999 for v in teams.values()):
+    sizes = (len(teams["ORDER"]), len(teams["CHAOS"]))
+    practice = not require_full and sizes in ((1, 1), (1, 0), (0, 1))
+    if (sizes != (5, 5) and not practice) or any(sum(v) > 999 for v in teams.values()):
         raise ValueError("incomplete teams")
     return dict(clock=math.floor(clock), blue_kills=sum(teams["ORDER"]),
                 red_kills=sum(teams["CHAOS"]))
@@ -47,7 +49,10 @@ def _read_api(endpoint, timeout):
 
 def read_game(log=None):
     data = _read_api("allgamedata", 1)
-    frame = parse(data)
+    frame = parse(data, require_full=getattr(log, "full_roster", False))
+    if log is not None and len(data["allPlayers"]) == 10:
+        # One log per collection generation. Never downgrade an active final.
+        log.full_roster = True
     # The two endpoints can disagree even when both contain GameStart.
     try:
         extra = history({"events": _read_api("eventdata", .3)})

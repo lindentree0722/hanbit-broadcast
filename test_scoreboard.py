@@ -1,5 +1,8 @@
 import unittest
-from scoreboard import parse
+from scoreboard import parse, read_game, ObjectiveLog, BroadcastServer
+from unittest.mock import patch
+from urllib.request import urlopen
+import json
 
 
 class ScoreTests(unittest.TestCase):
@@ -22,3 +25,31 @@ class ScoreTests(unittest.TestCase):
             self.data['allPlayers'][0]['scores']['kills'] = value
             with self.assertRaises(ValueError):
                 parse(self.data)
+
+    def test_practice_overlay(self):
+        self.data['allPlayers'] = self.data['allPlayers'][::5]
+        server = BroadcastServer(port=0, reader=lambda:None)
+        self.addCleanup(server.close)
+        server.web.start()
+        for count in (2, 1):
+            self.data['allPlayers'] = self.data['allPlayers'][:count]
+            with patch('scoreboard._read_api', side_effect=[self.data, {}]):
+                frame = read_game(ObjectiveLog())
+            hud = frame.pop('hud')
+            server.state.accept(frame,0,hud)
+            with urlopen(server.address+'/overlay',timeout=2) as response:
+                packet = json.load(response)
+            self.assertEqual(packet['score']['clock'],559)
+            self.assertEqual(packet['score']['blue_kills'],1)
+            self.assertIsNotNone(packet['hud'])
+
+    def test_full_match_cannot_drop_to_practice(self):
+        log = ObjectiveLog()
+        with patch('scoreboard._read_api', side_effect=[self.data, {}, self.data]):
+            read_game(log)
+            self.data['allPlayers'] = self.data['allPlayers'][::5]
+            with self.assertRaises(ValueError):
+                read_game(log)
+        self.data['allPlayers'] = []
+        with self.assertRaises(ValueError):
+            parse(self.data)

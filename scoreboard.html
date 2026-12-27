@@ -86,7 +86,7 @@ const symbols={
  swords:['#eaeef4','M2 2l5 1 13 15 2 2-2 2-2-2L3 7zM22 2l-5 1-5 6 3 3 6-5zM9 12l3 3-8 7-2-2z']
 }
 function symbol(key){
- const [color,path]=Object.hasOwn(symbols,key)?symbols[key]:symbols.drake
+ const [color,path]=Object.prototype.hasOwnProperty.call(symbols,key)?symbols[key]:symbols.drake
  const node=make('i','symbol')
  node.innerHTML='<svg viewBox="0 0 24 24" fill="'+color+'" aria-hidden="true"><path fill-rule="evenodd" d="'+path+'"/></svg>'
  return node
@@ -140,7 +140,7 @@ function paint(data,h,replay){
 const drakeNames={Air:'바람',Earth:'대지',Water:'바다',Fire:'화염',Chemtech:'화학공학',Hextech:'마법공학',Elder:'장로'}
 function paintTimers(slots,v={}){
  const first=Object.prototype.hasOwnProperty.call(slots,'장로')?'장로':'용'
- const kind=Object.hasOwn(drakeNames,v.kind)?v.kind:null
+ const kind=Object.prototype.hasOwnProperty.call(drakeNames,v.kind)?v.kind:null
  const pit=v.pit??(v.grubs?'grubs':v.herald?'herald':'baron')
  const second=pit==='grubs'?['유충',v.grubs,'grubs']:
               pit==='herald'?['전령',v.herald,'herald']:['바론',v.baron??slots['바론'],'baron']

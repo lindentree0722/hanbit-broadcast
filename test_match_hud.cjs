@@ -17,6 +17,7 @@ const hud={gold:[null,null],towers:[0,0],dragons:[[],[]],feed:[{kind:'처치',si
 let packet={score,hud,replay:false}
 let onCover
 const ctx={document:doc,Image:class{},setTimeout(fn,ms){if(ms===260)onCover=fn},clearTimeout(){},AbortController,fetch:async()=>({ok:!!packet,text:async()=>JSON.stringify(packet)})}
+vm.runInNewContext('Object.hasOwn=undefined',ctx)
 vm.runInNewContext(src.slice(0,src.lastIndexOf('refresh()')),ctx)
 const value=node=>node.children.at(-1).textContent
 ;(async()=>{
