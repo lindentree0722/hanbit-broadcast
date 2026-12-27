@@ -78,6 +78,13 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(nodes.brand.hidden,true)
  assert.equal(nodes.timers.hidden,true)
  assert.equal(nodes.badge.hidden,false)
+ packet={score:null,hud:null,replay:false,syncTimers:{}}
+ await ctx.refresh()
+ assert.equal(nodes.timers.hidden,false)
+ assert.deepEqual(nodes.timers.children.map(value),['—','—'])
+ packet.syncTimers={'용':15,'바론':915}
+ await ctx.refresh()
+ assert.deepEqual(nodes.timers.children.map(value),['00:15','15:15'])
  packet=null
  await ctx.refresh()
  assert.equal(nodes.live.hidden,true)

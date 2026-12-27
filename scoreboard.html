@@ -129,7 +129,9 @@ function paint(data,h,replay){
   lastLive=new Set(events.map(eventKey))
   alerts(events.filter(e=>!suppressed.has(eventKey(e))))
  }else alerts([])
- const slots=h?.timers??{}
+ paintTimers(h?.timers??{})
+}
+function paintTimers(slots){
  const first=Object.prototype.hasOwnProperty.call(slots,'장로')?'장로':'용'
  const entries=[[first,slots[first]],['바론',slots['바론']]]
  const timers=JSON.stringify(entries)
@@ -150,11 +152,13 @@ async function refresh(){
   if(!res.ok)throw Error()
   const packet=await res.text()
   if(previous===packet)return
-  const {score:data,cue,replay,hud}=JSON.parse(packet)
+  const {score:data,cue,replay,hud,syncTimers}=JSON.parse(packet)
   effect(cue,replay)
   if(replay)suppressed=lastLive
   if(!data){
-   board.hidden=el('live').hidden=el('timers').hidden=el('brand').hidden=true
+   board.hidden=el('live').hidden=el('brand').hidden=true
+   el('timers').hidden=!syncTimers
+   if(syncTimers)paintTimers(syncTimers)
    if(!replay&&!cue){lastLive.clear();suppressed.clear()}
   }else paint(data,hud,replay)
   previous=packet

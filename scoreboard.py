@@ -129,6 +129,13 @@ class Board(BaseHTTPRequestHandler):
                     score = hud = None
                 elif effects["replay"] and hud:
                     hud = dict(hud, feed=[])
+            # During a seek the score can be unavailable for two samples.
+            # Never reuse a countdown from the other side of the jump.
+            if (score is None and position is not None and not snap["hidden"]
+                    and snap["age"] is not None and snap["age"] < 3):
+                effects["syncTimers"] = {title: math.ceil(deadline-position)
+                                         for title, deadline in (("용", 300), ("바론", 1200))
+                                         if position < deadline}
             body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":

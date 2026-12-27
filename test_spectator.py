@@ -264,8 +264,12 @@ class SpectatorTest(unittest.TestCase):
         server.timeline.sample(60)
         self.assertFalse(server.timeline.snapshot()['replay'])
         self.assertIsNone(read())  # still on the old scoreboard frame
+        with urlopen(server.address+'/overlay',timeout=2) as r:
+            self.assertEqual(json.load(r)['syncTimers'], {'용':240,'바론':1140})
         server.state.reset_samples()
         server.state.accept(dict(clock=60,blue_kills=1,red_kills=2),2,extract(self.data))
         self.assertEqual(read()['timers']['용'],240)
         server.state.hide()
         self.assertIsNone(read())
+        with urlopen(server.address+'/overlay',timeout=2) as r:
+            self.assertNotIn('syncTimers', json.load(r))
