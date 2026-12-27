@@ -117,12 +117,6 @@ def vision_hud(hud, values, effects, clock):
         if any(len(seen[i]) > len(api[i]) for i in range(2)):
             result['dragons'] = [max(api[i],seen[i],key=len) for i in range(2)]
             result['partial'] = sorted(set(result.get('partial', [])) | {'dragons'})
-    # A fresh 6-minute reset can confirm a kill, never the winning team.
-    left = vision.get('baron')
-    if (clock >= 1200 and left and 355 < left <= 360 and not effects.get('replay')
-            and not effects.get('cue') and not any(e.get('kind') == '바론' for e in result.get('feed', []))):
-        notice = dict(kind='바론', at=clock+left-360, side=None, killer='', victim='')
-        result['feed'] = [notice, *result.get('feed', [])[:3]]
     event = values.get('drakeEvent')
     if not event or effects['replay'] or effects['cue'] or not 0 <= clock-event['at'] < 5:
         return result
