@@ -26,3 +26,13 @@ class Restore(unittest.TestCase):
         self.assertGreater(s.state.generation(),old)
         self.assertFalse(s.state.snapshot()['waiting'])
         self.assertIsNone(s.state.snapshot()['frame'])
+
+    def test_first_banner_once(self):
+        from hud_reader import DrakeTracker
+        tracker = DrakeTracker()
+        for t in (350,350,351):
+            tracker.sample({},t,banner=(1,None),first='Chemtech')
+        self.assertEqual(tracker.stacks(351),[[],['Chemtech']])
+        for t in (700,701):
+            tracker.sample({},t,banner=(0,'Air'),first='Chemtech')
+        self.assertEqual(tracker.stacks(701),[['Air'],['Chemtech']])

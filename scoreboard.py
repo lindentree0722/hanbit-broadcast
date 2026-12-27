@@ -215,6 +215,9 @@ class Board(BaseHTTPRequestHandler):
                     hud = vision_hud(hud, at_tick(values, clock, score["clock"]), effects, score["clock"])
             if score and hud and snap['mode']=='auto' and not effects['replay'] and not (effects['cue'] and not returning):
                 hud = self.server.objectives.project(snap['generation'],score['clock'],hud)
+                selected_gen, first = self.server.first_drake
+                if first and selected_gen == snap['generation'] and not any(hud.get('dragons') or []):
+                    hud = dict(hud,vision=dict(hud.get('vision') or {},kind=first))
             if hud and 'notices' in hud:
                 muted = self.server.muted
                 rows = [] if effects['replay'] or effects['cue'] else [
@@ -240,6 +243,7 @@ class BroadcastServer:
     def reset_match(self, effects):
         self.timeline.enable(False)
         self.state.set_labels(self.state.snapshot()["labels"],next_match=True)
+        self.http.first_drake = (None,None)
         self.http.vision = None
         self.http.compare.hide()
         self.timeline.enable(effects)
@@ -255,6 +259,7 @@ class BroadcastServer:
         self.http.muted = frozenset()
         from comparison import Comparison
         self.http.compare = Comparison()
+        self.http.first_drake = (None,None)
         self.http.vision = None
         from objective_clock import LiveObjectives
         self.http.objectives = LiveObjectives()
