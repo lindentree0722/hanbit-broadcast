@@ -24,6 +24,15 @@ const value=node=>node.children.at(-1).textContent
  await ctx.refresh()
  assert.equal(nodes.lineup,undefined)
  assert.equal(nodes.brand.hidden,false)
+ assert.match(html,/id="brand" hidden><svg[^>]*viewBox="0 0 283 136"/)
+ for(const key of ['Air','Water','Fire','Earth','Hextech','Chemtech']){
+  ctx.objectives(1,{dragons:[[],['Fire','Water',key]]},0,false)
+  ctx.objectives(1,{dragons:[[],['Fire','Water',key,key]]},0,false)
+  const icons=nodes.obj1.children[1].children
+  assert.equal(icons.filter(i=>i.className.includes('soul')).length,1)
+  assert.equal(icons[3].className,'symbol soul soul-'+key+' earned')
+ }
+ ctx.objectives(1,hud,0,false)
  assert.equal(nodes.feed.children.length,1)
  assert.equal(value(nodes.timers.children[0]),'03:38')
  assert.equal(nodes.gold0.textContent,'—')

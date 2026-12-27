@@ -7,7 +7,14 @@
  <span id="left"></span><i id="gold0"></i><b id="blue"></b><div id="versus"></div><b id="red"></b><i id="gold1"></i><span id="right"></span>
  <div id="obj0"></div><time id="clock"></time><div id="obj1"></div>
 </main>
-<img id="brand" hidden src="/hanbit-2026.webp" alt="한빛제 2026 E-Sports 대회">
+<div id="brand" hidden><svg width="100%" height="100%" viewBox="0 0 283 136" role="img" aria-label="한빛제 2026 E-Sports 대회">
+ <path fill="black" d="M16 0H283V136H0V16Z"/>
+ <path fill="#00bb63" d="M16 0H283V3H13Z"/>
+ <path fill="#ffce20" d="M103 0H283V3H102Z"/>
+ <image href="/hanbit-2026.webp" y="26" width="283" height="83"/>
+ <path fill="#00b766" d="M106 3h5l-7 24h-5zM74 108h5l-8 28h-5z"/>
+ <path fill="#efba15" d="M113 3h4l-7 24h-4zM82 108h3l-8 28h-3z"/>
+</svg></div>
 <div id="timers" hidden></div><div id="live" hidden><div id="feed"></div></div>
 <script>
 const board=document.querySelector('main')
@@ -116,7 +123,7 @@ function objectives(i,h,remaining,replay){
   if(key==='Elder'||!Object.prototype.hasOwnProperty.call(dragonArt,key))continue
   const icon=symbol(key)
   if(index===3 && soul){
-   icon.className+=' soul'
+   icon.className+=' soul soul-'+key
    if(!replay && priorCounts[i]===3)icon.className+=' earned'
   }
   drakes.append(icon)
