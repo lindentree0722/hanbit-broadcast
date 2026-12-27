@@ -561,7 +561,7 @@ def watch(server):
             if event:
                 values['drakeEvent'] = event
             previous = current
-            server.http.vision = (time.monotonic(), snap['frame']['clock'], values)
+            server.http.vision = (time.monotonic(), snap['frame']['clock'], values, snap['generation'])
             server.vision_status = '숫자 확인 중'
             if values.get('dragon'):
                 server.vision_status = '용 %d:%02d' % divmod(values['dragon'], 60)

@@ -142,12 +142,15 @@ class HudTests(unittest.TestCase):
         s.web.start()
         s.state.accept(dict(clock=60, blue_kills=1, red_kills=1),0,{})
         def read(age,clock):
-            s.http.vision = (time.monotonic()-age,clock,{'herald':89})
+            s.http.vision = (time.monotonic()-age,clock,{'herald':89},0)
             with urlopen(s.address+'/overlay',timeout=2) as r:
                 return json.load(r)['hud'].get('vision')
         self.assertEqual(read(0,60),{'herald':89})
         self.assertIsNone(read(2,60))
         self.assertIsNone(read(0,45))
+        s.state.resume_auto()
+        s.state.accept(dict(clock=60,blue_kills=0,red_kills=0),1,{})
+        self.assertIsNone(read(0,60))
 
 
 class BackgroundTests(unittest.TestCase):
