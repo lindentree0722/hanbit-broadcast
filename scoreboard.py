@@ -128,8 +128,8 @@ class Board(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/":
             body, mime = self.html, "text/html"
-        elif path == "/anseong.webp":
-            body, mime = Path(__file__).with_name("assets").joinpath("anseong.webp").read_bytes(), "image/webp"
+        elif path in ("/anseong.webp", "/hanbit-2026.webp"):
+            body, mime = Path(__file__).with_name("assets").joinpath(path[1:]).read_bytes(), "image/webp"
         elif path == "/broadcast.css":
             body, mime = Path(__file__).with_name("broadcast.css").read_bytes(), "text/css"
         elif path == "/draft":

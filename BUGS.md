@@ -105,3 +105,5 @@ selectionName 일치에도 실제 카메라 이동 미확인. cameraAttached 적
 복귀 중 Backspace 누락 및 기존 REPLAY 효과가 남아 있을 때 재시작 실패 가능성 수정. 실제 관전 재검증 필요. 복귀 목표는 여전히 추정값이다.
 
 재검증에서 첫 Backspace부터 실패 보고. OBS 전환 대기, 입력 및 API 문제 구분 전. 실패한 POST를 재전송하지 않는다.
+
+- 검정 배지 로컬 응답 정상. 실제 OBS 표시 미검증.

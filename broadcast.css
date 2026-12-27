@@ -62,8 +62,7 @@ body{visibility:visible;margin:0;overflow:hidden}
 .tower,.drakes{display:flex;gap:.35rem;align-items:center}
 #obj1,#obj1 .drakes,#obj1 .tower{flex-direction:row-reverse}
 #badge{top:5.9rem;z-index:2;padding:.2rem 1.55rem;background:linear-gradient(120deg,#f5bd36,#ffeb9c,#e8ad24);font:italic 900 1.13rem Arial;color:#14100a;clip-path:polygon(0 0,100% 0,88% 100%,12% 100%)}
-#brand{position:fixed;left:0;bottom:0;width:18rem;height:4.6rem;background:#050807;display:flex;align-items:center;gap:.5rem;font-size:1.16rem;letter-spacing:-.04em}
-#brand img{width:4.45rem}
+#brand{position:fixed;left:0;bottom:0;width:15.4296875rem;height:auto}
 #timers,#feed{position:fixed;display:flex;gap:.4rem}
 #timers{top:.85rem;left:1rem;font-size:1.03rem;font-variant-numeric:tabular-nums}
 #timers div{display:flex;align-items:center;gap:.4rem;padding:.38rem .55rem;background:#050807ef;border:1px solid #ffffff40;border-radius:.18rem}
