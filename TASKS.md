@@ -1,3 +1,6 @@
+## 타이머 위치 자동 탐색
+Windows 전면 창에서 client, timer, read 수신 확인.
+
 ## 화면 캡처 시작 검사
 Windows 실환경에서 설치와 캡처 시작 확인.
 

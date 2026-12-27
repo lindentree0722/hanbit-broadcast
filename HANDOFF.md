@@ -1,3 +1,6 @@
+## 타이머 위치 자동 탐색
+새 압축을 풀고 StartVision.cmd 실행. 실행 파일이 없으면 py -m pip install -r requirements-vision.txt 후 py desktop_vision.py 실행.
+
 ## 화면 캡처 시작 검사
 StartVision.cmd로 실행하고 제어판 HUD 상태 확인.
 

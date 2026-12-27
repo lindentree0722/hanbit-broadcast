@@ -113,6 +113,78 @@ def read_strip(strip, icons=ICONS):
     return result
 
 
+def search_region(width, height):
+    return max(0, width-round(height*.32)), round(height*.37), width, round(height*.91)
+
+
+def locate_timer(image):
+    """Find the gold dragon cell and verify blue/red buff neighbours."""
+    width, height = image.size
+    px = image.load()
+
+    def gold(rgb):
+        r,g,b = rgb
+        return r > 105 and 55 < g < 155 and r > g+22 and g > b+40
+
+    for right in range(width, int(width*.65), -8):
+        x = right-6
+        start = None
+        for y in range(height):
+            if gold(px[x,y]):
+                if start is None:
+                    start = y
+                continue
+            if start is None:
+                continue
+            h = y-start
+            cy = (y+start)//2
+            start = None
+            if not 11 <= h <= height*.12 or cy < 3*h or cy+h >= height:
+                continue
+            r,g,b = px[x,cy-h]
+            if b < r+35:
+                continue
+            r,g,b = px[x,cy+h]
+            if r < b+45:
+                continue
+            end = x
+            while end < width and gold(px[end,cy]):
+                end += 1
+            # Tile border around the two columns, sampled above the icon.
+            # Scan from the baron side so text and the icon do not truncate the width.
+            left = max(0,end-round(4.1*h))
+            for xx in range(left,end-round(2.65*h)):
+                if sum(gold(px[xx,j]) for j in range(y-h+1,y-1,2)) >= h*.3:
+                    left = xx
+                    break
+            else:
+                continue
+            w = end-left
+            if end-2*w < 0:
+                continue
+            row = w*29/96
+            top = round(cy-2.5*row)
+            bottom = top+round(4*row)
+            if 0 <= top and bottom <= height:
+                return end-2*w,top,end,bottom
+    return None
+
+
+def select_strip(image, fallback, icons=ICONS):
+    found = locate_timer(image)
+    candidates = [fallback]
+    if found:
+        candidates += [found, (found[0]+2,found[1]+1,found[2],found[3])]
+    best = None
+    for box in candidates:
+        strip = image.crop(box)
+        readings = read_strip(strip, icons)
+        score = sum(key in readings for key in SLOTS) + 2*('kind' in readings)
+        if best is None or score > best[0]:
+            best = score,strip,readings,box
+    return best[1:]
+
+
 def stable(previous, current):
     out = {key: current[key] for key in SLOTS if key in current and key in previous
            and 0 <= previous[key]-current[key] <= 2}
@@ -276,6 +348,7 @@ def watch(server):
     win.GetForegroundWindow.restype = wintypes.HWND
     win.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
     win.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+    win.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     win.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     if hasattr(win, 'SetThreadDpiAwarenessContext'):
         win.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
@@ -290,7 +363,7 @@ def watch(server):
     previous = {}
     prior_kind = None
     tracker = PitTracker()
-    reported = None
+    reported = status = None
     drakes = DrakeTracker()
     generation = None
     with mss.mss() as screen:
@@ -306,22 +379,35 @@ def watch(server):
                 drakes = DrakeTracker()
                 previous, prior_kind = {}, None
                 generation = snap['generation']
-            if (cls.value != 'RiotWindowClass' or not snap['fresh'] or snap['hidden'] or snap['mode'] != 'auto'
+            game = cls.value == 'RiotWindowClass'
+            if not game:
+                title = ctypes.create_unicode_buffer(128)
+                win.GetWindowTextW(hwnd,title,128)
+                game = title.value == 'League of Legends (TM) Client'
+            if (not game or not snap['fresh'] or snap['hidden'] or snap['mode'] != 'auto'
                     or not win.GetClientRect(hwnd,ctypes.byref(rect))
                     or not win.ClientToScreen(hwnd,ctypes.byref(origin))):
                 prior_kind = None
                 previous = {}
                 tracker = PitTracker()
                 drakes.reset()
-                server.vision_status = "롤 화면 대기"
+                server.vision_status = "롤 화면 대기" if not game else "자동 점수 대기"
+                if status != server.vision_status:
+                    status = server.vision_status
+                    print('[Hanbit HUD]', status, flush=True)
                 server.http.vision = None
                 continue
-            x,y,r,b = region(rect.right,rect.bottom)
+            x,y,r,b = search_region(rect.right,rect.bottom)
             if x < 0 or r-x < 100:
                 continue
             frame = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
-            strip = Image.frombytes('RGB',frame.size,frame.rgb)
-            current = read_strip(strip, icons)
+            area = Image.frombytes('RGB',frame.size,frame.rgb)
+            a,c,d,e = region(rect.right,rect.bottom)
+            strip,current,box = select_strip(area,(a-x,c-y,d-x,e-y),icons)
+            state = (rect.right,rect.bottom,box,bool(current))
+            if state != status:
+                status = state
+                print('[Hanbit HUD] client',rect.right,rect.bottom,'timer',box,'read',current,flush=True)
             phase = tracker.update(pit_phase(strip, current), snap['frame']['clock'])
             values = confirm(previous, current, prior_kind)
             prior_kind = previous.get('kind')
@@ -372,4 +458,6 @@ if __name__ == '__main__':
     from PIL import Image
     import sys
     with Image.open(sys.argv[1]) as image:
-        print(read_strip(image.crop(region(*image.size))))
+        l,t,r,b = search_region(*image.size)
+        x,y,w,h = region(*image.size)
+        print(select_strip(image.convert('RGB').crop((l,t,r,b)),(x-l,y-t,w-l,h-t))[1])

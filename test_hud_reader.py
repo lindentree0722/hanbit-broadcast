@@ -105,6 +105,23 @@ class HudTests(unittest.TestCase):
             self.assertIn('StartVision.cmd', server.vision_status)
             self.assertIn('requirements-vision.txt',str(log.call_args))
 
+    def test_timer_location(self):
+        from hud_reader import locate_timer
+        class Panel:
+            size = (370,620)
+            def load(self):
+                return self
+            def __getitem__(self, point):
+                x,y=point
+                if 257 <= x < 353 and 131 <= y < 218:
+                    return ((6,67,113),(160,107,2),(120,2,16))[(y-131)//29]
+                return (0,0,0)
+        self.assertEqual(locate_timer(Panel()),(161,102,353,218))
+        class Empty(Panel):
+            def __getitem__(self, point):
+                return (0,0,0)
+        self.assertIsNone(locate_timer(Empty()))
+
     def test_digits(self):
         for n, variants in DIGITS.items():
             for v in variants:
