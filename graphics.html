@@ -1,7 +1,12 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hanbit Broadcast | Graphics</title>
-<style>body{visibility:hidden}</style>
+<style>body{visibility:hidden}.summary{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.finalTeam{padding:1rem;background:#101d2a;border-top:.23rem solid #55bfff}
+.finalTeam:last-child{border-color:#ff5869}
+.finalRow{display:grid;grid-template-columns:1.4fr 1fr .6fr 1fr 1fr;padding:.6rem 0;font-size:1rem;border-bottom:1px solid #ffffff22;font-variant-numeric:tabular-nums}
+.finalRow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
 <link rel="stylesheet" href="/broadcast.css">
 <style>
 main{height:100vh;padding:0 8rem;display:grid;align-items:center;background:
@@ -46,6 +51,11 @@ h2{font-size:2.3rem}
 .mvp-card{text-align:center;padding:2rem;border-top:.2rem solid var(--gold)}
 .demo{position:absolute;right:0;top:0;background:var(--gold);color:var(--ink);padding:.5rem}
 .trans main{display:none}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.finalTeam{padding:1rem;background:#101d2a;border-top:.23rem solid #55bfff}
+.finalTeam:last-child{border-color:#ff5869}
+.finalRow{display:grid;grid-template-columns:1.4fr 1fr .6fr 1fr 1fr;padding:.6rem 0;font-size:1rem;border-bottom:1px solid #ffffff22;font-variant-numeric:tabular-nums}
+.finalRow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body>
 <main><header><div class="brand"><img class="crest" src="/anseong.webp" alt="안성고">한빛제 E-Sports 대회</div><span class="stage" id="stage"></span></header><div id="content"></div><footer><span>2026 HANBIT FESTIVAL</span><span>LEAGUE OF LEGENDS</span></footer></main>
 <div class="demo" hidden>TEST / 예시 데이터</div><div id="curtain" class="transition" hidden><article><strong><img class="crest" src="/anseong.webp" alt="안성고">한빛제 E-Sports 대회<em>REPLAY</em></strong></article></div>
@@ -66,7 +76,21 @@ function render(d){
  case 'roster':node=add(make('div'),title('TEAM ROSTER','출전 선수'));const roster=make('div','rosters');d.teams.forEach((t,i)=>{const group=add(make('div',i?'roster red':'roster'),make('h2','',t.name));if(!t.players.length)group.append(make('div','empty','명단 준비 중'));t.players.forEach(p=>group.append(add(make('div','player'),make('span','role',p.role),make('strong','',p.name),make('span','',p.tier))));roster.append(group)});node.append(roster);break;
  case 'bracket':node=add(make('div'),title('TOURNAMENT','대진표'));const list=make('div','matches');d.bracket.forEach(m=>list.append(add(make('div','match'),add(make('div','meta'),make('span','',m.round),make('span','',m.status)),add(make('div','pair'),make('span','',m.left),make('span','vs','·'),make('span','',m.right)))));node.append(d.bracket.length?list:make('div','empty','대진표 준비 중'));break;
  case 'casters':node=add(make('div'),title('CASTERS','오늘의 해설진'));const cs=make('div','rosters');d.casters.forEach(c=>cs.append(add(make('div','team'),make('h2','',c))));node.append(d.casters.length?cs:make('div','empty','해설진 소개 준비 중'));break;
- case 'result':node=add(make('div'),title(d.result?'VICTORY':'MATCH RESULT',d.result?d.teams[d.result.winner].name+' 승리':'경기 결과'));node.append(d.result?teams(d,d.result):make('div','empty','경기 결과 확정 대기'));if(d.result)node.append(add(make('div','count'),make('p','muted','경기 시간'),make('time','',clock(d.result.clock))));break;
+ case 'result':
+ if(d.result?.stats){
+  const r=d.result,grid=make('div','summary')
+  node=add(make('div'),title('VICTORY  ·  '+clock(r.clock),d.teams[r.winner].name+' 승리'),grid)
+  r.stats.forEach((rows,i)=>{
+   const box=add(make('div','finalTeam'),make('h2','',d.teams[i].name+' · '+r.kills[i]+' KILLS'))
+   const line=items=>box.append(add(make('div','finalRow'),...items.map(x=>make('span','',String(x??'—')))))
+   line(['챔피언','K/D/A','CS','피해량','골드'])
+   for(const p of rows)line([p.name,[p.kills,p.deaths,p.assists].join('/'),p.cs,p.damage,p.gold])
+   box.append(make('p','muted','팀 골드 '+rows.reduce((sum,p)=>sum+p.gold,0).toLocaleString()))
+   grid.append(box)
+  })
+  break
+ }
+ node=add(make('div'),title(d.result?'VICTORY':'MATCH RESULT',d.result?d.teams[d.result.winner].name+' 승리':'경기 결과'));node.append(d.result?teams(d,d.result):make('div','empty','경기 결과 확정 대기'));if(d.result)node.append(add(make('div','count'),make('p','muted','경기 시간'),make('time','',clock(d.result.clock))));break;
  case 'mvp':node=add(make('div'),title('MATCH MVP','최우수 선수'));node.append(d.mvp?add(make('div','mvp-card'),make('p','eyebrow',d.mvp.team+' / '+d.mvp.role),make('h1','',d.mvp.name),make('h2','',d.mvp.kda||''),make('p','muted',d.mvp.note)):make('div','empty','MVP 선정 대기'));break;
  default:node=make('div','empty','선택한 화면이 없습니다')
  }

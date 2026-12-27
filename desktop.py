@@ -120,6 +120,9 @@ class Panel:
             ttk.Label(panel, text="킬" if i < 2 else "초").grid(row=i+1, column=2)
         ttk.Label(panel, text="마지막 기록이 실제 종료 시점과 맞는지 확인하세요.").grid(row=4, columnspan=3, pady=10)
 
+        from result_import import attach, matches
+        selected = attach(win,panel)
+
         def confirm():
             from broadcast_state import checked_frame
             try:
@@ -136,9 +139,15 @@ class Panel:
             note = (f"{labels[side]} 승리 · {minutes:02}:{seconds:02}\n"
                     f"{labels[0]} {values['blue_kills']} : {values['red_kills']} {labels[1]}\n"
                     "이 내용을 결과 장면에 표시할까요?")
+            stats = list(selected) or None
+            if stats:
+                if not matches(stats,values):
+                    messagebox.showerror("기록 불일치","킬 합계를 확인하거나 통계를 제외하세요.",parent=win)
+                    return
+                note += "\n선택한 10명의 종료 통계도 표시합니다."
             if messagebox.askyesno("결과 확정", note, parent=win):
                 try:
-                    self.state.publish_result(labels, side, values)
+                    self.state.publish_result(labels, side, values, stats)
                 except ValueError as exc:
                     messagebox.showerror("결과 오류", str(exc), parent=win)
                     return
