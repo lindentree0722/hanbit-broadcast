@@ -457,7 +457,8 @@ def watch(server):
         win.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
     icons = dict(ICONS)
     for key in KINDS:
-        path = Path(__file__).parent/'local'/(key+'.png')
+        from graphics_config import ROOT
+        path = ROOT/'local'/(key+'.png')
         if path.exists():
             with Image.open(path) as ref:
                 cell = ref.crop(region(*ref.size)).convert('RGB').resize((192,116)).crop((96,58,192,87))

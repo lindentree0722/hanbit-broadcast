@@ -1,8 +1,9 @@
 """Validate local broadcast config. It is never saved in the repository."""
 import json
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 CONFIG = ROOT / "local" / "graphics.json"
 SCREENS = ("waiting", "roster", "bracket", "casters", "result", "mvp", "transition")
 

@@ -112,6 +112,9 @@ OBS 경기 브라우저 소스 새로고침 후 Backspace → Enter → Backspac
 - 미니맵 위 패널 적용. 16:9 기본 캡처 기준으로 실제 OBS에서 맵 경계와 타이머 가림 확인.
 - /draft-full 전용 시안 승인 전 /draft 기본 주소 유지. 결과 확정 후 기존 결과 장면 전환. GRAPHICS.md 참고.
 
+## 2026-12-28 · Windows 빌드 준비
+BuildWindows.cmd로 개별 폴더형 Windows 실행본 생성. Python 105개 및 Node 4개 통과. 실제 Windows 빌드 및 OBS 실기 미확인. dist 내 전체 폴더를 함께 이동.
+
 ## 다음 작업 · 2026-12-27
 BUGS.md의 유충 타이머 오표시 및 깜빡임 2건부터 재현한다. OCR 원인은 미확정이며 시점별 인식 제안은 검증 전이다. 이번에는 기록만 진행했다.
 
