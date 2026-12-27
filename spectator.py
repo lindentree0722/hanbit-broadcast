@@ -47,7 +47,19 @@ def event_key(event):
     kind = event.get('EventName')
     if kind == 'TurretKilled' and event.get('TurretKilled'):
         return kind, str(event['TurretKilled']).upper()
-    return kind, event['EventTime'], event.get('VictimName')
+    return kind, event['EventTime'], replay_identity(event) or str(event.get('VictimName'))
+
+
+def replay_identity(event):
+    # A multikill can advance in under one second. Include the streak.
+    fields = {'ChampionKill': ('VictimName','KillerName'),
+              'Multikill': ('KillerName','KillStreak'),
+              'InhibKilled': ('InhibKilled',),
+              'DragonKill': ('DragonType',), 'BaronKill': ('EventName',),
+              'HeraldKill': ('EventName',)}.get(event.get('EventName'))
+    if fields and all(event.get(k) for k in fields):
+        return tuple(str(event[k]) for k in fields)
+    return None
 
 
 def merge_events(*logs, through=None):
@@ -67,7 +79,18 @@ def merge_events(*logs, through=None):
                 # Prefer the main payload but fill missing killer/team fields.
                 merged[key] = {**event, **{k: v for k, v in merged[key].items()
                                            if v is not None and v != ''}}
-    return sorted(merged.values(), key=lambda e: e['EventTime'])
+    result, recent = [], {}
+    for event in sorted(merged.values(), key=lambda e: e['EventTime']):
+        identity = replay_identity(event)
+        if identity:
+            key = event['EventName'], identity
+            index = recent.get(key)
+            if index is not None and event['EventTime']-result[index]['EventTime'] <= 1:
+                result[index] = {**event, **result[index]}
+                continue
+            recent[key] = len(result)
+        result.append(event)
+    return result
 
 
 def team_lookup(data):
