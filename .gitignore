@@ -19,3 +19,5 @@ local/
 recordings/
 secrets/
 Hanbit-*.json
+
+Hanbit-Replay-*.jsonl
