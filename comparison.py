@@ -6,6 +6,7 @@ ROLES=('TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY')
 
 
 def lineup(players):
+    from spectator import champion_icon
     teams=[]
     for side in ('ORDER','CHAOS'):
         group=[p for p in players if p.get('team')==side]
@@ -29,7 +30,7 @@ def lineup(players):
                 return None
             pos=p.get('position')
             gold=p.get('totalGold')
-            rows.append(dict(champ=name[:24],role=pos if pos in ROLES else None,
+            rows.append(dict(champ=name[:24],icon=champion_icon(p),role=pos if pos in ROLES else None,
                              gold=gold if type(gold) is int and gold>=0 else None,
                              kda='/'.join(map(str,fields[:3])),cs=fields[3],items=items[:7]))
         teams.append(rows)
@@ -43,11 +44,25 @@ class Comparison:
         self.reset()
 
     def reset(self):
+        self.compact=False
         self.until=0
         self.match=None
         self.points=[]
 
-    def update(self,snap,gold=None,show=False):
+    def hide(self):
+        with self.lock:
+            self.until=0
+
+    def show_kda(self,server):
+        effects=server.timeline.snapshot()
+        snap=server.state.snapshot(include_hud=True)
+        if effects.get('replay') or effects.get('cue'):
+            raise ValueError('라이브 복귀 후 호출하세요.')
+        if not (snap.get('hud') or {}).get('lineup'):
+            raise ValueError('10명 선수 정보 수신 후 다시 호출하세요.')
+        self.update(snap,show=True,compact=True)
+
+    def update(self,snap,gold=None,show=False,compact=False):
         if not snap.get('output') or snap['mode']!='auto':
             raise ValueError('자동 점수 연결 후 사용하세요.')
         if gold is not None and (len(gold)!=2 or any(type(v) is not int or not 0<v<=999999 for v in gold)):
@@ -65,23 +80,28 @@ class Comparison:
                     self.points.pop()
                 self.points.append([at,*gold])
                 self.points=self.points[-120:]
-            self.until=self.clock()+12 if show else 0
+            if show:
+                self.compact=compact
+                self.until=self.clock()+10
 
     def project(self,snap,hud,effects):
-        if not hud:
-            return hud
+        if not hud or not snap.get('output') or effects.get('replay') or effects.get('cue'):
+            self.hide()
+            return hud and {k:v for k,v in hud.items() if k!='lineup'}
         clean=dict(hud)
         teams=clean.pop('lineup',None)
         with self.lock:
-            if (effects.get('cue') or effects.get('replay') or not snap.get('output')
-                    or self.match!=(snap['generation'],tuple(snap['labels']))):
+            if self.match!=(snap['generation'],tuple(snap['labels'])):
+                self.until=0
                 return clean
+            if self.compact and not teams:
+                self.until=0
             now=snap['output']['clock']
             points=[row for row in self.points if row[0]<=now]
             if points and now-points[-1][0]<=30 and None in clean.get('gold',[None,None]):
                 clean['manualGold']=points[-1]
             if self.clock()<self.until and (teams or points):
-                clean['comparison']=dict(teams=teams,points=points)
+                clean['comparison']=dict(teams=teams,points=[] if self.compact else points,compact=self.compact)
         return clean
 
 
@@ -99,15 +119,19 @@ def panel(root,server):
 
     def apply(save=False,show=False):
         try:
+            if not save and not show:
+                server.http.compare.hide()
+                status.config(text='숨김')
+                return
             if server.timeline.snapshot()['replay']:
                 raise ValueError('라이브 복귀 후 사용하세요.')
             gold=[int(e.get()) for e in entries] if save else None
             server.http.compare.update(server.state.snapshot(include_hud=True),gold,show)
-            status.config(text='12초 표시' if show else '기록 완료' if save else '숨김')
+            status.config(text='10초 표시' if show else '기록 완료' if save else '숨김')
         except ValueError as exc:
             messagebox.showerror('확인',str(exc),parent=win)
     ttk.Button(win,text='골드 기록',command=lambda:apply(True)).grid(row=2,columnspan=2,pady=8)
-    ttk.Button(win,text='비교 12초 표시',command=lambda:apply(show=True)).grid(row=3,column=0)
+    ttk.Button(win,text='비교 10초 표시',command=lambda:apply(show=True)).grid(row=3,column=0)
     ttk.Button(win,text='숨김',command=apply).grid(row=3,column=1)
     status=ttk.Label(win,text='골드 단위로 입력 · 예 32500')
     status.grid(row=4,columnspan=2,pady=8)
