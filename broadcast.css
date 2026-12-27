@@ -64,6 +64,11 @@ body{visibility:visible;margin:0;overflow:hidden}
 #badge{top:5.9rem;z-index:2;padding:.2rem 1.55rem;background:linear-gradient(120deg,#f5bd36,#ffeb9c,#e8ad24);font:italic 900 1.13rem Arial;color:#14100a;clip-path:polygon(0 0,100% 0,88% 100%,12% 100%)}
 /* Game capture 2048 x 1152, minimap top at y=866. */
 #brand{position:fixed;right:0;bottom:calc(100% * 286 / 1152);width:calc(100% * 283 / 2048);height:calc(100% * 136 / 1152);pointer-events:none}
+main[hidden] + #heraldHolder{display:none}
+#heraldHolder{position:fixed;left:1rem;top:3.65rem;display:flex;align-items:center;gap:.42rem;
+ padding:.34rem .6rem;background:#090e16f5;border-left:.19rem solid var(--side);font-size:.84rem}
+#heraldHolder strong{color:var(--side)}
+#heraldHolder .art{width:1.5rem;height:1.5rem;border-radius:50%}
 #timers,#feed{position:fixed;display:flex;gap:.4rem}
 #timers{top:.85rem;left:1rem;font-size:1.03rem;font-variant-numeric:tabular-nums}
 #timers div{display:flex;align-items:center;gap:.4rem;padding:.38rem .55rem;background:#050807ef;border:1px solid #ffffff40;border-radius:.18rem}
