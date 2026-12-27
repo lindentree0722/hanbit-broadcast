@@ -112,6 +112,9 @@ OBS 경기 브라우저 소스 새로고침 후 Backspace → Enter → Backspac
 - 미니맵 위 패널 적용. 16:9 기본 캡처 기준으로 실제 OBS에서 맵 경계와 타이머 가림 확인.
 - /draft-full 전용 시안 승인 전 /draft 기본 주소 유지. 결과 확정 후 기존 결과 장면 전환. GRAPHICS.md 참고.
 
+## 2026-12-28 전령 보유 표시
+전령 처치 직전 py herald_probe.py 실행. 처치·습득·사용 시각에 inventory와 playerlist, gameKills와 eventKills를 실제 HUD와 대조한다. Ctrl+C로 종료. OBS에는 allgamedata 인벤토리만 사용한다.
+
 ## 다음 작업 · 2026-12-27
 BUGS.md의 유충 타이머 오표시 및 깜빡임 2건부터 재현한다. OCR 원인은 미확정이며 시점별 인식 제안은 검증 전이다. 이번에는 기록만 진행했다.
 

@@ -10,7 +10,7 @@
 | P0 | 현장 방송 안정성 검증 | 미생성(검증 작업) | 학교 PC, OBS 장면/비상 장면, 음향, 연결 복구, 1080p30 QSV, EXE 및 배포 확인. 기존 필수 검증 유지 |
 | P1 | 오브젝트 API 기반 수집 구현 | feature/objective-api (예정) | P0 실측 결과에 따라 결정. 처치/진영/종류/타이머/영혼/장로, OCR 보조 |
 | P1 | 기존 OCR/오브젝트 버그 수정 | fix/* (개별 생성 예정) | P0 API 검증 후 필요한 수정만 진행. 유충→바론 오표시, 유충/용 깜빡임, 용 획득 누락 및 오탐 |
-| P1 | 전령 획득 팀 및 보유 선수 표시 | feature/herald-holder (예정) | 오브젝트 API 검증 선행. 처치자와 보유자 구분 |
+| P1 | 전령 획득 팀 및 보유 선수 표시 | feature/herald-holder | 조건부 구현. 실제 관전에서 아이템 3513 반환 여부 검증 후 통합 |
 | P1 | 경기 종료 통계 API 검증 | experiment/postgame-api | 생성 완료, 실측 대기. LCU 종료 통계 및 Match-V5 사설 경기 조회, 관전자 10명 피해량/골드 |
 | P1 | 결과 통계 UI | feature/postgame-stats (예정) | API 검증 선행. 피해량/총 획득 골드, 미수신 시 기존 결과 화면 유지 |
 | P1 | 밴픽 API 검증 | experiment/draft-api | 생성 완료, 실측 대기. LCU session/WebSocket, 픽/밴/확정/타이머/교환, 관전자 접근 |

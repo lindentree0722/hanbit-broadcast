@@ -1,6 +1,7 @@
 """Sanitize Live Client samples. No account identifiers leave this module."""
 import math
 import re
+from herald import holder_card
 
 SIDES = ('ORDER', 'CHAOS')
 OBJECTIVES = {'DragonKill': '용', 'BaronKill': '바론', 'ChampionKill': '처치'}
@@ -134,6 +135,9 @@ def extract(data, partial=False):
             if gold[side] is not None:
                 gold[side] = gold[side]+value if number(value) else None
     result = dict(gold=gold, feed=[], timers={}, dragons=None, towers=None)
+    holder = holder_card(data['allPlayers'])
+    if holder:
+        result['herald'] = holder
     events = [e for e in history(data) if e['EventTime'] <= now]
     complete = not partial and complete_history(events)
     dragons, towers = [[], []], [0, 0]
@@ -147,6 +151,9 @@ def extract(data, partial=False):
         side = SIDES.index(killer['team']) if killer else None
         if side is None:
             side = {'ORDER': 0, 'CHAOS': 1, 100: 0, 200: 1}.get(e.get('KillerTeam'))
+        # A last hit proves the team, never who picked up the Eye.
+        if (kind == 'HeraldKill' and not holder and side is not None and now-at < 5):
+            result['herald'] = dict(side=side)
         if kind == 'TurretKilled':
             owner = turret_owner(e.get('TurretKilled'))
             if owner is not None:
