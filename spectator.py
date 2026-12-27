@@ -40,14 +40,20 @@ def event_key(event):
     return kind, event['EventTime'], event.get('VictimName')
 
 
-def merge_events(*logs):
+def merge_events(*logs, through=None):
     merged = {}
     for log in logs:
         for event in log:
+            # A rewind may leave later events in the log. Remove them BEFORE
+            # grouping by structure ID, including their killer/team metadata.
+            if through is not None and event['EventTime'] > through:
+                continue
             key = event_key(event)
-            if key not in merged:
+            if key not in merged or event['EventTime'] < merged[key]['EventTime']:
                 merged[key] = event
             else:
+                if event['EventTime'] != merged[key]['EventTime']:
+                    continue
                 # Prefer the main payload but fill missing killer/team fields.
                 merged[key] = {**event, **{k: v for k, v in merged[key].items()
                                            if v is not None and v != ''}}
@@ -89,7 +95,12 @@ class ObjectiveLog:
             if killer:
                 row['KillerTeam'] = killer['team']
             key = event_key(row)
-            self.rows[key] = {**self.rows.get(key, {}), **{
+            previous = self.rows.get(key, {})
+            if previous and previous['EventTime'] < row['EventTime']:
+                continue
+            if previous.get('EventTime') != row['EventTime']:
+                previous = {}
+            self.rows[key] = {**previous, **{
                 k: v for k, v in row.items() if v is not None and v != ''}}
         # Retain later observations for live return, never show them on rewind.
         return merge_events(events, (e for e in self.rows.values() if e['EventTime'] <= now))

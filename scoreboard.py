@@ -55,7 +55,7 @@ def read_game(log=None):
         extra = []
     try:
         now = data["gameData"]["gameTime"]
-        events = [e for e in merge_events(history(data), extra) if e["EventTime"] <= now]
+        events = merge_events(history(data), extra, through=now)
         # Seeking or joining late can yield GameStart followed by only a few
         # recent events. The scoreboard gives an independent completeness check.
         kills = frame["blue_kills"] + frame["red_kills"]

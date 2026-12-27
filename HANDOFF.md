@@ -1,3 +1,6 @@
+## 되감기 후 포탑 집계 · 12/27
+되감기 후 집계는 scoreboard.py, spectator.py, objective_probe.py를 함께 갱신한다. 앱을 실행한 상태에서 overlay 연결과 비표준 포탑 식별자를 별도 확인한다.
+
 ## 오브젝트 진단 v2 · 12/27
 앱과 롤을 켜 둔 채 진단 파일만 교체하고 용 처치 직후 py objective_probe.py 실행. DESKTOP.md 진단 결과 v2 참고.
 

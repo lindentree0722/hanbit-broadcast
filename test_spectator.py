@@ -201,6 +201,23 @@ class SpectatorTest(unittest.TestCase):
         self.assertEqual(hud['towers'],[1,0])
         self.assertEqual(hud['dragons'],[['Fire'],[]])
 
+    def test_future_turret_record_cannot_mask_earlier_destruction(self):
+        self.data['gameData']['gameTime'] = 1918
+        log = ObjectiveLog()
+        self.add('TurretKilled', 2026, TurretKilled='Turret_T2_C_02_A')
+        prior = dict(EventName='TurretKilled', EventTime=1800, TurretKilled='Turret_T2_C_02_A')
+        self.assertEqual(self.poll([prior], log)['towers'], [1, 0])
+        self.data['gameData']['gameTime'] = 2030
+        self.poll([], log)
+        self.data['gameData']['gameTime'] = 1918
+        self.assertEqual(self.poll([], log)['towers'], [1, 0])
+
+    def test_future_killer_cannot_resolve_past_unidentified_structure(self):
+        self.events.append(dict(EventName='TurretKilled', EventTime=50, TurretKilled='opaque'))
+        extra = [dict(EventName='TurretKilled', EventTime=90,
+                      TurretKilled='opaque', KillerName='private0')]
+        self.assertIsNone(self.poll(extra)['towers'])
+
     def test_no_player_panel(self):
         hud = extract(self.data)
         self.assertNotIn('players', hud)

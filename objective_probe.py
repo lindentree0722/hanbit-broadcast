@@ -99,7 +99,7 @@ def report():
         'eventdata': counts(secondary) if extra and 'Events' in extra else None,
         'merged': counts(events),
         'logs': {'all': event_summary(game.get('events')), 'extra': event_summary(extra)},
-        'byGameTime': counts([e for e in events if e['EventTime'] <= game['gameData']['gameTime']])
+        'byGameTime': counts(merge_events(primary, secondary, through=game['gameData']['gameTime']))
             if number(game.get('gameData', {}).get('gameTime')) else None,
         'dragonsWithoutTeam': sum(e.get('EventName') == 'DragonKill'
             and not player_for(lookup, e.get('KillerName', ''))
