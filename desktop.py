@@ -28,6 +28,9 @@ class Panel:
             ttk.Label(outer, text=title).grid(row=i, column=0, sticky="w", pady=3)
             ttk.Entry(outer, textvariable=var).grid(row=i, column=1, columnspan=2, sticky="ew", padx=(12, 0))
         ttk.Button(outer, text="팀·경기명 적용", command=self.apply_labels).grid(row=6, columnspan=3, sticky="e", pady=6)
+        from notices import show_options
+        ttk.Button(outer,text='경기 알림 설정',command=lambda: show_options(
+            root,server.http)).grid(row=6,column=0,sticky='w')
         ttk.Separator(outer).grid(row=7, columnspan=3, sticky="ew", pady=10)
         self.manual = [tk.StringVar(value="") for _ in range(3)]
         for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):

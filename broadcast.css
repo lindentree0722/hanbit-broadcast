@@ -14,6 +14,10 @@ body{visibility:visible;margin:0;overflow:hidden}
 .bar time{font:700 1.32rem Arial;font-variant-numeric:tabular-nums}
 .bar.draft{grid-template-columns:1fr 10rem 1fr}
 .bar.draft b{color:var(--gold);font:800 .86rem Arial;letter-spacing:.1em}
+#milestones{position:fixed;left:50%;top:7rem;transform:translateX(-50%);display:grid;gap:.3rem;justify-items:center}
+.milestone{background:linear-gradient(100deg,#101523ef,#080e18f2);border-bottom:.15rem solid var(--side,#ffd668);display:flex;align-items:center;gap:.75rem;padding:.45rem 1.2rem}
+.milestone strong{color:var(--gold);font-size:1.35rem}
+.milestone .art{width:2rem;height:2rem;border-radius:50%}
 #badge{position:fixed;top:3.4rem;left:50%;transform:translateX(-50%);padding:.28rem 1rem;background:var(--gold);color:var(--ink);font:900 .92rem Arial;letter-spacing:.1em}
 
 /* 16:9 canvas projected onto the normal of a 29.36 degree diagonal.

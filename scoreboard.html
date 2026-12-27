@@ -1,6 +1,7 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><title>Hanbit · Score</title>
 <style>body{visibility:hidden}</style>
 <link rel="stylesheet" href="/broadcast.css">
+<div id="milestones" hidden></div>
 <aside id="badge" hidden>REPLAY</aside>
 <div id="curtain"><article><strong><img class="crest" src="/anseong.webp" alt="안성고">한빛제 E-Sports 대회<em></em></strong></article></div>
 <main class="bar match" hidden>
@@ -140,7 +141,23 @@ function objectives(i,h,remaining,replay){
 }
 const priorCounts=[null,null]
 let statsKey='',timersKey=''
+let milestoneKey=''
+function milestones(rows){
+ const key=JSON.stringify(rows)
+ const box=el('milestones')
+ box.hidden=!rows.length
+ if(key===milestoneKey)return
+ milestoneKey=key
+ box.replaceChildren(...rows.map(e=>{
+  const card=make('div','milestone '+(e.side===0?'blue':e.side===1?'red':''))
+  if(e.icon)card.append(art('champion',e.icon,''))
+  if(e.champion)card.append(make('span','',e.champion))
+  card.append(make('strong','',e.text))
+  return card
+ }))
+}
 function paint(data,h,replay){
+ milestones(replay?[]:(h?.notices??[]))
  const [left,right,stage]=data.labels
  board.title=stage
  for(const [id,value] of Object.entries({left,right,blue:data.blue_kills,red:data.red_kills,clock:fmt(data.clock)})){
@@ -206,6 +223,7 @@ async function refresh(){
   effect(cue,replay)
   if(replay)suppressed=lastLive
   if(!data){
+   milestones([])
    board.hidden=el('live').hidden=el('brand').hidden=true
    el('timers').hidden=!syncTimers
    if(syncTimers)paintTimers(syncTimers)
@@ -214,6 +232,7 @@ async function refresh(){
   previous=packet
  }catch{
   previous=''
+  milestones([])
   effect(null,false)
   board.hidden=badge.hidden=el('live').hidden=el('timers').hidden=el('brand').hidden=true
   curtain.className=''
