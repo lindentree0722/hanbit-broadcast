@@ -3,7 +3,7 @@ const script=fs.readFileSync(__dirname+'/scoreboard.html','utf8').split('<script
 const label={},curtain={querySelector:()=>label},badge={},board={}
 const timers=[]
 const ctx={document:{querySelector:s=>({'#curtain':curtain,'#badge':badge,'main':board})[s]},
- setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout:()=>{}}
+ setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout:id=>{if(id)timers[id-1].cancelled=true}}
 vm.runInNewContext(script.slice(0,script.indexOf('async function refresh')),ctx)
 ctx.effect({id:1,age:40,label:'SEEK'},false)
 assert.equal(curtain.className,'show')
@@ -17,10 +17,22 @@ assert.equal(curtain.className,'')
 ctx.effect(null,true)
 assert.equal(badge.hidden,false)
 ctx.effect({id:2,age:20,label:'LIVE'},false)
+assert.equal(badge.hidden,false)
+const hide=timers.find(t=>t.ms===260)
+ctx.effect({id:2,age:150,label:'LIVE'},false)
+assert.ok(!hide.cancelled)
+hide.fn()
 assert.equal(badge.hidden,true)
 assert.equal(label.textContent,'LIVE')
 assert.equal(curtain.className,'show live')
 ctx.effect(null,false)
 ctx.effect({id:3,age:500,label:'REPLAY'},true)
 assert.equal(curtain.className,'')
+ctx.effect({id:4,age:10,label:'LIVE'},false)
+const pending=timers.filter(t=>t.ms===260).at(-1)
+ctx.effect({id:5,age:10,label:'REPLAY'},true)
+assert.ok(pending.cancelled)
+assert.equal(badge.hidden,false)
+ctx.effect({id:6,age:500,label:'LIVE'},false)
+assert.equal(badge.hidden,true)
 console.log('Overlay cue, badge, timeout and late cue checks OK')

@@ -35,7 +35,7 @@ class TimelineTests(unittest.TestCase):
     def test_multiple_rewinds_partial_forward(self):
         self.step(.1, 85)
         self.step(.3, 70)
-        self.assertTrue(self.step(.3, 85)["replay"])
+        self.assertFalse(self.step(.3, 85)["replay"])
         self.assertFalse(self.step(.3, 101)["replay"])
 
     def test_return_after_buffer_delay_then_repeat(self):
@@ -55,13 +55,29 @@ class TimelineTests(unittest.TestCase):
         self.step(.2,100,True)
         self.assertFalse(self.step(.1,100.1)['replay'])
 
-    def test_partial_seek_cannot_end_replay_after_two_rewinds(self):
+    def test_partial_seek_ends_replay_after_two_rewinds(self):
         self.step(.1,85)
         self.step(.1,70)
         for t in range(71,87):
             self.step(1,t)
-        self.assertTrue(self.step(.2,101)['replay'])
+        self.assertFalse(self.step(.2,101)['replay'])
         self.assertFalse(self.step(.2,116)['replay'])
+
+    def test_partial_skip_with_sticky_seek_fires_exactly_once(self):
+        self.step(.1, 85)
+        self.assertIsNone(self.step(1.5, 85, True)['cue'])
+        result = self.step(.1, 90, True)
+        self.assertFalse(result['replay'])
+        self.assertEqual(result['cue']['label'], 'LIVE')
+        self.assertEqual(result['cue']['id'], self.step(.1, 100, True)['cue']['id'])
+        self.assertTrue(self.step(.1, 85)['replay'])
+
+    def test_game_clock_fallback(self):
+        self.step(3, 100, source='game')
+        self.step(1, 85, source='game')
+        for i in range(1, 6):
+            self.assertTrue(self.step(.5, 85 + i // 2, source='game')['replay'])
+        self.assertFalse(self.step(1, 94, source='game')['replay'])
 
     def test_small_jitter_and_no_direction(self):
         self.assertIsNone(self.step(.1, 99)["cue"])

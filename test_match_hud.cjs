@@ -15,7 +15,8 @@ const src=html.split('<script>')[1].split('</script>')[0]
 const score={clock:82,labels:['A','B','Final'],blue_kills:1,red_kills:0}
 const hud={gold:[null,null],towers:[0,0],dragons:[[],[]],feed:[{kind:'처치',side:0,at:81}],timers:{용:218}}
 let packet={score,hud,replay:false}
-const ctx={document:doc,Image:class{},setTimeout(){},clearTimeout(){},AbortController,fetch:async()=>({ok:!!packet,text:async()=>JSON.stringify(packet)})}
+let onCover
+const ctx={document:doc,Image:class{},setTimeout(fn,ms){if(ms===260)onCover=fn},clearTimeout(){},AbortController,fetch:async()=>({ok:!!packet,text:async()=>JSON.stringify(packet)})}
 vm.runInNewContext(src.slice(0,src.lastIndexOf('refresh()')),ctx)
 const value=node=>node.children.at(-1).textContent
 ;(async()=>{
@@ -55,10 +56,19 @@ const value=node=>node.children.at(-1).textContent
   assert.equal(value(nodes.obj0.children[0]),6)
   packet={score,hud,replay:false,cue:{label:'LIVE',age:5,id:2*i+1}}
   await ctx.refresh()
+  assert.equal(nodes.badge.hidden,false)
+  onCover()
   assert.equal(nodes.badge.hidden,true)
   assert.equal(nodes.live.hidden,false)
   assert.equal(nodes.feed.children.length,0)
  }
+ hud.feed.push({kind:'용',side:1,at:82})
+ hud.partial=['towers']
+ await ctx.refresh()
+ assert.equal(nodes.feed.children.length,1)
+ assert.equal(value(nodes.feed.children[0]),'용 처치')
+ assert.equal(value(nodes.obj0.children[0]),'≥6')
+ assert.equal(value(nodes.obj0.children[1]),4)
  packet={score,hud:null,replay:false}
  await ctx.refresh()
  assert.equal(value(nodes.obj1.children[0]),'—')

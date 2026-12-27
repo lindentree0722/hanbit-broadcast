@@ -37,8 +37,6 @@ class Timeline:
         self.source = None
         self.last = self.anchor = self.early = None
         self.was_seeking = False
-        self.rewinds = 0
-        self.distance = 0
         self.pending_return = None
         self.last_length = self.edge_gap = None
         self.cue = None
@@ -73,21 +71,18 @@ class Timeline:
                 return
             old, stamp = previous
             backward = old - position >= 5
-            if rising and not backward and position - old < 2 and now - self.last_jump > 1.3:
+            if (rising and self.anchor is None and not backward
+                    and position - old < 2 and now - self.last_jump > 1.3):
                 # Seeking alone reveals no direction. Cover with neutral branding.
                 self.early = now
                 self.trigger("SEEK", now)
             if backward:
                 if self.anchor is None:
                     self.anchor = (old, stamp)
-                    self.rewinds = 0
-                    self.distance = 0
                     # Only use the available playback boundary if we started
                     # close to it. File duration is not a live clock.
                     self.edge_gap = (previous_length - old if previous_length is not None
                                      and 0 <= previous_length - old <= 5 else None)
-                self.rewinds += 1
-                self.distance += old - position
                 self.pending_return = None
                 self.commit("REPLAY", now)
             elif self.anchor:
@@ -95,19 +90,18 @@ class Timeline:
                 # Wall time alone drifts while the observer buffers or pauses.
                 # Track discontinuities, never count normal 1x playback as a seek.
                 jump = position - old - (now - stamp)
-                if jump >= 2:
-                    self.distance = max(0, self.distance - (position - old))
-                    if (self.distance <= 2 or self.rewinds == 1) and position >= start - 2:
-                        self.pending_return = now
+                # Operator convention: even a partial forward skip ends the
+                # insert. Do not wait for seeking to clear or the old position.
+                forward = jump >= 2
                 near_edge = (self.edge_gap is not None and length is not None
                              and length >= start and position >= start - 1
                              and 0 <= length - position <= self.edge_gap + 1)
                 caught_up = position >= start + now - at - 1.5
                 if (near_edge or caught_up) and self.pending_return is None:
                     self.pending_return = now
-                if self.pending_return is not None and (not seeking or now - self.pending_return >= .75):
+                if forward or (self.pending_return is not None and
+                               (not seeking or now - self.pending_return >= .75)):
                     self.anchor = self.pending_return = None
-                    self.distance = 0
                     self.commit("LIVE", now)
             if self.early is not None and now - self.early > 1.25:
                 self.early = None

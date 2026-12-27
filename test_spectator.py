@@ -3,7 +3,8 @@ import unittest
 from urllib.request import urlopen
 from unittest.mock import patch
 from scoreboard import BroadcastServer, read_game
-from spectator import extract
+from objective_probe import report
+from spectator import ObjectiveLog, extract
 
 
 class SpectatorTest(unittest.TestCase):
@@ -57,14 +58,15 @@ class SpectatorTest(unittest.TestCase):
     def test_incomplete_history_and_aliases(self):
         self.events.clear()
         self.add('TurretKilled', 30, TurretKilled='Turret_T1_R_01_A')
-        self.assertIsNone(extract(self.data)['towers'])
+        self.assertEqual(extract(self.data)['towers'], [0,1])
+        self.assertIn('towers', extract(self.data)['partial'])
         self.events[0]['EventID'] = 0
         self.events.append(dict(EventName='DragonKill', EventTime=50, EventID=1,
                                 DragonType='Water', KillerName='PRIVATE7'))
         self.assertEqual(extract(self.data)['dragons'], [[], ['Water']])
         self.assertEqual(extract(self.data)['towers'],[0,1])
         self.events[1]['EventID'] = 3
-        self.assertIsNone(extract(self.data)['dragons'])
+        self.assertIn('dragons', extract(self.data)['partial'])
 
     def test_unknown_side_preserves_other_fields(self):
         self.events.append(dict(EventTime=50, EventName='DragonKill', KillerName='unknown'))
@@ -92,6 +94,84 @@ class SpectatorTest(unittest.TestCase):
         for extra in (kills,self.events+kills):
             with patch('scoreboard._read_api',side_effect=[self.data,{'Events':extra}]):
                 self.assertEqual(read_game()['hud']['timers'],{'장로':329,'바론':339})
+
+    def poll(self, extra, log=None):
+        for row in self.data['allPlayers']:
+            row.setdefault('scores',dict(kills=0))
+        with patch('scoreboard._read_api',side_effect=[self.data, {'Events':extra}]):
+            return read_game(log)['hud']
+
+    def test_split_logs_different_ids_same_kill_and_tower(self):
+        self.data['gameData']['gameTime']=405
+        self.add('TurretKilled',380,TurretKilled='Turret_T2_C_02_A',EventID=0)
+        extra=[dict(self.events[-1],EventID=1),
+               dict(EventName='DragonKill',EventTime=403,EventID=0,
+                    KillerName='Private8#KR1',DragonType='Earth')]
+        hud=self.poll(extra)
+        self.assertEqual(hud['towers'],[1,0])
+        self.assertEqual(hud['dragons'],[[],['Earth']])
+        self.assertEqual(hud['timers']['용'],298)
+        self.assertEqual([e['kind'] for e in hud['feed']], ['용'])
+        self.assertEqual(hud['feed'][0]['side'],1)
+        self.assertNotIn('private',json.dumps(hud).lower())
+
+    def test_log_survives_missing_data_and_respects_rewind(self):
+        self.data['gameData']['gameTime']=404
+        log=ObjectiveLog()
+        self.data['allPlayers'][0]['scores']=dict(kills=29)
+        extra=[dict(EventName='DragonKill',EventTime=403,DragonType='Fire',KillerName='private0'),
+               dict(EventName='TurretKilled',EventTime=395,TurretKilled='Turret_T1_R_02_A')]
+        self.assertEqual(self.poll(extra, log)['feed'][0]['kind'],'용')
+        self.assertNotIn('private',str(log.rows))
+        self.data['gameData']['gameTime']=390
+        self.assertIsNone(self.poll([], log)['dragons'])
+        self.data['gameData']['gameTime']=420
+        hud=self.poll([],log)
+        self.assertEqual(hud['dragons'],[['Fire'],[]])
+        self.assertEqual(hud['towers'],[0,1])
+        self.assertIn('dragons',hud['partial'])
+        self.assertFalse(hud['feed'])
+        self.assertIsNone(self.poll([],ObjectiveLog())['towers'])
+
+    def test_unknown_killer_and_teamfight_do_not_erase_dragon(self):
+        self.events.append(dict(EventName='DragonKill',EventTime=56,DragonType='Earth'))
+        for i in range(5):
+            self.add('ChampionKill',57+i*.3,VictimName='private'+str(i))
+        hud=self.poll([])
+        self.assertIn('용',[e['kind'] for e in hud['feed']])
+        self.assertIsNone(hud['dragons'])
+        self.assertEqual(len(hud['feed']),4)
+
+    def test_readonly_probe_does_not_export_player_names(self):
+        self.add('DragonKill', 55, DragonType='Earth')
+        spec = {'paths': {'/replay/game': {'get': {}}, '/replay/other': {'post': {}}}}
+        with patch('objective_probe.get', side_effect=[spec, {'time':60}, {},
+                   self.data, {'Events':self.events}]) as calls:
+            result = report()
+        self.assertEqual(result['replayGET'], ['/replay/game'])
+        self.assertEqual(result['merged']['DragonKill'], 1)
+        self.assertEqual(result['dragonsWithoutTeam'], 0)
+        self.assertNotIn('private', json.dumps(result))
+        self.assertEqual(calls.call_count,5)
+
+    def test_missing_team_does_not_erase_another_dragon(self):
+        self.data['gameData']['gameTime']=730
+        self.add('DragonKill', 360, DragonType='Air')
+        self.events.append(dict(EventName='DragonKill', EventTime=729, DragonType='Water'))
+        hud = self.poll([])
+        self.assertEqual(hud['dragons'], [['Air'], []])
+        self.assertEqual(hud['partial'], ['dragons'])
+        self.assertEqual(hud['feed'][0]['kind'], '용')
+        self.assertIsNone(hud['feed'][0]['side'])
+
+    def test_records_added_by_second_api_when_both_timers_present(self):
+        self.data['gameData']['gameTime']=365
+        self.add('DragonKill',362,DragonType='Fire')
+        tower = dict(EventName='TurretKilled', EventTime=360,
+                     TurretKilled='Turret_T2_L_03_A')
+        hud = self.poll([tower])
+        self.assertEqual(hud['towers'],[1,0])
+        self.assertEqual(hud['dragons'],[['Fire'],[]])
 
     def test_no_player_panel(self):
         hud = extract(self.data)

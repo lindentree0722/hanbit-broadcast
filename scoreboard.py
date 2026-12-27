@@ -6,7 +6,7 @@ import math
 import ssl
 import threading
 import time
-from spectator import extract, history, complete_history
+from spectator import ObjectiveLog, complete_history, extract, history, merge_events
 from timeline import Timeline, monitor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -45,52 +45,41 @@ def _read_api(endpoint, timeout):
         conn.close()
 
 
-def read_game():
+def read_game(log=None):
     data = _read_api("allgamedata", 1)
     frame = parse(data)
-    events = history(data)
+    # The two endpoints can disagree even when both contain GameStart.
     try:
-        hud = frame["hud"] = extract(data)
+        extra = history({"events": _read_api("eventdata", .3)})
+    except (OSError, http.client.HTTPException, TypeError, ValueError, AttributeError):
+        extra = []
+    try:
+        now = data["gameData"]["gameTime"]
+        events = [e for e in merge_events(history(data), extra) if e["EventTime"] <= now]
+        # Seeking or joining late can yield GameStart followed by only a few
+        # recent events. The scoreboard gives an independent completeness check.
+        kills = frame["blue_kills"] + frame["red_kills"]
+        partial = (not complete_history(events) or
+                   sum(e.get("EventName") == "ChampionKill" for e in events) < kills)
+        if log is not None:
+            count = len(events)
+            events = log.combine(data, events)
+            partial = partial or len(events) > count
+        frame["hud"] = extract(dict(data, events={"Events": events}), partial=partial)
     except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
-        return frame  # Bad optional telemetry must not interrupt the score.
-
-    # A GameStart entry alone does not guarantee all objective kills are
-    # present. Consult the dedicated log when the combined feed lacks a timer.
-    if complete_history(events) and None not in hud["timers"].values():
-        return frame
-
-    def objectives(rows):
-        return {(e["EventName"], e["EventTime"]) for e in rows
-                if e.get("EventName") in ("DragonKill", "BaronKill")
-                and e["EventTime"] <= data["gameData"]["gameTime"]}
-
-    try:
-        extra = _read_api("eventdata", .3)
-        full = history({"events": extra})
-        known, found = objectives(events), objectives(full)
-        if complete_history(full) and known <= found and len(full) >= len(events):
-            frame["hud"] = extract(dict(data, events=extra))
-        elif found - known:
-            # Use partial records only for the affected objective. A missing
-            # dragon team must not wipe out an independently verified Baron.
-            added = found - known
-            combined = events + [e for e in full if (e.get("EventName"), e["EventTime"]) in added]
-            timers = extract(dict(data, events={"Events": combined}), partial=True)["timers"]
-            if any(kind == "BaronKill" for kind, _ in added):
-                hud["timers"]["바론"] = timers["바론"]
-            if any(kind == "DragonKill" for kind, _ in added):
-                hud["timers"] = {**timers, "바론": hud["timers"]["바론"]}
-                hud["dragons"] = None
-    except (OSError, http.client.HTTPException, TypeError, ValueError, KeyError, AttributeError, OverflowError):
-        pass  # Keep the original snapshot when the optional endpoint fails.
+        pass  # Bad optional telemetry must not interrupt the score.
     return frame
 
 
 def collect(state, stop, reader=read_game, timeline=None):
+    generation = None
     while not stop.is_set():
-        generation = state.generation()
+        current = state.generation()
+        if generation != current:
+            generation = current
+            log = ObjectiveLog()
         try:
-            frame = dict(reader())
+            frame = read_game(log) if reader is read_game else dict(reader())
             hud = frame.pop("hud", None)
             if not stop.is_set():
                 if state.accept(frame, generation, hud) and timeline is not None:

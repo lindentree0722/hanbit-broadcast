@@ -12,9 +12,17 @@
 <script>
 const board=document.querySelector('main')
 const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')
-let last=0,watchdog
+let last=0,watchdog,hideBadge
 function effect(cue,replay){
- badge.hidden=!replay||cue?.label==='LIVE'
+ const returning=cue?.label==='LIVE'&&!replay
+ if(!returning||cue.id!==last){
+  clearTimeout(hideBadge)
+  // The 650 ms wipe is opaque from 34% to 64%. Repeated polls must
+  // neither restart the wipe nor postpone removal of the badge.
+  if(returning&&cue.age<=350&&!badge.hidden){
+   hideBadge=setTimeout(()=>{badge.hidden=true},260)
+  }else badge.hidden=!replay
+ }
  if(!cue){curtain.className='';last=0;return}
  curtain.querySelector('em').textContent=cue.label==='SEEK'?'E-SPORTS':cue.label
  if(cue.id===last)return
@@ -44,7 +52,8 @@ function art(type,key,fallback){
  img.src='https://ddragon.leagueoflegends.com/cdn/16.24.1/img/'+type+'/'+key+'.png'
  return box
 }
-let feedKey='',seenUntil=-1
+let feedKey='',lastLive=new Set(),suppressed=new Set()
+const eventKey=e=>JSON.stringify([e.at,e.kind,e.victim])
 function alerts(events){
  const key=JSON.stringify(events)
  if(key===feedKey)return
@@ -78,12 +87,13 @@ function symbol(key){
 }
 function objectives(i,h){
  const types=h?.dragons?.[i], towers=h?.towers?.[i]
+ const count=(field,n)=>h?.partial?.includes(field)?(n?'≥'+n:'—'):(n??'—')
  const tower=make('div','tower')
- tower.append(symbol('tower'),make('strong','',towers??'—'))
+ tower.append(symbol('tower'),make('strong','',count('towers',towers)))
  const drakes=make('div','drakes')
  if(types?.length) for(const key of types.slice(0,4))drakes.append(symbol(key))
  else drakes.append(symbol('drake'))
- drakes.append(make('strong','',types?.length??'—'))
+ drakes.append(make('strong','',count('dragons',types?.length)))
  el('obj'+i).replaceChildren(tower,drakes)
 }
 let statsKey='',timersKey=''
@@ -101,7 +111,7 @@ function paint(data,h,replay){
  el('brand').hidden=false
  el('timers').hidden=false
  el('live').hidden=!h||replay
- const stats=JSON.stringify([h?.gold,h?.towers,h?.dragons])
+ const stats=JSON.stringify([h?.gold,h?.towers,h?.dragons,h?.partial])
  if(statsKey!==stats){
   statsKey=stats
   el('versus').replaceChildren(symbol('swords'))
@@ -111,7 +121,14 @@ function paint(data,h,replay){
    objectives(i,h)
   }
  }
- alerts(replay ? [] : (h?.feed??[]).filter(e=>e.at>seenUntil))
+ if(replay)alerts([])
+ else if(h){
+  // Remember individual events, not a whole clock second. A kill can be
+  // reported late, including in the first synchronized frame after a seek.
+  const events=h.feed??[]
+  lastLive=new Set(events.map(eventKey))
+  alerts(events.filter(e=>!suppressed.has(eventKey(e))))
+ }else alerts([])
  const slots=h?.timers??{}
  const first=Object.prototype.hasOwnProperty.call(slots,'장로')?'장로':'용'
  const entries=[[first,slots[first]],['바론',slots['바론']]]
@@ -125,7 +142,7 @@ function paint(data,h,replay){
   }))
  }
 }
-let previous='',wasReplay=false
+let previous=''
 async function refresh(){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),1200)
  try{
@@ -135,15 +152,15 @@ async function refresh(){
   if(previous===packet)return
   const {score:data,cue,replay,hud}=JSON.parse(packet)
   effect(cue,replay)
-  if(replay)wasReplay=true
-  if(data&&!replay&&wasReplay){seenUntil=data.clock;wasReplay=false}
+  if(replay)suppressed=lastLive
   if(!data){
    board.hidden=el('live').hidden=el('timers').hidden=el('brand').hidden=true
-   if(!replay&&!wasReplay)seenUntil=-1
+   if(!replay&&!cue){lastLive.clear();suppressed.clear()}
   }else paint(data,hud,replay)
   previous=packet
  }catch{
   previous=''
+  effect(null,false)
   board.hidden=badge.hidden=el('live').hidden=el('timers').hidden=el('brand').hidden=true
   curtain.className=''
  }

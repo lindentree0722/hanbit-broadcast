@@ -16,9 +16,7 @@ def icon_id(name):
 
 def history(data):
     group = data.get('events')
-    if not isinstance(group, dict):
-        return []
-    records = group.get('Events')
+    records = group.get('Events') if isinstance(group, dict) else group
     return [e for e in records if isinstance(e, dict) and number(e.get('EventTime'))] if isinstance(records, list) else []
 
 
@@ -32,21 +30,84 @@ def complete_history(events):
     return start
 
 
+def event_key(event):
+    # A seek can renumber events. Neither API guarantees unique IDs across
+    # separate responses. A turret, unlike a champion, can only die once.
+    kind = event.get('EventName')
+    if kind == 'TurretKilled' and event.get('TurretKilled'):
+        return kind, str(event['TurretKilled']).upper()
+    return kind, event['EventTime'], event.get('VictimName')
+
+
+def merge_events(*logs):
+    merged = {}
+    for log in logs:
+        for event in log:
+            key = event_key(event)
+            if key not in merged:
+                merged[key] = event
+            else:
+                # Prefer the main payload but fill missing killer/team fields.
+                merged[key] = {**event, **{k: v for k, v in merged[key].items()
+                                           if v is not None and v != ''}}
+    return sorted(merged.values(), key=lambda e: e['EventTime'])
+
+
+def team_lookup(data):
+    lookup = {}
+    for player in data['allPlayers']:
+        for key in ('summonerName', 'riotId', 'riotIdGameName'):
+            name = player.get(key)
+            if isinstance(name, str) and name:
+                for alias in (name, name.partition('#')[0]):
+                    alias = alias.casefold()
+                    lookup[alias] = player if lookup.get(alias, player) is player else None
+    return lookup
+
+
+def player_for(lookup, name):
+    key = str(name).casefold()
+    return lookup.get(key, lookup.get(key.partition('#')[0]))
+
+
+class ObjectiveLog:
+    """One match, in memory. Never cache names, tags or raw API payloads."""
+    def __init__(self):
+        self.rows = {}
+
+    def combine(self, data, events):
+        lookup = team_lookup(data)
+        now = data['gameData']['gameTime']
+        for e in events:
+            if (e.get('EventName') not in ('DragonKill', 'BaronKill', 'TurretKilled')
+                    or e['EventTime'] > now):
+                continue
+            row = {key: e[key] for key in ('EventName', 'EventTime', 'DragonType',
+                   'TurretKilled', 'KillerTeam') if key in e}
+            killer = player_for(lookup, e.get('KillerName', ''))
+            if killer:
+                row['KillerTeam'] = killer['team']
+            key = event_key(row)
+            self.rows[key] = {**self.rows.get(key, {}), **{
+                k: v for k, v in row.items() if v is not None and v != ''}}
+        # Retain later observations for live return, never show them on rewind.
+        return merge_events(events, (e for e in self.rows.values() if e['EventTime'] <= now))
+
+
+def champion_name(player):
+    return ((player or {}).get('championName') or '')[:24]
+
+
+def champion_icon(player):
+    return icon_id(((player or {}).get('rawChampionName') or '').split('_')[-1])
+
+
 def extract(data, partial=False):
     now = data['gameData']['gameTime']
-    lookup, gold = {}, [0, 0]
+    lookup, gold = team_lookup(data), [0, 0]
     for side, team in enumerate(SIDES):
         rows = [p for p in data['allPlayers'] if p['team'] == team]
         for p in rows:
-            champ = (p.get('championName') or '')[:24]
-            icon = icon_id((p.get('rawChampionName') or '').split('_')[-1])
-            row = dict(name=champ, icon=icon, side=side)
-            for key in ('summonerName','riotId','riotIdGameName'):
-                name = p.get(key)
-                if isinstance(name, str) and name:
-                    for alias in (name, name.partition('#')[0]):
-                        alias = alias.casefold()
-                        lookup[alias] = row if lookup.get(alias, row) is row else None
             value = p.get('totalGold')
             if gold[side] is not None:
                 gold[side] = gold[side]+value if number(value) else None
@@ -56,19 +117,12 @@ def extract(data, partial=False):
     dragons, towers = [[], []], [0, 0]
     dragon, baron, elder = 300, 1200, False
     elemental_kills = 0
-    seen = set()
-    tower_known = True
-    for e in sorted(events, key=lambda e: e['EventTime']):
+    tower_known = dragon_known = True
+    for e in merge_events(events):
         kind, at = e.get('EventName'), e['EventTime']
-        ident = e.get('EventID')
-        if type(ident) is not int:
-            ident = (kind, at, e.get('VictimName'), e.get('TurretKilled'), e.get('KillerName'))
-        if ident in seen:
-            continue
-        seen.add(ident)
-        killer = lookup.get(str(e.get('KillerName', '')).casefold())
-        victim = lookup.get(str(e.get('VictimName', '')).casefold())
-        side = killer['side'] if killer else None
+        killer = player_for(lookup, e.get('KillerName', ''))
+        victim = player_for(lookup, e.get('VictimName', ''))
+        side = SIDES.index(killer['team']) if killer else None
         if side is None:
             side = {'ORDER': 0, 'CHAOS': 1, 100: 0, 200: 1}.get(e.get('KillerTeam'))
         if kind == 'TurretKilled':
@@ -86,15 +140,15 @@ def extract(data, partial=False):
             else:
                 elemental_kills += 1
                 if side is None:
-                    dragons = None
-                elif dragons is not None:
+                    dragon_known = False
+                else:
                     dragons[side].append(dtype)
-                    elder = len(dragons[side]) >= 4
+                    elder = elder or len(dragons[side]) >= 4
             # Before a fourth elemental kill, unknown ownership cannot
             # change the timer. Thereafter avoid guessing a soul.
             if elder:
                 dragon = at + 360
-            elif (complete and (dragons is not None or elemental_kills < 4)) or at < 1200:
+            elif (complete and (dragon_known or elemental_kills < 4)) or at < 1200:
                 dragon = at + 300
             else:
                 dragon = None
@@ -103,12 +157,21 @@ def extract(data, partial=False):
         if kind in OBJECTIVES and now-at < 5:
             result['feed'].append(dict(at=at, side=side,
                 kind='장로' if kind == 'DragonKill' and dtype == 'Elder' else OBJECTIVES[kind],
-                killer=killer['name'] if killer else '', victim=victim['name'] if victim else '',
-                left=killer['icon'] if killer else '', right=victim['icon'] if victim else ''))
-    result['feed'] = result['feed'][-4:][::-1]
-    if complete:
-        result['dragons'] = dragons
-        result['towers'] = towers if tower_known else None
+                killer=champion_name(killer), victim=champion_name(victim),
+                left=champion_icon(killer), right=champion_icon(victim)))
+    # Reserve space for objective kills during a busy fight.
+    feed = list(reversed(result['feed']))
+    result['feed'] = sorted(feed, key=lambda e: e['kind'] == '처치')[:4]
+    result['feed'].sort(key=lambda e: -e['at'])
+    # A partial log proves a lower bound, never an exact total or zero.
+    for field, counts, known in [('dragons', dragons, dragon_known),
+                                 ('towers', towers, tower_known)]:
+        if complete and known:
+            result[field] = counts
+        else:
+            result.setdefault('partial', []).append(field)
+            if any(counts):
+                result[field] = counts
     # The initial spawn schedule is independent of event availability.
     # Keep both slots present even when no reliable countdown is running.
     for title, deadline in [('장로' if elder else '용', dragon), ('바론', baron)]:
