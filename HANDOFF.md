@@ -1,3 +1,6 @@
+## 포탑 소유 진영 · 12/27
+spectator.py와 objective_probe.py를 함께 업데이트한다. 구형 T1/T2와 TOrder/TChaos 모두 파괴된 포탑 소유 진영 기준이다.
+
 ## 되감기 후 포탑 집계 · 12/27
 되감기 후 집계는 scoreboard.py, spectator.py, objective_probe.py를 함께 갱신한다. 앱을 실행한 상태에서 overlay 연결과 비표준 포탑 식별자를 별도 확인한다.
 

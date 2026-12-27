@@ -218,6 +218,24 @@ class SpectatorTest(unittest.TestCase):
                       TurretKilled='opaque', KillerName='private0')]
         self.assertIsNone(self.poll(extra)['towers'])
 
+    def test_named_turret_owners_without_player_kills(self):
+        self.data['gameData']['gameTime'] = 1918
+        self.data['allPlayers'][0]['scores'] = dict(kills=30)
+        rows = [dict(EventName='TurretKilled', EventTime=1700+100*i,
+                     TurretKilled=f'Turret_TOrder_L1_P{i+1}_123_0_456')
+                for i in range(6)]
+        extra = list(reversed(rows)) + rows * 2
+        hud = self.poll(extra)
+        self.assertEqual(hud['towers'], [0, 3])
+        self.assertIn('towers', hud['partial'])
+        extra.append(dict(EventName='TurretKilled', EventTime=1701,
+                          TurretKilled='Turret_TChaos_L0_P1_123_0_456'))
+        self.assertEqual(self.poll(extra)['towers'], [1, 3])
+        groups = event_summary(extra)['turrets']
+        self.assertEqual(groups['T1'], [[3, 1]]*6)
+        self.assertEqual(groups['T2'], [[1, 1]])
+        self.assertFalse(groups['other'])
+
     def test_no_player_panel(self):
         hud = extract(self.data)
         self.assertNotIn('players', hud)

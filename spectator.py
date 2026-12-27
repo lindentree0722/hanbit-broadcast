@@ -30,6 +30,16 @@ def complete_history(events):
     return start
 
 
+def turret_owner(identifier):
+    """Destroyed structure owner, not the team credited for destroying it."""
+    value = str(identifier).upper()
+    if value.startswith(('TURRET_T1_', 'TURRET_TORDER_')):
+        return 0
+    if value.startswith(('TURRET_T2_', 'TURRET_TCHAOS_')):
+        return 1
+    return None
+
+
 def event_key(event):
     # A seek can renumber events. Neither API guarantees unique IDs across
     # separate responses. Count distinct turret identifiers conservatively.
@@ -138,9 +148,9 @@ def extract(data, partial=False):
         if side is None:
             side = {'ORDER': 0, 'CHAOS': 1, 100: 0, 200: 1}.get(e.get('KillerTeam'))
         if kind == 'TurretKilled':
-            turret = str(e.get('TurretKilled', '')).upper()
-            if turret.startswith(('TURRET_T1_', 'TURRET_T2_')):
-                towers[int(turret.startswith('TURRET_T1_'))] += 1
+            owner = turret_owner(e.get('TurretKilled'))
+            if owner is not None:
+                towers[1 - owner] += 1
             elif side is not None:
                 towers[side] += 1
             else:

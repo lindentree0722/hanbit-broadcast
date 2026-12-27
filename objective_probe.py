@@ -5,7 +5,7 @@ import re
 from collections import Counter
 
 from camera_probe import get
-from spectator import history, merge_events, number, player_for, team_lookup
+from spectator import history, merge_events, number, player_for, team_lookup, turret_owner
 
 
 def fetch(path):
@@ -63,7 +63,7 @@ def event_summary(group):
                 turrets.setdefault(ident, []).append(row.get('EventTime'))
     groups = {'T1': [], 'T2': [], 'other': []}
     for key, times in sorted(turrets.items()):
-        side = key.split('_')[1] if key.startswith(('TURRET_T1_', 'TURRET_T2_')) else 'other'
+        side = {0: 'T1', 1: 'T2'}.get(turret_owner(key), 'other')
         groups[side].append([len(times), len({t for t in times if number(t)})])
     # No event payloads, player names or raw identifiers in the report.
     return {
