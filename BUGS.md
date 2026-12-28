@@ -238,3 +238,6 @@ feature/set-score (#51 기반). 인게임 양쪽 승수 기본 표시, 제어판
 
 ## KDA 토글
 feature/kda-toggle (#52 기반). KDA 수동 켜기·끄기, 골드 비교 10초 유지. Python 192건 및 Node 4개 통과. Windows OBS 확인 대기.
+
+## 장면별 운영 탭
+feature/scene-tabs (#53 기반). 대기·밴픽·경기·결과·MVP 탭과 명시적 OBS 전환 버튼. Python 194건 및 Node 4개 통과. Windows 배율과 OBS 실제 송출 확인 대기.

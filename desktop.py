@@ -6,6 +6,7 @@ from scoreboard import BroadcastServer
 from countdown_panel import open_countdown
 from graphics_config import load
 from obs_panel import OBSPanel
+from obs_setup import SLOTS, URLS
 class Panel:
     def __init__(self, root, server):
         self.root, self.server = root, server
@@ -19,43 +20,57 @@ class Panel:
         outer.columnconfigure(1, weight=1)
         ttk.Label(outer, text="HANBIT BROADCAST", font=("Segoe UI", 18, "bold")).grid(
             row=0, columnspan=2, sticky="w", pady=(0, 8))
-        ttk.Button(outer, text='대기 카운트다운', command=lambda: open_countdown(
-            root, server.countdown)).grid(row=0,column=2,sticky='e')
+        ttk.Button(outer, text="OBS 장면 관리", command=self.open_obs).grid(row=0,column=2,sticky="e")
         self.status = tk.StringVar()
         self.live = tk.StringVar()
-        ttk.Label(outer, textvariable=self.status).grid(row=1, columnspan=3, sticky="w")
-        ttk.Label(outer, textvariable=self.live, font=("Segoe UI", 15, "bold")).grid(
+        ttk.Label(outer, textvariable=self.status, wraplength=650).grid(row=1, columnspan=3, sticky="w")
+        ttk.Label(outer, textvariable=self.live, wraplength=650, font=("Segoe UI", 15, "bold")).grid(
             row=2, columnspan=3, sticky="w", pady=(8, 16))
+
+        def pages(parent, names):
+            book = ttk.Notebook(parent)
+            book.grid(row=3, columnspan=3, sticky="nsew")
+            parent.rowconfigure(3, weight=1)
+            children = []
+            for name in names:
+                frame = ttk.Frame(book, padding=14)
+                frame.columnconfigure(1, weight=1)
+                book.add(frame, text=f"   {name}   ")
+                children.append(frame)
+            return book, children
+
+        self.tabs, (waiting, draft, game, result, mvp) = pages(outer, SLOTS)
+        _, (live, dragons, manual) = pages(game, ("실시간 조작", "용 보정", "수동 점수"))
+        self.address = tk.StringVar(value=server.address + URLS[0])
+        ttk.Label(outer, text="OBS 소스 주소").grid(row=4, sticky="w", pady=10)
+        ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
+            row=4, column=1, sticky="ew", padx=8)
+        self.switch_label = tk.StringVar(value="대기 장면으로 전환")
+        ttk.Button(outer, textvariable=self.switch_label, command=self.switch_scene).grid(row=4,column=2)
+        self.tabs.bind("<<NotebookTabChanged>>", self.scene_selected)
+
         self.labels = [tk.StringVar(value=value) for value in self.state.snapshot()["labels"]]
         for i, (title, var) in enumerate(zip(("블루팀", "레드팀", "경기명"), self.labels), 3):
-            ttk.Label(outer, text=title).grid(row=i, column=0, sticky="w", pady=3)
-            ttk.Entry(outer, textvariable=var).grid(row=i, column=1, columnspan=2, sticky="ew", padx=(12, 0))
-        ttk.Button(outer, text="팀·경기명 적용", command=self.apply_labels).grid(row=6, columnspan=3, sticky="e", pady=6)
+            ttk.Label(waiting, text=title).grid(row=i, column=0, sticky="w", pady=3)
+            ttk.Entry(waiting, textvariable=var).grid(row=i, column=1, columnspan=2, sticky="ew", padx=(12, 0))
+        ttk.Button(waiting, text="팀·경기명 적용", command=self.apply_labels).grid(row=6, column=2, sticky="ew", pady=6)
+        ttk.Button(waiting, text="대기 카운트다운", command=lambda: open_countdown(
+            root, server.countdown)).grid(row=6,column=0,sticky="ew")
+        ttk.Button(waiting, text="다음 경기 준비",command=self.next_match).grid(row=6,column=1,padx=12,sticky="ew")
+
+        for page, hint, text, action in (
+            (draft, "대기 탭에서 팀명을 적용한 뒤 양 팀의 밴과 픽을 입력하세요.", "밴픽 편집", self.draft_dialog),
+            (result, "승리 팀과 최종 점수를 확인하고 경기 결과를 반영하세요.", "경기 결과 확정 · 수정", self.result_dialog),
+            (mvp, "경기 결과를 확정한 뒤 MVP를 선택하세요.", "MVP 선정", self.select_mvp),
+        ):
+            ttk.Label(page, text=hint).grid(row=0,column=1,sticky="w",pady=10)
+            ttk.Button(page, text=text, command=action).grid(row=1,column=1,sticky="ew",ipady=6)
+
         from notices import show_options
-        ttk.Button(outer,text='경기 알림 설정',command=lambda: show_options(
-            root,server.http)).grid(row=6,column=0,sticky='w')
-        ttk.Button(outer,text='다음 경기 준비',command=self.next_match).grid(row=6,column=1)
-        ttk.Button(outer, text="세트 스코어", command=self.series).grid(row=7, column=1)
-        self.manual = [tk.StringVar(value="") for _ in range(3)]
-        for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
-            ttk.Label(outer, text=title).grid(row=i, column=0, sticky="w", pady=3)
-            ttk.Entry(outer, textvariable=var).grid(row=i, column=1, sticky="ew", padx=12)
-        ttk.Button(outer, text="현재 값 가져오기", command=self.copy_current).grid(row=8, column=2, sticky="ew")
-        ttk.Button(outer, text="수동 점수 적용", command=self.apply_manual).grid(row=9, column=2, sticky="ew")
-        ttk.Button(outer, text="점수판 자동 수집 재시작", command=self.reset).grid(row=10, column=2, sticky="ew")
-        ttk.Button(outer,text="경기 초기화",command=self.reset_match).grid(row=11,column=0,sticky="ew")
-        ttk.Button(outer, text="점수판 숨기기", command=lambda: self.state.hide()).grid(row=11, column=1, sticky="ew", padx=12, pady=10)
-        ttk.Button(outer, text="점수판 표시", command=lambda: self.state.hide(False)).grid(row=11, column=2, sticky="ew")
-        ttk.Label(outer, text="OBS 브라우저 소스 주소").grid(row=12, columnspan=3, sticky="w")
-        from mvp_review import panel as mvp_panel
-        ttk.Button(outer,text='MVP 선정',command=lambda:mvp_panel(root,self.state)).grid(
-            row=12,column=2,sticky='e')
         from score_editor import open_editor
-        ttk.Button(outer,text="스코어보드 편집",command=lambda:open_editor(root,server)).grid(row=12,column=1,padx=12,sticky="ew")
-        self.address = tk.StringVar(value=server.address + "/")
-        ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
-            row=13, columnspan=3, sticky="ew", pady=(3, 5))
-        ttk.Button(outer, text="OBS 장면 관리", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
+        ttk.Button(live,text="스코어보드 편집",command=lambda:open_editor(root,server)).grid(row=0,column=0,sticky="ew")
+        ttk.Button(live,text="세트 스코어",command=self.series).grid(row=0,column=1,padx=6,sticky="ew")
+        ttk.Button(live,text="경기 알림 설정",command=lambda:show_options(root,server.http)).grid(row=0,column=2,sticky="ew")
         from comparison import panel as comparison_panel
         def toggle_kda():
             try:
@@ -63,16 +78,34 @@ class Panel:
             except ValueError as exc:
                 messagebox.showinfo('KDA · 아이템',str(exc),parent=root)
 
-        ttk.Button(outer,text='골드 · 비교',command=lambda:comparison_panel(root,server)).grid(
-            row=17,column=0,sticky='ew',pady=4)
+        ttk.Button(live,text='골드 · 비교',command=lambda:comparison_panel(root,server)).grid(
+            row=1,column=0,sticky='ew',pady=4)
         self.kda_label = tk.StringVar(value='KDA · 아이템 켜기')
-        ttk.Button(outer,textvariable=self.kda_label,command=toggle_kda).grid(
-            row=17,column=1,sticky='ew',padx=6)
-        ttk.Button(outer,text='비교 즉시 닫기',command=server.http.compare.hide).grid(
-            row=17,column=2,sticky='ew')
+        ttk.Button(live,textvariable=self.kda_label,command=toggle_kda).grid(
+            row=1,column=1,sticky='ew',padx=6)
+        ttk.Button(live,text='비교 즉시 닫기',command=server.http.compare.hide).grid(
+            row=1,column=2,sticky='ew')
+        ttk.Button(live, text="점수판 숨기기", command=lambda: self.state.hide()).grid(row=2,column=0,sticky="ew")
+        ttk.Button(live, text="점수판 표시", command=lambda: self.state.hide(False)).grid(row=2,column=1,padx=6,sticky="ew")
+        ttk.Button(live, text="경기 초기화", command=self.reset_match).grid(row=2,column=2,sticky="ew")
+        self.replay_status = tk.StringVar()
+        ttk.Label(live,textvariable=self.replay_status).grid(row=3,column=2,sticky="e")
+        self.effects = tk.BooleanVar(root, True)
+        ttk.Checkbutton(live, text="롤 자체 리플레이 자동 감지",
+                        variable=self.effects, command=lambda: server.timeline.enable(
+                            self.effects.get())).grid(row=3, columnspan=2, sticky="w", pady=4)
+
+        self.manual = [tk.StringVar(value="") for _ in range(3)]
+        for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
+            ttk.Label(manual, text=title).grid(row=i, column=0, sticky="w", pady=3)
+            ttk.Entry(manual, textvariable=var).grid(row=i, column=1, sticky="ew", padx=12)
+        ttk.Button(manual, text="현재 값 가져오기", command=self.copy_current).grid(row=8, column=2, sticky="ew")
+        ttk.Button(manual, text="수동 점수 적용", command=self.apply_manual).grid(row=9, column=2, sticky="ew")
+        ttk.Button(manual, text="점수판 자동 수집 재시작", command=self.reset).grid(row=10, column=2, sticky="ew")
+
         choices = ("미지정","바람","바다","대지","화염","화학공학","마법공학")
-        ttk.Label(outer,text="첫 용 종류").grid(row=18,column=0,sticky="w")
-        self.first = ttk.Combobox(outer,state="readonly",values=choices)
+        ttk.Label(dragons,text="첫 용 종류").grid(row=18,column=0,sticky="w")
+        self.first = ttk.Combobox(dragons,state="readonly",values=choices)
         self.first.current(0)
         self.first.grid(row=18,column=1,sticky="ew",padx=6)
         def select_first(event):
@@ -96,20 +129,11 @@ class Panel:
             if (answer is not None and gen==self.state.generation()
                     and not (cache.generation==gen and any(cache.teams))):
                 server.http.first_credit = (gen,snap['output']['clock'],int(not answer),kind)
-        ttk.Button(outer,text="첫 용 획득 누락 보정",command=credit_first).grid(row=18,column=2,sticky="ew")
-        self.replay_status = tk.StringVar()
-        ttk.Label(outer,textvariable=self.replay_status).grid(row=14,column=2,sticky="e")
-        self.effects = tk.BooleanVar(root, True)
-        ttk.Checkbutton(outer, text="롤 자체 리플레이 · 게임에서 직접 되감기 / 복귀 (자동 감지)",
-                        variable=self.effects, command=lambda: server.timeline.enable(
-                            self.effects.get())).grid(row=14, columnspan=2, sticky="w", pady=4)
-        ttk.Button(outer, text="밴픽 편집", command=self.draft_dialog).grid(row=16, column=0, sticky="ew")
-        ttk.Button(outer, text="경기 결과 확정 · 수정", command=self.result_dialog).grid(
-            row=16, column=1, columnspan=2, sticky="ew")
+        ttk.Button(dragons,text="첫 용 획득 누락 보정",command=credit_first).grid(row=18,column=2,sticky="ew")
         from drake_panel import attach as attach_drakes
-        attach_drakes(outer,server)
+        attach_drakes(dragons,server)
         root.update_idletasks()
-        root.minsize(650, max(480, outer.winfo_reqheight()))
+        root.minsize(max(650, outer.winfo_reqwidth()), max(480, outer.winfo_reqheight()))
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh()
 
@@ -220,6 +244,25 @@ class Panel:
 
         ttk.Button(panel, text="확정 대기로 초기화", command=clear).grid(row=5, column=0)
         ttk.Button(panel, text="결과 반영", command=confirm).grid(row=5, column=1, columnspan=2)
+
+    def scene_selected(self, event):
+        index = self.tabs.index("current")
+        self.address.set(self.server.address + URLS[index])
+        self.switch_label.set(SLOTS[index] + " 장면으로 전환")
+
+    def switch_scene(self):
+        panel = self.obs_panel
+        if panel is None or panel.closed or not panel.connected:
+            self.open_obs()
+            return
+        if panel.busy:
+            messagebox.showinfo("OBS", "OBS 작업이 끝나면 다시 시도하세요.", parent=self.root)
+            return
+        panel.switch(self.tabs.index("current"))
+
+    def select_mvp(self):
+        from mvp_review import panel
+        panel(self.root, self.state)
 
     def open_obs(self):
         if self.obs_panel is None or self.obs_panel.closed:
