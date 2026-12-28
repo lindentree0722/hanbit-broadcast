@@ -30,7 +30,7 @@ class BroadcastState:
         self._hidden = False
         self._labels = DEFAULT_LABELS
         self._published = None
-        self._draft_timer = None
+        self._draft_timer = self._draft_hover = None
         self._draft = ("",) * 20
         self._use_labels = False
         self.set_labels(labels)
@@ -51,7 +51,7 @@ class BroadcastState:
                 self._mvp = (None,None)
             if next_match or names != self._labels:
                 self._last_lineup = None
-                self._draft_timer = None
+                self._draft_timer = self._draft_hover = None
                 self._draft = ("",) * 20
                 self._published = None
                 self._override = True
@@ -64,9 +64,9 @@ class BroadcastState:
 
     def clear_draft_timer(self):
         with self._lock:
-            self._draft_timer = None
+            self._draft_timer = self._draft_hover = None
 
-    def publish_draft(self, labels, slots, *, remaining=None):
+    def publish_draft(self, labels, slots, *, remaining=None, hover=None):
         """Blue picks, red picks, blue bans, red bans. Empty slots stay in place."""
         if len(slots) != 20 or any(not isinstance(v, str) or len(v.strip()) > 32 for v in slots):
             raise ValueError("챔피언 이름은 각 칸에 32자까지 입력하세요.")
@@ -77,6 +77,7 @@ class BroadcastState:
         with self._lock:
             if tuple(labels) != self._labels:
                 raise ValueError("팀명이 바뀌었습니다. 밴픽 창을 다시 여세요.")
+            self._draft_hover = (self._now(), hover) if hover and any(hover) else None
             self._draft_timer = (self._now(), remaining) if type(remaining) is int and 0 <= remaining <= 600000 else None
             self._draft = clean
             self._use_labels = True
@@ -142,6 +143,10 @@ class BroadcastState:
             if self._override:
                 data["result"] = self._published
             data["draft"] = self._draft
+            if self._draft_hover:
+                stamp, hover = self._draft_hover
+                if 0 <= self._now() - stamp < 1.5:
+                    data["draftHover"] = hover
             if self._draft_timer:
                 stamp, left = self._draft_timer
                 age = self._now() - stamp

@@ -12,7 +12,7 @@ async function update(){
   bar.lastElementChild.textContent=data.teams[1].name;
   for(const el of bar.querySelectorAll('span'))el.classList.toggle('compact',el.textContent.length>8);
   const full=document.querySelector('#full');
-  const show=(Number.isFinite(data.draftMs)||!!data.draft?.some(Boolean)) && !new URLSearchParams(location.search).has('labels');
+  const show=(Number.isFinite(data.draftMs)||!!data.draft?.some(Boolean)||!!data.draftHover?.some(Boolean)) && !new URLSearchParams(location.search).has('labels');
   if(full){
    if(show && !full.src)full.src='/draft-full';
    full.hidden=!show;

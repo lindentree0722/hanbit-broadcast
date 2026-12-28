@@ -1,9 +1,9 @@
-"""Only completed picks/bans are eligible. Never export identities or hovers."""
+"""Keep live previews separate from confirmed picks and diagnostic reports."""
 import json
 from local_client import read, Unavailable
 
 
-def snapshot(session):
+def snapshot(session, *, previews=None):
     teams={}
     cells={}
     groups=[session[field] for field in ('myTeam','theirTeam')]
@@ -42,7 +42,7 @@ def snapshot(session):
             if action not in ('pick','ban'):
                 continue
             actor=a.get('actorCellId')
-            if actor not in cells:
+            if type(actor) is not int or actor not in cells:
                 if a.get('completed') is not True:
                     continue
                 raise ValueError('확정 액션의 선수 정보 없음')
@@ -55,6 +55,11 @@ def snapshot(session):
                     raise ValueError('팀별 밴 5개 초과')
                 start+=10
             if a.get('completed') is not True:
+                candidate = a.get('championId')
+                if (previews is not None and action == 'pick' and type(actor) is int
+                        and a.get('completed') is False and a.get('isInProgress') is True
+                        and type(candidate) is int and 0 < candidate < 100000):
+                    previews[start+index] = candidate
                 continue
             value=a.get('championId')
             if type(value) is not int:

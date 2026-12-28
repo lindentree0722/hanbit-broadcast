@@ -22,6 +22,14 @@ small,footer{color:#b5c2ce;letter-spacing:.14em;font:700 .9rem Arial}
 .bans img{width:3.4rem;height:3.4rem;filter:grayscale(.85)}
 .bans span{max-width:7.6rem}
 footer{border-top:1px solid #34404b;padding-top:1rem;margin-top:1.3rem}
+.preview img{opacity:.55}
+.preview::after{content:"";position:absolute;inset:0;border:.13rem solid var(--blue);animation:pulse 1.35s ease-in-out infinite alternate}
+.preview.red::after{border-color:var(--red)}
+.preview small{margin-inline-start:auto;color:var(--gold)}
+.locked::after{content:"";position:absolute;inset:0;background:white;animation:lock .38s ease-out forwards}
+@keyframes pulse{from{opacity:.28}to{opacity:1}}
+@keyframes lock{from{opacity:.52}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.preview::after{animation:none}.locked::after{display:none}}
 </style>
 <header><div class="group"><img class="crest" src="/anseong.webp" alt="">한빛제 E-Sports 대회</div><span id="stage"></span></header>
 <div class="teams"><div class="team" id="blue"></div><small id="mode">DRAFT</small><div class="team" id="red"></div></div>
@@ -60,9 +68,22 @@ function slot(name,i){
  el.append(make('span','',name==='-'?'PASS':c?.name||name||(i<10?'선택 대기':'—')))
  return el
 }
+let lastDraft=null
 function draw(d){
  $('mode').textContent=Number.isFinite(d.draftMs)?Math.ceil(d.draftMs/1000)+'초':'DRAFT'
- const key=JSON.stringify([d.teams,d.stage,d.draft])
+ const hover=d.draftHover||[]
+ const key=JSON.stringify([d.teams,d.stage,d.draft,hover])
+ function pick(i){
+  const candidate=!d.draft[i] && hover[i] && catalog.get(hover[i])
+  const card=slot(candidate?hover[i]:d.draft[i],i)
+  if(candidate){
+   card.className+=' preview'
+   card.append(make('small','','선택 중'))
+  }else if(lastDraft && !lastDraft[i] && d.draft[i] && d.draft[i]!=='-'){
+   card.className+=' locked'
+  }
+  return card
+ }
  if(key===previous)return
  $('blue').textContent=d.teams[0].name
  $('red').textContent=d.teams[1].name
@@ -70,7 +91,7 @@ function draw(d){
  const rows=[]
  for(let i=0;i<5;i++){
   const row=make('div','row')
-  row.append(slot(d.draft[i],i),make('small','',String(i+1).padStart(2,'0')),slot(d.draft[5+i],5+i))
+  row.append(pick(i),make('small','',String(i+1).padStart(2,'0')),pick(5+i))
   rows.push(row)
  }
  const bans=make('div','bans')
@@ -80,6 +101,7 @@ function draw(d){
  }
  $('slots').replaceChildren(...rows,bans)
  $('status').textContent=d.draft.slice(0,10).every(v=>v&&v!=='-')?'픽 완료':'챔피언 선택'
+ lastDraft=d.draft.slice()
  previous=key
 }
 async function poll(){
