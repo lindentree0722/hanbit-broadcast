@@ -87,6 +87,8 @@ def read_game(log=None, purchases=None, blocked=False, live=None, position=None)
     if purchases is not None and "hud" in frame:
         try:
             notices = purchases.sample(data["allPlayers"], frame["clock"], blocked)
+            if not blocked and getattr(purchases, 'recent', None):
+                frame["hud"]["recentItems"] = [e for e in purchases.recent if e['at'] <= frame['clock']]
             if notices:
                 frame["hud"]["purchases"] = notices
         except (ValueError, TypeError, AttributeError, KeyError):
