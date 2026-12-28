@@ -237,3 +237,6 @@ feature/combat-kda (#60 기반). 선택식 화면 근접 감지와 킬·오브�
 
 ## 오른쪽 킬 알림
 feature/kill-feed-rise (#61 기반). 멀티킬 별도 알림 제거, 최신 행 상단 등장과 기존 행 하향 이동. Python 208건 및 Node 4개 통과. OBS 실측 대기.
+
+## KDA 근접 및 체력 감소
+feature/kda-health (#62 기반). 근접과 체력 바 감소를 동시에 확인. Python 208건 및 Node 4개 통과. 관전 화면 실측 대기.

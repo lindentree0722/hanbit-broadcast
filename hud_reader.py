@@ -530,6 +530,7 @@ def watch(server):
                 previous, prior_kind = {}, None
                 anchor = ObjectiveClock()
                 tracker = PitTracker()
+                fight = combat.FightTracker()
                 generation = snap['generation']
             game = bool(hwnd)
             if not background:
@@ -573,14 +574,18 @@ def watch(server):
             blocked = timeline['replay'] or bool(timeline['cue'])
             if anchor.last is not None and not 0 <= clock-anchor.last <= 3:
                 previous, prior_kind, tracker = {}, None, PitTracker()
+                fight = combat.FightTracker()
             anchor.advance(clock, blocked)
             if blocked:
+                fight = combat.FightTracker()
                 previous, prior_kind, tracker = {}, None, PitTracker()
                 drakes.reset()
                 server.http.vision = None
                 continue
             if field is not None and server.http.compare.auto:
-                server.http.compare.observe(generation,combat.nearby(field))
+                server.http.compare.observe(generation,fight.update(field,time.monotonic()))
+            else:
+                fight = combat.FightTracker()
             if anchor.skip(clock):
                 current = {}
                 previous, prior_kind = {}, None
