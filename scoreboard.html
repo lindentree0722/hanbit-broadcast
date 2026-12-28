@@ -145,20 +145,52 @@ function showHerald(info){
 }
 let feedKey='',lastLive=new Set(),suppressed=new Set()
 const eventKey=e=>JSON.stringify([e.at,e.kind,e.victim])
-function alerts(events){
+const feedRows=new Map()
+function alerts(events,immediate=false){
+ const feed=el('feed')
+ if(immediate){
+  feedRows.clear()
+  feed.replaceChildren()
+  feedKey=''
+  return
+ }
  const key=JSON.stringify(events)
  if(key===feedKey)return
  feedKey=key
- el('feed').replaceChildren(...events.map(e=>{
-  const row=make('div','event '+(e.side==null?'':e.side?'red':'blue'))
+ const active=new Set(events.map(eventKey))
+ const motion=typeof feed.animate==='function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+ let leaving=false
+ for(const [id,entry] of feedRows){
+  if(active.has(id))continue
+  feedRows.delete(id)
+  const row=entry.row
+  if(!motion){row.remove();continue}
+  leaving=true
+  const exit=row.animate([{opacity:1,translate:'0px'},{opacity:0,translate:'.65rem'}],
+    {duration:175,easing:'ease-in',fill:'forwards'})
+  exit.onfinish=()=>row.remove()
+ }
+ events.forEach((e,index)=>{
+  const id=eventKey(e), old=feedRows.get(id), detail=JSON.stringify(e)
+  const row=old?.row??make('div','event')
+  row.style.setProperty('--rank',String(index))
+  row.style.setProperty('--shift-delay',leaving?'90ms':'0ms')
+  if(old?.detail===detail)return
+  row.className='event '+(e.side==null?'':e.side?'red':'blue')
+  row.replaceChildren()
   if(e.killer)row.append(art('champion',e.left,''),make('strong','',e.killer))
   const element=drakeNames[e.element]
   const team=e.kind!=='처치'&&e.side!=null?(e.side?'레드팀 ':'블루팀 '):''
   const label=element?(e.element==='Elder'?'장로 드래곤':element+(['Air','Water','Earth','Fire'].includes(e.element)?'의 드래곤':' 드래곤')):e.kind
   row.append(make('span','action',label==='처치'?'처치':team+label+(e.stolen?' 스틸':' 처치')))
   if(e.victim)row.append(make('strong','',e.victim),art('champion',e.right,''))
-  return row
- }))
+  feedRows.set(id,{row,detail})
+  if(!old){
+   feed.append(row)
+   if(motion)row.animate([{opacity:0,translate:'1.15rem 0'},{opacity:1,translate:'0 0'}],
+    {duration:285,delay:leaving?110:0,fill:'backwards',easing:'cubic-bezier(.2,.7,.25,1)'})
+  }
+ })
 }
 // Static artwork only. Match text is inserted with textContent.
 const symbols={
@@ -316,14 +348,14 @@ function paint(data,h,replay){
   }
  }
  purchases(replay||h?.comparison?[]:(h?.purchases??[]))
- if(replay)alerts([])
+ if(replay)alerts([],true)
  else if(h){
   // Remember individual events, not a whole clock second. A kill can be
   // reported late, including in the first synchronized frame after a seek.
   const events=h.feed??[]
   lastLive=new Set(events.map(eventKey))
   alerts(events.filter(e=>!suppressed.has(eventKey(e))))
- }else alerts([])
+ }else alerts([],true)
  paintTimers(h?.timers??{},h?.vision)
 }
 const drakeNames={Air:'바람',Earth:'대지',Water:'바다',Fire:'화염',Chemtech:'화학공학',Hextech:'마법공학',Elder:'장로'}
@@ -376,6 +408,7 @@ async function refresh(){
   effect(cue,replay)
   if(replay)suppressed=lastLive
   if(!data){
+   alerts([],true)
    purchases([])
    milestones([])
    comparison(null)
@@ -387,6 +420,7 @@ async function refresh(){
   previous=packet
  }catch{
   previous=''
+  alerts([],true)
   purchases([])
   milestones([])
   comparison(null)
