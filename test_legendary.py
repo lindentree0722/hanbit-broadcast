@@ -21,7 +21,7 @@ class PurchaseTest(TestCase):
         p=Purchases()
         for t in range(30):
             a=p.sample([player(3078) if t>=10 else player()],t)
-            self.assertEqual(bool(a),11<=t<15)
+            self.assertEqual(bool(a),11<=t<18)
         for t in range(8,33):
             self.assertFalse(p.sample([player(3078) if t>=10 else player()],t))
 
@@ -38,3 +38,12 @@ class PurchaseTest(TestCase):
         for p in rows:
             p.pop('position')
         self.assertEqual([portrait_slots(rows)[id(p)] for p in rows],[5,0,6,1,7,2,8,3,9,4])
+
+    def test_recent_items(self):
+        p=Purchases()
+        for t in range(22):
+            p.sample([player(3078) if t>=10 else player()],t)
+        self.assertFalse(p.active)
+        self.assertEqual([e['item'] for e in p.recent],[3078])
+        p.sample([player(3078)],131)
+        self.assertFalse(p.recent)

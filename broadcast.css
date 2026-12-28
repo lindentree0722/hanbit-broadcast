@@ -214,3 +214,11 @@ main[hidden] + #heraldHolder{display:none}
 .itemRise.loaded::after{content:'';position:absolute;top:-22%;bottom:-22%;width:.18rem;left:calc(50% - var(--inward)*57%);background:linear-gradient(transparent,#fff3bc 45%,#ffcc55 55%,transparent);box-shadow:0 0 .65rem #ffc04a;pointer-events:none;animation:itemShine 1.5s ease-in-out infinite alternate}
 @keyframes itemShine{from{opacity:.55;transform:scaleY(.8)}to{opacity:1;transform:scaleY(1.1)}}
 @media(prefers-reduced-motion:reduce){.itemRise.loaded::after{animation:none}}
+
+#trend .recentRow{display:flex;gap:2cqw;align-items:center;height:24cqh;white-space:nowrap;font:bold min(12cqh,5.7cqw) "Malgun Gothic",sans-serif;animation:recentEnter .24s ease-out}
+#trend .recentRow time{color:#b5c5d7;font:600 5.5cqw Arial;font-variant-numeric:tabular-nums}
+#trend .recentRow b{max-width:29%;overflow:hidden;text-overflow:ellipsis}
+#trend .recentRow span{overflow:hidden;text-overflow:ellipsis}
+#trend .recentRow img{height:19cqh;width:19cqh;border-radius:2px}
+@keyframes recentEnter{from{transform:translateY(-40%);opacity:.3}}
+@media(prefers-reduced-motion:reduce){#trend .recentRow{animation:none}}

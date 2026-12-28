@@ -140,7 +140,7 @@ function showHerald(info){
   return
  }
  card.className=info.side?'red':'blue'
- card.append(symbol('herald'),make('strong','',info.side?'레드팀':'블루팀'),make('span','','전령 처치'))
+ card.append(symbol('herald'),make('strong','',info.side?'레드팀':'블루팀'),make('span','','협곡의 전령 처치'))
 }
 let feedKey='',lastLive=new Set(),suppressed=new Set()
 const eventKey=e=>JSON.stringify([e.at,e.kind,e.victim])
@@ -180,7 +180,7 @@ function alerts(events,immediate=false){
   if(e.killer)row.append(art('champion',e.left,''),make('strong','',e.killer))
   const element=drakeNames[e.element]
   const team=e.kind!=='처치'&&e.side!=null?(e.side?'레드팀 ':'블루팀 '):''
-  const label=element?(e.element==='Elder'?'장로 드래곤':element+(['Air','Water','Earth','Fire'].includes(e.element)?'의 드래곤':' 드래곤')):e.kind
+  const label=element?(e.element==='Elder'?'장로 드래곤':element+(['Air','Water','Earth','Fire'].includes(e.element)?'의 드래곤':' 드래곤')):({바론:'내셔 남작',용:'드래곤',장로:'장로 드래곤'}[e.kind]||e.kind)
   row.append(make('span','action',label==='처치'?'처치':team+label+(e.stolen?' 스틸':' 처치')))
   if(e.victim)row.append(make('strong','',e.victim),art('champion',e.right,''))
   feedRows.set(id,{row,detail})
@@ -257,7 +257,7 @@ function objectives(i,h,remaining,replay,baronLeft=0){
  if(baronLeft>0 && h.baronBuff.side===i){
   const both=remaining>0 && h.elderBuff.side===i
   const buff=make('div','elderBuff baronBuff'+(both?' stacked':''))
-  buff.title='팀 바론 버프 남은 시간'
+  buff.title='팀 내셔 남작 버프 남은 시간'
   buff.append(symbol('baron'),make('strong','',fmt(baronLeft).replace(/^0/,'')))
   row.push(buff)
  }
@@ -373,8 +373,8 @@ function paintTimers(slots,v={},unknown=0,estimated=false){
  const first=Object.prototype.hasOwnProperty.call(slots,'장로')?'장로':'용'
  const kind=Object.prototype.hasOwnProperty.call(drakeNames,v.kind)?v.kind:null
  const pit=v.pit??(v.grubs?'grubs':v.herald?'herald':'baron')
- const second=pit==='grubs'?['유충',v.grubs,'grubs']:
-              pit==='herald'?['전령',v.herald,'herald']:['바론',v.baron??slots['바론'],'baron']
+ const second=pit==='grubs'?['공허 유충',v.grubs,'grubs']:
+              pit==='herald'?['협곡의 전령',v.herald,'herald']:['내셔 남작',v.baron??slots['바론'],'baron']
  const entries=[[kind?drakeNames[kind]:v.dragon?'용':first,v.centered?null:(v.dragon??slots[first]),kind||'drake'],second]
  if(unknown>0&&unknown<=180)entries.push([estimated?'추정 버프 · 팀 미확인':'버프 · 팀 미확인',unknown,'baron'])
  const timers=JSON.stringify(entries)
@@ -396,7 +396,7 @@ function itemGuide(){
   el('purchases').append(mark)
  }
 }
-let prices, retryAt=0, slideKey=''
+let trendVersion='16.24.1',prices, retryAt=0, slideKey=''
 async function loadPrices(){
  if(prices||Date.now()<retryAt)return
  retryAt=Date.now()+60000
@@ -405,6 +405,7 @@ async function loadPrices(){
   const root='https://ddragon.leagueoflegends.com/'
   const [version]=await request(root+'api/versions.json')
   if(!/^\d+\.\d+\.\d+$/.test(version))return
+  trendVersion=version
   prices=(await request(root+'cdn/'+version+'/data/en_US/item.json')).data
  }catch{}
 }
@@ -428,6 +429,36 @@ function statSlides(teams,table){
  if(table)add('보유 아이템 가치 · G',p=>p.items.reduce((s,[id,n])=>s+(table[id]?.gold?.total??NaN)*n,0))
  return slides
 }
+function trendSlide(clock,hud,slides){
+ const groups=new Map(), rows=[...(hud?.recentEvents||[])]
+ for(const item of hud?.recentItems||[]){
+  const key=JSON.stringify([item.at,item.side,item.champion])
+  if(!groups.has(key))groups.set(key,{at:item.at,side:item.side,champion:item.champion,items:[]})
+  const items=groups.get(key).items
+  if(!items.some(i=>i.item===item.item))items.push(item)
+ }
+ rows.push(...groups.values())
+ const latest=rows.filter(e=>e.at<=clock&&clock-e.at<120).sort((a,b)=>b.at-a.at).slice(0,3)
+ if(latest.length&&(clock%38<30||!slides.length))return {title:'최근 경기 알림',latest}
+ const index=Math.floor(clock/(latest.length?38:8))
+ return slides[index%slides.length]||{title:'경기 통계 대기 중'}
+}
+function recentRow(e){
+ const row=make('div','recentRow')
+ const side=e.side==null?'':e.side?'red':'blue'
+ row.append(make('time','',fmt(Math.floor(e.at))),make('b',side,e.champion||(side?side.toUpperCase():'—')))
+ if(e.items){
+  for(const item of e.items.slice(0,3)){
+   const img=make('img','')
+   img.alt=item.name
+   img.onerror=()=>img.replaceWith(make('span','',item.name))
+   img.src='https://ddragon.leagueoflegends.com/cdn/'+trendVersion+'/img/item/'+item.item+'.png'
+   row.append(img)
+  }
+ }
+ row.append(make('span','',e.text||'구매'))
+ return row
+}
 function drawStats(data,hud,map,replay){
  const panel=el('trend')
  panel.hidden=!data||!!replay
@@ -437,13 +468,15 @@ function drawStats(data,hud,map,replay){
  panel.style.bottom=((map?.bottom||.248)*100)+'%'
  if(hud?.metrics)loadPrices()
  const slides=statSlides(hud?.metrics,prices)
- const slide=slides[Math.floor(data.clock/8)%slides.length]||{title:'경기 통계 대기 중'}
+ const slide=trendSlide(data.clock,hud,slides)
  const key=JSON.stringify(slide)
  if(slideKey===key)return
  slideKey=key
  const body=make('section','')
  panel.replaceChildren(make('header','',slide.title),body)
- if(slide.roles){
+ if(slide.latest){
+  for(const event of slide.latest)body.append(recentRow(event))
+ }else if(slide.roles){
   const scale=Math.max(1,...slide.roles.map(r=>Math.abs(r[1])))
   for(const [label,d] of slide.roles){
    const row=make('div','lane')
@@ -490,7 +523,7 @@ async function refresh(){
    marker.className='setScore'+(series[i]>=1?' firstWin':'')+(series[i]>=2?' secondWin':'')
    marker.setAttribute('aria-label',(i?'레드':'블루')+' 세트 '+series[i]+'승')
   }
-  drawStats(data,hud,minimap,replay)
+  drawStats(data,hud,minimap,replay||cue)
   effect(cue,replay)
   if(replay)suppressed=lastLive
   if(!data){
