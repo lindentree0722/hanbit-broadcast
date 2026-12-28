@@ -5,10 +5,10 @@ ELEMENTS = dict(zip("바람 바다 대지 화염 화학공학 마법공학 장�
                     "Air Water Earth Fire Chemtech Hextech Elder drake".split()))
 PITS = dict(유충="grubs", 전령="herald", 바론="baron")
 LIMITS = dict(kills=999, gold=999999, towers=11, grubs=6, clock=86400,
-              dragon=360, pit=1200, elder=150)
+              dragon=360, pit=1200, elder=150, baron=180)
 FIELDS = dict(name="팀명", kills="킬", gold="골드", towers="포탑", grubs="유충",
-              dragons="획득 용", clock="경기 시간", dragon="다음 용", pit="상단 오브젝트", elder="장로 버프")
-CHOICES = dict(dragon=ELEMENTS, pit=PITS, elder=("블루","레드","없음"))
+              dragons="획득 용", clock="경기 시간", dragon="다음 용", pit="상단 오브젝트", elder="장로 버프", baron="바론 버프")
+CHOICES = dict(dragon=ELEMENTS, pit=PITS, elder=("블루","레드","없음"), baron=("블루","레드","없음"))
 
 
 def parse(key, raw):
@@ -28,7 +28,7 @@ def parse(key, raw):
         if raw not in CHOICES[field[:-4]]:
             raise ValueError("종류를 확인하세요.")
         return raw
-    if ":" in raw and field in ("clock","dragon","pit","elder"):
+    if ":" in raw and field in ("clock","dragon","pit","elder","baron"):
         m,_,s = raw.partition(":")
         if not m.isdecimal() or not s.isdecimal() or int(s)>=60:
             raise ValueError("시간은 분:초 또는 초로 입력하세요.")
@@ -53,14 +53,15 @@ class Edits:
         values = {k:parse(k,v) for k,v in raw.items()}
         if sum(len(values.get('dragons'+i,[])) for i in '01')>7:
             raise ValueError("양 팀이 동시에 영혼을 획득할 수 없습니다.")
-        if values.get('elderType') in ('블루','레드') and 'elder' not in values:
-            raise ValueError("장로 버프 잔여 시간을 입력하세요.")
-        if 'elder' in values and values.get('elderType') not in ('블루','레드'):
-            raise ValueError("장로 버프 보유 팀을 선택하세요.")
+        for key in ('elder','baron'):
+            if values.get(key+'Type') in ('블루','레드') and key not in values:
+                raise ValueError(FIELDS[key]+" 잔여 시간을 입력하세요.")
+            if key in values and values.get(key+'Type') not in ('블루','레드'):
+                raise ValueError(FIELDS[key]+" 보유 팀을 선택하세요.")
         with self.lock:
             g, _, old, anchors = self.state
             starts = {k:anchors[k] if gen==g and old.get(k)==v else now
-                      for k,v in values.items() if k in ('clock','dragon','pit','elder')}
+                      for k,v in values.items() if k in ('clock','dragon','pit','elder','baron')}
             self.state = gen, raw, values, starts
 
     def project(self, gen, score, hud):
@@ -75,9 +76,10 @@ class Edits:
         h = dict(hud or {})
         if 'clock' in v:
             score['clock'] = max(0,v['clock']+now-starts['clock'])
-            if h.get('elderBuff'):
-                buff=h['elderBuff']
-                h['elderBuff']=dict(buff,at=buff['at']+score['clock']-now)
+            for field in ('elderBuff','baronBuff'):
+                if h.get(field):
+                    buff=h[field]
+                    h[field]=dict(buff,at=buff['at']+score['clock']-now)
         for i,side in enumerate(('blue','red')):
             suffix=str(i)
             if 'name'+suffix in v:
@@ -104,10 +106,12 @@ class Edits:
             pit=vision.get('pit') or ('grubs' if vision.get('grubs') else 'herald' if vision.get('herald') else 'baron')
             vision.update(pit=pit)
             vision[pit]=left('pit')
-        if v.get('elderType')=='없음' or ('elder' in v and left('elder')):
-            h.pop('elderBuff',None)
-            if 'elder' in v and left('elder'):
-                h['elderBuff']=dict(side=int(v['elderType']=='레드'),at=score['clock']+left('elder')-150)
+        for key in ('elder','baron'):
+            team=v.get(key+'Type')
+            if team=='없음':
+                h.pop(key+'Buff',None)
+            elif key in v and left(key):
+                h[key+'Buff']=dict(side=int(team=='레드'),at=score['clock']+left(key)-LIMITS[key])
         return score,dict(h,vision=vision,timers=timers)
 
 
@@ -147,12 +151,13 @@ def open_editor(parent,server):
         widget.pack(side='left',expand=True,fill='x')
         def release():
             var.set('')
-            if key in ('elder','elderType'):
-                variables['elder'].set('')
-                variables['elderType'].set('')
+            for buff in ('elder','baron'):
+                if key in (buff,buff+'Type'):
+                    variables[buff].set('')
+                    variables[buff+'Type'].set('')
         ttk.Button(box,text='자동',width=5,command=release).pack(side='left')
-        if key=='elderType':
-            widget.bind('<<ComboboxSelected>>',lambda e: variables['elder'].set('') if var.get() in ('','없음') else None)
+        if key in ('elderType','baronType'):
+            widget.bind('<<ComboboxSelected>>',lambda e: variables[key[:-4]].set('') if var.get() in ('','없음') else None)
     label('블루팀',0,1)
     label('레드팀',0,2)
     for r,key in enumerate(('name','kills','gold','towers','grubs','dragons'),1):
@@ -170,7 +175,7 @@ def open_editor(parent,server):
         label(FIELDS[key],r)
         field(key+'Type',r,1,CHOICES[key])
         field(key,r,2)
-    ttk.Label(pane,textvariable=status).grid(row=14,columnspan=3,sticky='w',pady=8)
+    ttk.Label(pane,textvariable=status).grid(row=15,columnspan=3,sticky='w',pady=8)
     def save(clear=False):
         snap=server.state.snapshot(include_hud=True)
         view=server.timeline.snapshot()
@@ -191,8 +196,8 @@ def open_editor(parent,server):
             status.set(str(exc))
             return
         status.set(f'적용 완료 · 직접 지정 {len(edits.read(gen))}개 · 빈칸은 기존 데이터 사용')
-    ttk.Button(pane,text='전체 보정 해제',command=lambda:save(True)).grid(row=15,column=0)
-    ttk.Button(pane,text='닫기',command=win.destroy).grid(row=15,column=1,sticky='ew',padx=5)
-    ttk.Button(pane,text='송출 화면에 적용',command=save).grid(row=15,column=2,sticky='ew',padx=5)
+    ttk.Button(pane,text='전체 보정 해제',command=lambda:save(True)).grid(row=16,column=0)
+    ttk.Button(pane,text='닫기',command=win.destroy).grid(row=16,column=1,sticky='ew',padx=5)
+    ttk.Button(pane,text='송출 화면에 적용',command=save).grid(row=16,column=2,sticky='ew',padx=5)
     win.bind('<Return>',lambda event:save())
     win.grab_set()
