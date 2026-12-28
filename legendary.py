@@ -72,7 +72,7 @@ class Purchases:
             self.active = []
             self.seen = self.seen.union(current) if roster == self.roster else set(current)
         else:
-            self.active = [a for a in self.active if clock-a['at'] < 4]
+            self.active = [a for a in self.active if clock-a['at'] < 7]
             for key in current:
                 if key in self.previous and key not in self.seen:
                     self.active.append(dict(current[key],at=clock))
