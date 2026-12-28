@@ -93,3 +93,21 @@ class LiveTest(unittest.TestCase):
         self.request.side_effect = [self.session,Unavailable('champions HTTP 404')]
         self.poll()
         self.assertIn('champions HTTP 404',self.live.status)
+
+    def test_compact_codes(self):
+        for blue,red in [(1,2),(0,1),('1','2'),('BLUE','RED')]:
+            for p in self.session['theirTeam']:
+                p['team']=blue
+            self.session['myTeam'][0]['team']=red
+            data=self.poll()
+            self.assertEqual(data['draft'][0],'애니')
+            self.assertEqual(data['draft'][15],'-')
+            self.assertIn('자동 수신',self.live.status)
+
+    def test_conflicting_cells(self):
+        self.session['myTeam'][0]['team']=2
+        for p in self.session['theirTeam']:
+            p['team']=1
+        self.session['theirTeam'][1]['cellId']=6
+        self.assertFalse(any(self.poll()['draft']))
+        self.assertIn('불일치',self.live.status)
