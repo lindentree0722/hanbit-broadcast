@@ -80,6 +80,8 @@ class Purchases:
                     self.active.append(dict(current[key],at=clock))
                     self.recent.append(self.active[-1])
                     self.seen.add(key)
-        self.recent = [e for e in self.recent if self.high-e["at"] < 120]
+        # Preserve simultaneous items as one row, regardless of elapsed time.
+        groups = list(dict.fromkeys((e['at'],e['side'],e['champion']) for e in self.recent))
+        self.recent = [e for e in self.recent if (e['at'],e['side'],e['champion']) in groups[-3:]]
         self.previous, self.roster, self.clock = current, roster, clock
         return list(self.active)
