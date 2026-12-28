@@ -206,9 +206,10 @@ function objectives(i,h,remaining,replay){
  const drakes=make('div','drakes')
  const soul=types.length>=4 && !(h.dragons[1-i]?.length>=4)
  for(const [index,key] of types.slice(0,4).entries()){
-  if(key==='Elder'||!Object.prototype.hasOwnProperty.call(dragonArt,key))continue
-  const icon=symbol(key)
-  if(index===3 && soul){
+  if(key==='Elder')continue
+  const known=Object.prototype.hasOwnProperty.call(dragonArt,key)
+  const icon=symbol(known?key:'drake')
+  if(index===3 && soul && known){
    icon.className+=' soul soul-'+key
    if(!replay && priorCounts[i]===3)icon.className+=' earned'
   }

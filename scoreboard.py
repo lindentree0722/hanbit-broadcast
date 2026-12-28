@@ -135,9 +135,12 @@ def collect(state, stop, reader=read_game, timeline=None):
             live.close()
 
 
+from objective_clock import merge_drakes
+
+
 def vision_hud(hud, values, effects, clock):
     # Never forward a pending capture alert inside the timer packet.
-    result = dict(hud or {}, vision={k:v for k,v in values.items() if k not in ('drakeEvent','seenDragons')})
+    result = dict(hud or {}, vision={k:v for k,v in values.items() if k not in ('drakeEvent','seenDragons','drakeRows')})
     # Suppress conflicting OCR only for slots with an API countdown.
     # Before 20:00 the same pit also shows grubs and herald.
     timers = result.get('timers', {})
@@ -155,7 +158,13 @@ def vision_hud(hud, values, effects, clock):
     if values.get('elderBuff'):
         result.setdefault('elderBuff', values['elderBuff'])
     seen = values.get('seenDragons')
-    if seen:
+    if values.get('drakeRows'):
+        result['observedDrakes']=values['drakeRows']
+        teams=merge_drakes(result.get('drakeRows',[]),values['drakeRows'],clock)
+        if teams!=result.get('dragons') and any(teams):
+            result['dragons']=teams
+            result['partial']=sorted(set(result.get('partial',[])) | {'dragons'})
+    elif seen:
         api = result.get('dragons') or [[], []]
         if any(len(seen[i]) > len(api[i]) for i in range(2)):
             result['dragons'] = [max(api[i],seen[i],key=len) for i in range(2)]

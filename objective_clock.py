@@ -57,6 +57,32 @@ class ObjectiveClock:
         return values
 
 
+def merge_drakes(api, observed, clock):
+    # One elemental spawn cannot be killed twice within a few seconds.
+    # Preserve API ownership and use OCR to fill a missing team or element.
+    rows = []
+    elements = ('Fire','Water','Earth','Air','Hextech','Chemtech')
+    for source in (api, observed):
+        for e in source:
+            if e['at']>clock or e.get('element')=='Elder':
+                continue
+            match=next((r for r in rows if abs(r['at']-e['at'])<=15),None)
+            if match is None:
+                rows.append(dict(e))
+            else:
+                if match.get('side') is None:
+                    match['side']=e.get('side')
+                if match.get('element') not in elements:
+                    match['element']=e.get('element')
+    teams=[[],[]]
+    for row in sorted(rows,key=lambda e:e['at']):
+        side=row.get('side')
+        if side in (0,1) and len(teams[side])<4:
+            value=row.get('element')
+            teams[side].append(value if value in elements else 'drake')
+    return teams
+
+
 class LiveObjectives:
     """Retain confirmed live evidence across replay, never publish into the past."""
     def __init__(self):
@@ -78,12 +104,18 @@ class LiveObjectives:
                 self.ends = {}
                 self.teams = [[], []]
                 self.buff = None
+                self.observed = []
             if now < self.last:
                 return hud
             self.last = now
             timers = dict(hud.get('timers') or {})
             vision = hud.get('vision') or {}
             teams = hud.get('dragons') or [[], []]
+            if hud.get('observedDrakes'):
+                self.observed = hud['observedDrakes']
+            reconciled = bool(self.observed)
+            if reconciled:
+                teams = merge_drakes(hud.get('drakeRows',[]),self.observed,now)
             gained = any(len(a)>len(b) for a,b in zip(teams,self.teams))
             old_end = self.ends.get('용',0)
             countdown = timers.get('용') or vision.get('dragon')
@@ -92,7 +124,7 @@ class LiveObjectives:
                 self.candidate = None
                 self.next_kind = None
                 self.ends.pop('용', None)
-            self.teams = [max(a,b,key=len) for a,b in zip(teams,self.teams)]
+            self.teams = teams if reconciled else [max(a,b,key=len) for a,b in zip(teams,self.teams)]
             if '장로' in timers or vision.get('centered'):
                 self.ends.pop('용', None)
             for title,key in [('용','dragon'),('바론','baron')]:
