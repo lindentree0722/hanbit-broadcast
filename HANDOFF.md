@@ -1,3 +1,7 @@
+## 대회용 통합본 2026-12-29
+
+새 폴더에 전체 압축 해제 후 기존 제어판을 닫고 StartFinal.cmd 실행. 기존 OBS 장면 유지. 인게임 /, 밴픽 /draft-full, 결과 /graphics?screen=result. 포트 8765. 문제 발생 시 새 프로그램 종료 후 기존 폴더에서 StartVision.cmd 실행.
+
 ## 포탑 파괴 알림
 
 feature/turret-alert-details에서 확인. 파괴당한 진영을 표시하고 포탑 점수는 파괴한 팀에 집계. 상세 미확인 시 진영만, 진영도 모르면 포탑 파괴만 표시.
