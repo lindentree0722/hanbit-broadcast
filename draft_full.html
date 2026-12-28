@@ -1,27 +1,35 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><title>한빛제 · 밴픽</title>
 <link rel="stylesheet" href="/broadcast.css">
 <style>
-body{background:radial-gradient(ellipse at 50% 115%,#133831,transparent 64%),#090e16;padding:0 5rem}
-header,footer,.group,.teams,.bans,.row{display:flex;align-items:center;justify-content:space-between}
-header{height:7rem;border-bottom:1px solid #34404b;font-size:1.4rem}
-.group{gap:1rem}.crest{width:3.3rem}
-small,footer{color:#b5c2ce;letter-spacing:.14em;font:700 .9rem Arial}
-#stage,#mode{color:var(--gold)}
-.teams{height:7.5rem;font-size:2.25rem}
-.team{width:40rem;color:var(--blue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.team:last-child{color:var(--red);text-align:right}
-.row{margin-bottom:.44rem}
-.slot{position:relative;display:flex;align-items:center;width:42rem;height:5.15rem;overflow:hidden;background:linear-gradient(100deg,#102940,#101924);border-left:.22rem solid var(--blue);gap:1.35rem;padding:0 1rem;font-size:1.65rem}
-.slot.red{flex-direction:row-reverse;background:linear-gradient(-100deg,#371c29,#171720);border-left:0;border-right:.22rem solid var(--red)}
-.slot img{width:4.45rem;height:4.45rem;object-fit:cover}
-.slot span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.pending{color:#91a2b1;font-size:1rem;letter-spacing:.12em}
-.bans{margin-top:1.5rem}
-.bans .slot{width:7.95rem;height:5.7rem;display:grid;justify-items:center;align-content:center;gap:.12rem;padding:0;font-size:.83rem;border:0;border-bottom:.15rem solid var(--blue)}
+body{padding:0 3.4rem;background:radial-gradient(ellipse at 50% 52%,#193037 0,transparent 43%),linear-gradient(105deg,#10233b,#080e18 38% 62%,#2a1423)}
+header,.teams,.row,.bans,footer,.group,.slot{display:flex;justify-content:space-between;align-items:center}
+header,footer{height:3rem;font-size:.88rem;letter-spacing:.12em;color:#c0ccdb}
+.group{gap:.7rem}.crest{height:2rem}
+.teams{height:5.8rem;border-block:1px solid #ffffff29;background:linear-gradient(90deg,#15548a66,transparent 39% 61%,#90283966)}
+.team{width:41%;font-size:2.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:1rem;color:var(--blue)}
+.team:last-child{text-align:right;color:var(--red)}
+#mode{color:var(--gold);font:bold 2.2rem Arial}
+#slots{margin-top:.9rem;position:relative}
+.row{height:6.85rem;margin-bottom:.32rem}
+.row>small{color:#7892a6;font:700 .92rem Arial;letter-spacing:.2em}
+.slot{position:relative;isolation:isolate;width:40.8rem;height:100%;overflow:hidden;border-left:.25rem solid var(--blue);background:#0c1b2b;justify-content:flex-end;padding:0 1.5rem;gap:1rem;font-size:1.75rem}
+.slot.red{flex-direction:row-reverse;background:#241520;border-left:none;border-right:.25rem solid var(--red)}
+.slot img{height:100%;position:absolute;left:0;z-index:-2}
+.slot.red img{left:auto;right:0}
+.slot img.splash{width:90%;object-fit:cover;object-position:50% 25%}
+.row .slot:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#09111d11,#09111d44 35%,#09111df5 78%)}
+.row .red:before{transform:scaleX(-1)}
+.slot span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 2px 5px #000}
+.pending{font-size:.94rem;color:#70859c;letter-spacing:.13em}
+.bans{height:5.7rem;margin-top:.85rem;color:#b9c8db}
+.bans .slot{width:7.45rem;padding:0;flex-direction:column;justify-content:center;gap:.2rem;font-size:.8rem;border:0;border-bottom:.13rem solid var(--blue)}
 .bans .red{border-color:var(--red)}
-.bans img{width:3.4rem;height:3.4rem;filter:grayscale(.85)}
-.bans span{max-width:7.6rem}
-footer{border-top:1px solid #34404b;padding-top:1rem;margin-top:1.3rem}
+.bans img{position:static;height:3.6rem;filter:grayscale(.8)}
+.bans span{max-width:95%}
+footer{border-top:1px solid #ffffff20;margin-top:.6rem}
+#stage,#status{color:var(--gold)}
+.preview small{font-size:.92rem;white-space:nowrap}
+.teams:has(+main .preview:not(.red)) #blue,.teams:has(+main .preview.red) #red{color:white;text-shadow:0 0 1rem currentColor}
 .preview img{opacity:.55}
 .preview::after{content:"";position:absolute;inset:0;border:.13rem solid var(--blue);animation:pulse 1.35s ease-in-out infinite alternate}
 .preview.red::after{border-color:var(--red)}
@@ -61,8 +69,15 @@ function slot(name,i){
  if(c){
   const img=make('img','')
   img.alt=''
-  img.onerror=()=>img.remove()
-  img.src=base+version+'/img/champion/'+c.id+'.png'
+  const portrait=base+version+'/img/champion/'+c.id+'.png'
+  img.onerror=()=>{
+   if(img.className==='splash'){img.className='';img.src=portrait}
+   else img.remove()
+  }
+  if(i<10){
+   img.className='splash'
+   img.src=base+'img/champion/splash/'+c.id+'_0.jpg'
+  }else img.src=portrait
   el.append(img)
  }
  el.append(make('span','',name==='-'?'PASS':c?.name||name||(i<10?'선택 대기':'—')))
@@ -72,7 +87,7 @@ let lastDraft=null
 function draw(d){
  $('mode').textContent=Number.isFinite(d.draftMs)?Math.ceil(d.draftMs/1000)+'초':'DRAFT'
  const hover=d.draftHover||[]
- const key=JSON.stringify([d.teams,d.stage,d.draft,hover])
+ const key=JSON.stringify([d.teams,d.stage,d.draft,hover,d.series])
  function pick(i){
   const candidate=!d.draft[i] && hover[i] && catalog.get(hover[i])
   const card=slot(candidate?hover[i]:d.draft[i],i)
@@ -85,8 +100,9 @@ function draw(d){
   return card
  }
  if(key===previous)return
- $('blue').textContent=d.teams[0].name
- $('red').textContent=d.teams[1].name
+ const wins=i=>[1,2].map(n=>d.series?.[i]>=n?'●':'○').join(' ')
+ $('blue').textContent=d.teams[0].name+'   '+wins(0)
+ $('red').textContent=wins(1)+'   '+d.teams[1].name
  $('stage').textContent=d.stage
  const rows=[]
  for(let i=0;i<5;i++){

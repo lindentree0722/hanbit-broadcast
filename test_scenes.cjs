@@ -60,7 +60,10 @@ d.draft=Array.from({length:20},(_,i)=>'챔피언'+i)
 d.draft[0]='아리'
 d.draft[10]='-'
 ctx.draw(d)
-assert.match(ui.slots.children[0].children[0].children[0].src,/Ahri.png$/)
+const splash=ui.slots.children[0].children[0].children[0]
+assert.match(splash.src,/Ahri_0.jpg$/)
+splash.onerror()
+assert.match(splash.src,/Ahri.png$/)
 assert.match(ui.slots.children[0].text,/아리.*챔피언5/)
 assert.match(ui.slots.children[5].text,/PASS.*BANS.*챔피언19/)
 assert.equal(ui.status.textContent,'픽 완료')
@@ -81,3 +84,7 @@ ctx.draw({...d,draft:empty,draftHover:['103']})
 ctx.draw(d)
 assert.match(ui.slots.children[0].children[0].className,/locked/)
 assert.doesNotMatch(ui.slots.text,/선택 중/)
+
+ctx.draw({...d,series:[1,0]})
+assert.match(ui.blue.textContent,/● ○/)
+assert.match(ui.red.textContent,/○ ○/)
