@@ -195,3 +195,9 @@ main[hidden] + #heraldHolder{display:none}
 #set0{right:100%}
 #set1{left:100%;color:var(--red)}
 #timers .baron:nth-child(3){position:absolute;top:calc(100% + .3rem);left:0;width:max-content;color:#e6c8ff;background:#241433;font-size:.83rem}
+#trend{position:fixed;right:0;background:#080e18ed;border-top:2px solid var(--gold);padding:.3rem .55rem;text-align:center;font-variant-numeric:tabular-nums}
+#trend header{font-size:.73rem;color:var(--gold);padding-bottom:.16rem}
+#trend div{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;line-height:1.22rem;background:linear-gradient(90deg,#54baff21,transparent 45%,transparent 55%,#ff596c21)}
+#trend span{font-size:.79rem}
+#trend b:first-child{color:var(--blue)}
+#trend b:last-child{color:var(--red)}

@@ -208,6 +208,10 @@ def extract(data, partial=False):
         result['lineup'] = teams
     elemental_kills = 0
     tower_known = dragon_known = True
+    recent_keys = ('ChampionKill','TurretKilled','DragonKill','BaronKill')
+    trend = dict(counts=[[0]*4,[0]*4],partial=not complete)
+    if events:
+        result['trend'] = trend
     for e in merge_events(events):
         kind, at = e.get('EventName'), e['EventTime']
         killer = player_for(lookup, e.get('KillerName', ''))
@@ -263,6 +267,12 @@ def extract(data, partial=False):
                 result['baronAt']=at
             if side is not None and now-at<180:
                 result['baronBuff']=dict(side=side,at=at)
+        if kind in recent_keys and now-at < 180:
+            credit = 1-owner if kind=='TurretKilled' and owner is not None else side
+            if credit is None:
+                trend['partial'] = True
+            else:
+                trend['counts'][credit][recent_keys.index(kind)] += 1
         if kind in OBJECTIVES and now-at < 5:
             result['feed'].append(dict(at=at, side=side,
                 kind='장로' if kind == 'DragonKill' and dtype == 'Elder' else OBJECTIVES[kind],

@@ -232,3 +232,6 @@ feature/side-portrait-layout (#64 기반). 제공된 16:9 화면 기준 팀별 �
 
 ## 바론 버프 복구
 fix/baron-recovery (#65 기반). 일반 용처럼 새 타이머와 배너를 결합하고 API 우선 적용. 팀 미확인 표시 및 수동 지정 지원. 바론 문구 전용 판독이 없어 동시 알림 시 오인 가능. Python 216건, Node 4개 통과. Windows 관전 및 OBS 실측 대기.
+
+## 최근 3분 전황
+feature/recent-fight (#66 기반). 미니맵 위 API 킬·포탑·용·바론 비교. API 미전송 처치는 누락 가능. Python 217건 및 Node 4개 통과. OBS 실측 대기.
