@@ -286,6 +286,15 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(slide(68).title,'레벨')
  assert.equal(slide(120).latest.length,1)
  assert(!slide(130).latest)
+ const estimate={estimatedGold:[12000,11500]}
+ ctx.drawStats({clock:80},estimate,null,false)
+ assert.match(nodes.trend.children[0].textContent,/추정/)
+ for(const source of [{manualGold:[80,11000,11000]},{gold:[12000,12000]}]){
+  ctx.drawStats({clock:80},{...estimate,...source},null,false)
+  assert.doesNotMatch(nodes.trend.children[0].textContent,/추정/)
+ }
+ ctx.drawStats({clock:80},estimate,null,true)
+ assert(nodes.trend.hidden)
  ctx.itemGuide()
  assert.equal(nodes.purchases.children.length,10)
  assert.equal(nodes.purchases.children[2].textContent,'MID')
