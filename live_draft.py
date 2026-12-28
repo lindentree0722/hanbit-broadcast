@@ -9,8 +9,10 @@ class DraftReader:
     def __init__(self, request=read):
         self.request = request
         self.names = {}
+        self.side_note = ""
 
     def sample(self):
+        self.side_note = ''
         data = self.request('draft')
         if not isinstance(data, dict):
             raise Unavailable('밴픽 세션 형식 오류')
@@ -31,18 +33,23 @@ class DraftReader:
             codes = {p['team'] for p in rows}
             summary = ','.join(sorted(str(v) if type(v) is int and 0<=v<=999 else '?' for v in codes))
             counts += ' · 팀 코드 ' + summary
-            # Resolve compact codes by the two disjoint standard cell ranges.
+            # Smaller lobbies can number both teams consecutively from zero.
             if codes in ({1,2},{0,1}):
-                mapping = {}
+                cells = {code: [] for code in codes}
                 for player in rows:
                     cell = player['cellId']
                     if type(cell) is not int or not 0 <= cell < 10:
                         raise ValueError('선수 슬롯 범위 오류')
-                    side = 100 if cell < 5 else 200
-                    if mapping.setdefault(player['team'],side) != side:
-                        raise ValueError('팀 코드와 슬롯 불일치')
-                if set(mapping.values()) != {100,200}:
-                    raise ValueError('진영 불명확')
+                    cells[player['team']].append(cell)
+                first, second = sorted(codes, key=lambda code:min(cells[code]))
+                if max(cells[first]) < 5 <= min(cells[second]):
+                    mapping = {first:100, second:200}
+                elif codes == {1,2} and (max(cells[first]+cells[second])<5 or min(cells[first])>=5 or
+                       sorted(p['cellId'] for p in rows)==list(range(len(rows)))):
+                    mapping = {1:100, 2:200}
+                    self.side_note = ' · 1 블루 / 2 레드 확인'
+                else:
+                    raise ValueError('팀 코드와 슬롯 불일치')
                 for player in rows:
                     player['team'] = mapping[player['team']]
             if {p['team'] for p in rows} == {100,200}:
@@ -135,6 +142,7 @@ class LiveDraft:
             return
         self.previous = values
         self.status = f'자동 수신 중 · 픽 {sum(map(bool,values[:10]))} · 밴 {sum(map(bool,values[10:]))}'
+        self.status += getattr(self.reader, 'side_note', '')
 
     def tick(self, root):
         if self.busy and not self.queue.empty():
