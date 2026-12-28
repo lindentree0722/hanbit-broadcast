@@ -49,13 +49,13 @@ class CombatTest(TestCase):
             if danger is not None:
                 c.observe(1,danger)
             return 'comparison' in c.project(s,hud,dict(replay=replay))
-        for now in range(8):
+        for now in range(5):
             self.assertFalse(visible())
-        now=8
+        now=5
         self.assertTrue(visible())
         self.assertFalse(visible(True))
         for now in range(11,20):
-            self.assertEqual(visible(),now==19)
+            self.assertEqual(visible(),now>=16)
         s['output']['blue_kills']=1
         self.assertFalse(visible())
         for now in range(20,28):
