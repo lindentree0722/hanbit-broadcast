@@ -79,6 +79,9 @@ main[hidden] + #heraldHolder{display:none}
 #timers time{font:900 1.16rem Arial}
 #feed{right:.6rem;top:7.5rem;flex-direction:column;align-items:flex-end}
 .blue{--side:var(--blue)}.red{--side:var(--red)}
+#feed .event{position:absolute;top:0;right:0;width:max-content;white-space:nowrap;height:2.35rem;
+ transform:translateY(calc(var(--rank,0) * 2.75rem));transition:transform 260ms cubic-bezier(.22,.7,.3,1) var(--shift-delay,0ms)}
+@media(prefers-reduced-motion:reduce){#feed .event{transition:none}}
 .event{display:flex;gap:.45rem;align-items:center;background:#070b10ee;padding:.25rem .4rem;font-size:.9rem;border-right:.24rem solid var(--side,#ccc)}
 .action{color:var(--gold)}
 .art{display:grid;place-items:center;overflow:hidden;background:#161b21;text-align:center}

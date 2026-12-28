@@ -201,6 +201,31 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(grid.children[0].children[1].children[3].children.length,7)
  ctx.comparison(null)
  assert.equal(nodes.comparePanel.hidden,true)
+ ctx.alerts([],true)
+ const animations=[]
+ ctx.window={matchMedia:()=>({matches:false})}
+ Element.prototype.animate=function(frames,options){
+  const animation={frames,options}
+  animations.push(animation)
+  return animation
+ }
+ const firstKill={at:100,kind:'처치',victim:'A'}
+ const secondKill={at:101,kind:'처치',victim:'B'}
+ ctx.alerts([firstKill])
+ const firstRow=nodes.feed.children[0]
+ ctx.alerts([firstKill,secondKill])
+ const secondRow=nodes.feed.children[1]
+ assert.equal(nodes.feed.children[0],firstRow)
+ assert.equal(animations.length,2)
+ assert.equal(secondRow.style['--rank'],'1')
+ ctx.alerts([secondKill])
+ assert.equal(secondRow.style['--rank'],'0')
+ assert.equal(animations.length,3)
+ animations[2].onfinish()
+ assert.equal(nodes.feed.children[0],secondRow)
+ ctx.alerts([],true)
+ assert.equal(nodes.feed.children.length,0)
+ delete Element.prototype.animate
  ctx.itemGuide()
  assert.equal(nodes.purchases.children.length,10)
  assert.equal(nodes.purchases.children[2].textContent,'MID')

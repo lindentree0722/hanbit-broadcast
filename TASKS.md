@@ -171,3 +171,6 @@ DESKTOP.md 참조. 항목별 송출 보정, 유충 수동 카운트. Python 165�
 
 ## 용 집계 · fix/drake-count-merge
 API와 화면의 서로 다른 용 처치를 시간별로 통합. 15초 이내 중복 제거, 팀만 확인 시 일반 아이콘. 처치 팀 미확인은 편집 필요. Python 186건과 Node 4개 통과. OBS 실측 대기.
+
+## 킬 알림 움직임 · fix/kill-feed-motion
+기존 행 유지, 등장 285ms, 퇴장 175ms, 빈자리 이동 260ms. 리플레이와 연결 해제 시 즉시 초기화. Python 186건 및 Node 4개 통과. OBS에서 실제 움직임 확인 필요.
