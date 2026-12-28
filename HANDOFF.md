@@ -1,3 +1,11 @@
+## 2026-12-29 후속 개발 검증
+
+통합 테스트 기준은 feature/estimated-gold (#74). 이전 #69~73 포함. 배포본 아님.
+- 밴픽은 /draft-full, 인게임은 / 경로 사용. /overlay 의 hud.recentEvents, hud.recentItems 확인.
+- 경기 종료 후 py postgame_probe.py 로 LCU 필드 수 확인. 보유한 Match-V5 결과는 py postgame_probe.py match.json 으로 오프라인 검사. complete는 통계 필수 항목 충족 여부이며 경기 일치 확인은 별도.
+- Windows 명령 프롬프트에서 set HANBIT_LIVE_EVENTS=1 실행 후 같은 창에서 StartVision.cmd 실행. /overlay 의 hud.liveEvents.audit 에서 matched, conflicts, supplemented, filled, maxDelta 확인. 현재 경기 기록 재대조 수치로 폴링별 합산 금지.
+- 추정 골드는 별도 시험에서만 set HANBIT_ESTIMATE_PATCH=16.24 로 활성화 후 같은 창에서 시작. 패치 필드가 없는 경우 운영자 지정값 사용. 협곡·포지션·기록 충족 시 분석 순환에 추정 표시. 수동/실측 골드가 있으면 추정 생략. 임시 계수로 정확도 보장 없음. 두 환경 변수 모두 기본 비활성. 시험 종료 후 해당 명령창 닫기.
+
 ## 2026-12-28 리허설 통합본
 
 StartVision.cmd 실행 후 경기 단계마다 CheckRehearsal.cmd로 수신 여부 대조. REHEARSAL.md 참고.
