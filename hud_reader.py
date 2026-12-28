@@ -280,7 +280,7 @@ def match_word(image, ref, width, positions):
     return best
 
 
-def read_banner(image):
+def read_announcement(image):
     """Korean dragon text plus the team-coloured underline, no chat or scoreboard."""
     panel = image.convert('RGB').resize((352,40))
     blue = red = 0
@@ -289,13 +289,45 @@ def read_banner(image):
         blue += any(b-r > 85 and b > 135 and g > r+30 for r,g,b in colors)
         red += any(r-b > 85 and r > 135 and r-g > 55 for r,g,b in colors)
     if max(blue,red) < 12 or min(blue,red) > 3:
-        return None
+        return None, None
     gray = panel.convert('L')
     score,x = match_word(gray, DRAGON_WORD, 64, range(124,190))
     if score < .45:
-        return None
+        return None, int(red > blue)
     air,_ = match_word(gray, AIR_WORD, 32, range(x-59,x-54))
-    return (int(red > blue), 'Air' if air >= .48 else None)
+    return (int(red > blue), 'Air' if air >= .48 else None), None
+
+
+def read_banner(image):
+    return read_announcement(image)[0]
+
+
+class BaronTracker:
+    """Pair a new confirmed pit countdown with a recent non-dragon team banner."""
+    def __init__(self):
+        self.last = self.previous = self.recent = self.event = None
+        self.high = -1
+
+    def sample(self, values, clock, blocked, side):
+        if blocked or (self.last is not None and not 0 <= clock-self.last <= 3):
+            self.previous = self.recent = self.event = None
+        self.last = clock
+        if blocked or clock < 1200:
+            return None
+        if side is not None and side == self.previous:
+            self.recent = (clock,side)
+        self.previous = side
+        left = values.get('baron') or 0
+        at = clock+left-360
+        if (values.get('pit')=='baron' and 355<=left<=360 and at>=1200
+                and at>self.high+10):
+            self.high = at
+            self.event = dict(at=at,kind='바론',side=None,killer='',victim='',left='',right='')
+        if self.event and 0<=clock-self.event['at']<5:
+            if self.recent and clock-self.recent[0]<=4 and self.recent[0]>=self.event['at']-1:
+                if self.event['side'] is None:
+                    self.event = dict(self.event,side=self.recent[1])
+            return self.event
 
 
 class DrakeTracker:
@@ -514,7 +546,7 @@ def watch(server):
     prior_kind = None
     tracker = PitTracker()
     reported = status = None
-    drakes = DrakeTracker()
+    drakes = DrakeTracker(); barons = BaronTracker()
     from objective_clock import ObjectiveClock
     anchor = ObjectiveClock()
     generation = None
@@ -526,7 +558,7 @@ def watch(server):
             rect, origin = wintypes.RECT(), wintypes.POINT()
             snap = server.state.snapshot(include_hud=True)
             if snap['generation'] != generation:
-                drakes = DrakeTracker()
+                drakes = DrakeTracker(); barons = BaronTracker()
                 previous, prior_kind = {}, None
                 anchor = ObjectiveClock()
                 tracker = PitTracker()
@@ -605,13 +637,13 @@ def watch(server):
                 if phase:
                     values["pit"] = phase
                 values = anchor.sample(clock, values)
-            banner = None
+            banner = other_side = None
             if background and not blocked:
-                banner = read_banner(message)
+                banner, other_side = read_announcement(message)
             elif not blocked and win.GetForegroundWindow() == hwnd:
                 x,y,r,b = banner_region(rect.right,rect.bottom)
                 notice = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
-                banner = read_banner(Image.frombytes('RGB',notice.size,notice.rgb))
+                banner, other_side = read_announcement(Image.frombytes('RGB',notice.size,notice.rgb))
             selected_gen, first = server.http.first_drake
             known = (snap.get('hud') or {}).get('dragons') or []
             if any(known):
@@ -626,6 +658,11 @@ def watch(server):
             if selected_gen != generation or drakes.first_done:
                 first = None
             event = drakes.sample(values, clock, blocked, banner, first)
+            baron = barons.sample(values,clock,blocked,other_side)
+            if baron:
+                values['baronEvent'] = baron
+                if baron['side'] is not None:
+                    values['baronBuff'] = dict(side=baron['side'],at=baron['at'])
             if drakes.first_done:
                 values['firstDone'] = True
             buff = drakes.elder_buff(clock)

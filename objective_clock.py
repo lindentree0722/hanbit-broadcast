@@ -104,6 +104,7 @@ class LiveObjectives:
                 self.ends = {}
                 self.teams = [[], []]
                 self.buff = None
+                self.baron = None
                 self.observed = []
             if now < self.last:
                 return hud
@@ -136,6 +137,24 @@ class LiveObjectives:
                 elif self.ends.get(title,0)>now:
                     timers[title] = self.ends[title]-now
             result = dict(hud,timers=timers)
+            # Keep the last verified side even if the next poll loses metadata.
+            incoming=hud.get('baronBuff')
+            at=hud.get('baronAt')
+            if incoming:
+                self.baron=dict(incoming)
+            elif at is not None and (not self.baron or abs(at-self.baron['at'])>2):
+                self.baron=dict(at=at)
+            elif (not self.baron or now-self.baron['at']>=180) and now>=1200 and vision.get('pit')=='baron':
+                # Six-minute respawn. Never infer the winning side from OCR.
+                seconds=vision.get('baron')
+                if isinstance(seconds,int) and 180<seconds<=360 and now+seconds-360>=1200:
+                    self.baron=dict(at=now+seconds-360,estimated=True)
+            if self.baron and 0<=now-self.baron['at']<180:
+                result['baronAt']=self.baron['at']
+                if 'side' in self.baron:
+                    result['baronBuff']=dict(self.baron)
+                elif self.baron.get('estimated'):
+                    result['baronEstimated']=True
             if hud.get('elderBuff'):
                 self.buff = dict(hud['elderBuff'])
             elif self.buff and 0 <= now-self.buff['at'] < 150:
