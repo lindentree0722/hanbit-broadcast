@@ -110,6 +110,10 @@ class Panel:
                         variable=self.effects, command=lambda: server.timeline.enable(
                             self.effects.get())).grid(row=3, columnspan=2, sticky="w", pady=4)
 
+        self.auto_kda = tk.BooleanVar(root, False)
+        ttk.Checkbutton(live,text="교전 감지 KDA 자동 표시 · 8초 안정 후 열기 (StartVision)",
+                        variable=self.auto_kda,command=lambda:server.http.compare.automatic(
+                            self.auto_kda.get())).grid(row=4,columnspan=3,sticky="w",pady=4)
         self.manual = [tk.StringVar(value="") for _ in range(3)]
         for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
             ttk.Label(manual, text=title).grid(row=i, column=0, sticky="w", pady=3)
@@ -370,6 +374,7 @@ class Panel:
     def refresh(self):
         self.draft_button.set("실시간 자동 밴픽 중지" if self.live_draft.token else "실시간 자동 밴픽 시작")
         self.draft_status.set(self.live_draft.status)
+        self.auto_kda.set(self.server.http.compare.auto)
         self.kda_label.set('KDA · 아이템 끄기' if self.server.http.compare.kda_active() else 'KDA · 아이템 켜기')
         if self.server.http.first_drake[0] != self.state.generation():
             self.first.current(0)

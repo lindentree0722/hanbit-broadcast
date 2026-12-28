@@ -259,3 +259,6 @@ fix/draft-small-sides (#58 기반). 동일 슬롯 대역에서 코드 1 블루 �
 
 ## 밴픽 선택 중 표시
 feature/draft-hover (#59 기반). 진행 중인 픽만 별도 표시, 누락 시 확정 전용 유지. Python 206건, Node 4개 통과. 실제 관전자 hover 수신과 OBS 검증 대기.
+
+## 교전 감지 KDA
+feature/combat-kda (#60 기반). 선택식 화면 근접 감지와 킬·오브젝트 신호, 안정 8게임초 후 표시. Python 208건 및 Node 4개 통과. Windows 관전 체력 바 색상·배율·부하와 OBS 실측 대기.
