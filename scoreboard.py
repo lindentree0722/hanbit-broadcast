@@ -125,7 +125,9 @@ def vision_hud(hud, values, effects, clock):
         if clock >= 1200:
             vision['pit'] = 'baron'
     if any(timers.get(name) is not None for name in ('용', '장로')):
-        for key in ('dragon', 'centered', 'kind'):
+        if not vision.get('dragon') or '장로' in timers:
+            vision.pop('kind', None)
+        for key in ('dragon', 'centered'):
             vision.pop(key, None)
     # Separate lower bounds: never sum two feeds describing the same kill.
     if values.get('elderBuff'):
@@ -223,9 +225,15 @@ class Board(BaseHTTPRequestHandler):
                     from objective_clock import at_tick
                     hud = vision_hud(hud, at_tick(values, clock, score["clock"]), effects, score["clock"])
             if score and hud and snap['mode']=='auto' and not effects['replay'] and not (effects['cue'] and not returning):
+                credit = self.server.first_credit
+                if (credit and credit[0]==snap['generation'] and score['clock']>=credit[1]
+                        and not any(hud.get('dragons') or [])):
+                    teams = [[],[]]
+                    teams[credit[2]].append(credit[3])
+                    hud = dict(hud,dragons=teams)
                 hud = self.server.objectives.project(snap['generation'],score['clock'],hud)
                 selected_gen, first = self.server.first_drake
-                if first and selected_gen == snap['generation'] and not any(hud.get('dragons') or []):
+                if first and selected_gen == snap['generation'] and not hud.get('firstDone') and not any(hud.get('dragons') or []):
                     hud = dict(hud,vision=dict(hud.get('vision') or {},kind=first))
             if hud and 'notices' in hud:
                 muted = self.server.muted
@@ -252,6 +260,7 @@ class BroadcastServer:
     def reset_match(self, effects):
         self.timeline.enable(False)
         self.state.set_labels(self.state.snapshot()["labels"],next_match=True)
+        self.http.first_credit = None
         self.http.first_drake = (None,None)
         self.http.vision = None
         self.http.compare.hide()
@@ -268,6 +277,7 @@ class BroadcastServer:
         self.http.muted = frozenset()
         from comparison import Comparison
         self.http.compare = Comparison()
+        self.http.first_credit = None
         self.http.first_drake = (None,None)
         self.http.vision = None
         from objective_clock import LiveObjectives

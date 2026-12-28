@@ -76,6 +76,24 @@ class Panel:
             from hud_reader import KINDS
             server.http.first_drake = (self.state.generation(), (None,*KINDS[:6])[self.first.current()])
         self.first.bind("<<ComboboxSelected>>",select_first)
+        def credit_first():
+            snap = self.state.snapshot(include_hud=True)
+            gen, kind = server.http.first_drake
+            view = server.timeline.snapshot()
+            cache = server.http.objectives
+            if (not kind or gen != snap['generation'] or snap['mode']!='auto'
+                    or not snap['output'] or snap['output']['clock']<300
+                    or view['cue'] or view['replay'] or any((snap['hud'] or {}).get('dragons') or [])
+                    or (cache.generation==gen and any(cache.teams))
+                    or (server.http.first_credit or [None])[0]==gen):
+                messagebox.showinfo("첫 용 보정","첫 용 종류를 선택하고 라이브에서 집계 누락 시에만 사용하세요.",parent=root)
+                return
+            answer = messagebox.askyesnocancel("첫 용 획득 팀",
+                f"{self.first.get()} 드래곤을 획득한 팀을 확인하세요.\n예 = 블루 / 아니요 = 레드 / 취소 = 변경 없음",parent=root)
+            if (answer is not None and gen==self.state.generation()
+                    and not (cache.generation==gen and any(cache.teams))):
+                server.http.first_credit = (gen,snap['output']['clock'],int(not answer),kind)
+        ttk.Button(outer,text="첫 용 획득 누락 보정",command=credit_first).grid(row=18,column=2,sticky="ew")
         self.replay_status = tk.StringVar()
         ttk.Label(outer,textvariable=self.replay_status).grid(row=14,column=2,sticky="e")
         self.effects = tk.BooleanVar(root, True)
