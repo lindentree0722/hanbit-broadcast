@@ -76,10 +76,12 @@ class Panel:
             from hud_reader import KINDS
             server.http.first_drake = (self.state.generation(), (None,*KINDS[:6])[self.first.current()])
         self.first.bind("<<ComboboxSelected>>",select_first)
+        self.replay_status = tk.StringVar()
+        ttk.Label(outer,textvariable=self.replay_status).grid(row=14,column=2,sticky="e")
         self.effects = tk.BooleanVar(root, True)
-        ttk.Checkbutton(outer, text="롤 시간 이동 감지 · 전환 효과 및 REPLAY 표시",
+        ttk.Checkbutton(outer, text="롤 자체 리플레이 · 게임에서 직접 되감기 / 복귀 (자동 감지)",
                         variable=self.effects, command=lambda: server.timeline.enable(
-                            self.effects.get())).grid(row=14, columnspan=3, sticky="w", pady=4)
+                            self.effects.get())).grid(row=14, columnspan=2, sticky="w", pady=4)
         ttk.Button(outer, text="밴픽 편집", command=self.draft_dialog).grid(row=16, column=0, sticky="ew")
         ttk.Button(outer, text="경기 결과 확정 · 수정", command=self.result_dialog).grid(
             row=16, column=1, columnspan=2, sticky="ew")
@@ -198,7 +200,7 @@ class Panel:
 
     def open_obs(self):
         if self.obs_panel is None or self.obs_panel.closed:
-            self.obs_panel = OBSPanel(self.root)
+            self.obs_panel = OBSPanel(self.root, self.server.timeline)
         else:
             self.obs_panel.win.lift()
 
@@ -261,6 +263,12 @@ class Panel:
         if self.server.http.first_drake[0] != self.state.generation():
             self.first.current(0)
         snap = self.state.snapshot()
+        timeline = self.server.timeline
+        view = timeline.snapshot(include_position=True)
+        self.replay_status.set("감지 꺼짐" if not timeline.enabled else
+                               "롤 REPLAY" if view["replay"] else
+                               "전환 중" if view["cue"] else
+                               "감지 중" if "position" in view else "시간 대기")
         connection = "자동 데이터 수신 중" if snap["fresh"] else "자동 데이터 없음 / 지연 / 검증 실패"
         if snap["waiting"]:
             connection = "다음 경기 대기 · 관전 진입 후 자동 수집 재시작"
