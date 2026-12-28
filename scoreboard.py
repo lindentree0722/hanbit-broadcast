@@ -280,6 +280,9 @@ class Board(BaseHTTPRequestHandler):
             if score and hud and not effects['replay'] and snap['generation']==state.generation():
                 self.server.drake_status=(snap['generation'],score['clock'],hud.get('dragons') or [[],[]],
                                           hud.get('drakeRows',[]),hud.get('observedDrakes',[]))
+            fit = getattr(self.server, 'minimap', None)
+            if fit and fit[0] == snap['generation']:
+                effects['minimap'] = fit[1]
             body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":

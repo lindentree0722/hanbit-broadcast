@@ -414,7 +414,10 @@ async function refresh(){
   if(!res.ok)throw Error()
   const packet=await res.text()
   if(previous===packet)return
-  const {score:data,cue,replay,hud,syncTimers}=JSON.parse(packet)
+  const {score:data,cue,replay,hud,syncTimers,minimap}=JSON.parse(packet)
+  for(const key of ['width','height','bottom']){
+   el('brand').style.setProperty(key,minimap?minimap[key]*100+'%':'')
+  }
   effect(cue,replay)
   if(replay)suppressed=lastLive
   if(!data){

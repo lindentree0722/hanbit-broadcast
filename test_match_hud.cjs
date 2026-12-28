@@ -24,6 +24,15 @@ const value=node=>node.children.at(-1).textContent
 ;(async()=>{
  hud.purchases=[{slot:2,item:3157,at:81},{slot:8,item:3031,at:81}]
  await ctx.refresh()
+ packet.minimap={width:.2,height:.15,bottom:.35}
+ await ctx.refresh()
+ assert.equal(nodes.brand.style.width,'20%')
+ assert.equal(nodes.brand.style.height,'15%')
+ assert.equal(nodes.brand.style.bottom,'35%')
+ delete packet.minimap
+ await ctx.refresh()
+ assert.equal(nodes.brand.style.width,'')
+ assert.equal(nodes.brand.style.bottom,'')
  const card=nodes.purchases.children[0]
  assert.equal(card.className,'itemRise slot2')
  assert.equal(nodes.purchases.children[1].className,'itemRise slot8')

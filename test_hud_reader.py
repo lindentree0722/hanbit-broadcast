@@ -8,6 +8,25 @@ from hud_reader import classify, confirm, ICONS, KINDS, PitTracker, stable, digi
 
 
 class HudTests(unittest.TestCase):
+    def test_minimap_once_per_match(self):
+        from types import SimpleNamespace
+        from hud_reader import fit_minimap
+        http = SimpleNamespace()
+        def sample(gen, distance, readings=None):
+            box = (208, 722-distance, 400, 838-distance)
+            fit_minimap(http, gen, 2048, 1152, (1648,300), box, box,
+                        readings if readings is not None else dict(dragon=250, grubs=420))
+        sample(1, 286, dict(dragon=250))
+        sample(1, 30)
+        self.assertFalse(hasattr(http, 'minimap'))
+        sample(1, 286)
+        sample(1, 429)
+        self.assertEqual(http.minimap[1], dict(width=283/2048,height=136/1152,bottom=286/1152))
+        sample(2, 429)
+        self.assertEqual(http.minimap[1]['width'], 424.5/2048)
+        self.assertEqual(http.minimap[1]['bottom'], 429/1152)
+
+
     def test_pit_handoff_and_rewind(self):
         tracker = PitTracker()
         def sample(key, clock=60):
