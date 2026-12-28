@@ -280,6 +280,7 @@ def read_banner(image):
 class DrakeTracker:
     """Combine timer and banner evidence on the same game timeline."""
     def __init__(self):
+        self.first_done = False
         self.high = -1
         self.history = []
         self.reset()
@@ -308,6 +309,14 @@ class DrakeTracker:
         if self.last is not None and not 0 <= clock-self.last <= 2:
             self.reset()
         self.last = clock
+        left = values.get('dragon') or 0
+        if self.first_done:
+            first = None
+        if first and not self.history and clock >= 300 and 0 < left <= 300:
+            # A confirmed countdown after first spawn is the NEXT dragon.
+            self.first_done = True
+            if left >= 295:
+                self.ready = (clock, first)
         if values.get('centered') and values.get('kind') in KINDS:
             self.ready = (clock, values['kind'])
         elif self.ready and clock-self.ready[0] > 5:
@@ -323,18 +332,20 @@ class DrakeTracker:
                 self.event = dict(at=clock, side=None, element=element,
                                   kind='장로' if element == 'Elder' else '용',
                                   killer='', victim='', left='', right='')
-        # Two matching frames. Upgrade a pending timer-only alert in place.
-        if banner and banner == self.banner and clock >= self.high:
-            pending = self.event and self.event['side'] is None and clock-self.event['at'] < 5
+        # A fresh respawn plus a team banner are independent observations.
+        pending = self.event and self.event['side'] is None and 0 <= clock-self.event['at'] < 5
+        evidence = banner or (self.banner if pending and self.event['at']==clock else None)
+        if evidence and (pending or banner == self.banner) and clock >= self.high:
             if pending or clock > self.high + 10:
-                side, name = banner
-                element = (first if not self.history else None) or name or (self.event['element'] if pending else
-                                   self.ready[1] if self.ready else None)
+                side, name = evidence
+                element = (first if not self.history else None) or (
+                    self.event['element'] if pending else name or (self.ready[1] if self.ready else None))
                 self.high = clock
                 self.event = dict(at=self.event['at'] if pending else clock,
                                   side=side, element=element,
                                   kind='장로' if element == 'Elder' else '용',
                                   killer='',victim='',left='',right='')
+                self.first_done = True
                 self.history.append(self.event)
                 self.ready = None
         self.banner = banner
@@ -553,9 +564,20 @@ def watch(server):
                 banner = read_banner(Image.frombytes('RGB',notice.size,notice.rgb))
             selected_gen, first = server.http.first_drake
             known = (snap.get('hud') or {}).get('dragons') or []
-            if selected_gen != generation or any(known):
+            if any(known):
+                drakes.first_done = True
+            credit = server.http.first_credit
+            if credit and credit[0] == generation and not drakes.history and not any(known):
+                _, at, side, element = credit
+                drakes.history.append(dict(at=at,side=side,element=element))
+                drakes.first_done = True
+                drakes.high = at
+                drakes.event = drakes.ready = None
+            if selected_gen != generation or drakes.first_done:
                 first = None
             event = drakes.sample(values, clock, blocked, banner, first)
+            if drakes.first_done:
+                values['firstDone'] = True
             buff = drakes.elder_buff(clock)
             if buff:
                 values['elderBuff'] = buff
