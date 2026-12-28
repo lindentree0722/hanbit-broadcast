@@ -111,7 +111,7 @@ class Panel:
                             self.effects.get())).grid(row=3, columnspan=2, sticky="w", pady=4)
 
         self.auto_kda = tk.BooleanVar(root, False)
-        ttk.Checkbutton(live,text="교전 감지 KDA 자동 표시 · 8초 안정 후 열기 (StartVision)",
+        ttk.Checkbutton(live,text="KDA 자동 표시 · 근접 + 체력 감소 감지 · 8초 후 복귀",
                         variable=self.auto_kda,command=lambda:server.http.compare.automatic(
                             self.auto_kda.get())).grid(row=4,columnspan=3,sticky="w",pady=4)
         self.manual = [tk.StringVar(value="") for _ in range(3)]

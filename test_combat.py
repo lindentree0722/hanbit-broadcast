@@ -1,6 +1,6 @@
 from unittest import TestCase
 from comparison import Comparison
-from combat import nearby
+from combat import nearby, FightTracker
 
 
 class CombatTest(TestCase):
@@ -12,16 +12,32 @@ class CombatTest(TestCase):
                 return self
             def __getitem__(self,point):
                 x,y=point
-                if 80<=x<=107 and y==44:
+                if 80<=x<=self.end and y==44:
                     return (38,134,241)
                 if self.red<=x<=self.red+25 and y==64:
                     return (235,45,44)
                 return (24,35,22)
         field=Field()
+        field.end=107
         field.red=260
         self.assertFalse(nearby(field))
         field.red=130
         self.assertTrue(nearby(field))
+        tracker=FightTracker()
+        self.assertFalse(tracker.update(field,0))
+        self.assertFalse(tracker.update(field,.3))
+        field.end=106
+        self.assertFalse(tracker.update(field,.6))
+        field.end=100
+        self.assertTrue(tracker.update(field,.9))
+        field.end=107
+        self.assertFalse(tracker.update(field,1.2))
+        field.red=260
+        field.end=98
+        self.assertFalse(tracker.update(field,1.5))
+        field.red=130
+        field.end=91
+        self.assertFalse(tracker.update(field,4))
 
     def test_auto(self):
         c=Comparison(lambda:now)
