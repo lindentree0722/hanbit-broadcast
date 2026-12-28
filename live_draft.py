@@ -22,13 +22,33 @@ class DraftReader:
             rows = []
             for group in groups:
                 for player in group:
-                    side = player.get('team') or player.get('teamId')
-                    side = {'100':100,'200':200,'0':0}.get(side,side)
+                    side = player.get('team')
+                    if side in (None,0,'0') or player.get('teamId') in (100,200,'100','200'):
+                        side = player.get('teamId',side)
+                    side = {'100':100,'200':200,'0':0,'1':1,'2':2,
+                            'BLUE':100,'RED':200,'ORDER':100,'CHAOS':200}.get(side,side)
                     rows.append(dict(player,team=side))
-            if not all(groups):
-                if {p['team'] for p in rows} == {100,200}:
-                    groups = [[p for p in rows if p['team']==side] for side in (100,200)]
-                elif (len(rows)==10 and all(not p['team'] for p in rows)
+            codes = {p['team'] for p in rows}
+            summary = ','.join(sorted(str(v) if type(v) is int and 0<=v<=999 else '?' for v in codes))
+            counts += ' · 팀 코드 ' + summary
+            # Resolve compact codes by the two disjoint standard cell ranges.
+            if codes in ({1,2},{0,1}):
+                mapping = {}
+                for player in rows:
+                    cell = player['cellId']
+                    if type(cell) is not int or not 0 <= cell < 10:
+                        raise ValueError('선수 슬롯 범위 오류')
+                    side = 100 if cell < 5 else 200
+                    if mapping.setdefault(player['team'],side) != side:
+                        raise ValueError('팀 코드와 슬롯 불일치')
+                if set(mapping.values()) != {100,200}:
+                    raise ValueError('진영 불명확')
+                for player in rows:
+                    player['team'] = mapping[player['team']]
+            if {p['team'] for p in rows} == {100,200}:
+                groups = [[p for p in rows if p['team']==side] for side in (100,200)]
+            elif not all(groups):
+                if (len(rows)==10 and all(not p['team'] for p in rows)
                       and {p['cellId'] for p in rows}==set(range(10))):
                     groups = [[p for p in sorted(rows,key=lambda r:r['cellId']) if p['cellId']//5==side] for side in (0,1)]
                 else:

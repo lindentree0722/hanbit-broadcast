@@ -156,3 +156,6 @@ feature/live-draft (#55 기반). 밴픽 탭에서 시작, LCU 확정 내역과 �
 
 ## 자동 밴픽 수신 진단
 fix/live-draft-diagnostics (#56 기반). 팀 목록·액션·챔피언 오류 구분, 대체 팀 표기 및 단일 목록 호환. Python 202건 및 Node 4개 통과. 실제 관전자 응답 확인 필요.
+
+## 밴픽 팀 구분 보완
+fix/draft-team-codes (#57 기반). 1·2 및 0·1 코드와 슬롯 교차 확인. Python 204건 및 Node 4개 통과. 실제 관전자 검증 대기.
