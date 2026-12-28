@@ -302,8 +302,6 @@ def extract(data, partial=False):
         elif kind in labels and at <= now:
             credit = 1-owner if kind == 'TurretKilled' and owner is not None else side
             result.setdefault('recentEvents', []).append(dict(at=at,side=credit,text=labels[kind]))
-        if 'recentEvents' in result:
-            del result['recentEvents'][:-3]
         if kind in recent_keys and now-at < 180:
             credit = 1-owner if kind=='TurretKilled' and owner is not None else side
             if credit is None:
@@ -320,6 +318,11 @@ def extract(data, partial=False):
     feed = list(reversed(result['feed']))
     result['feed'] = sorted(feed, key=lambda e: e['kind'] == '처치')[:4]
     result['feed'].sort(key=lambda e: -e['at'])
+    # Keep the previous three until each individual kill leaves the live feed.
+    if 'recentEvents' in result:
+        visible = {(e['at'], e['victim']) for e in result['feed'] if e['kind']=='처치'}
+        result['recentEvents'] = [e for e in result['recentEvents']
+            if not e.get('kill') or (e['at'], e['victim']) not in visible][-3:]
     # A partial log proves a lower bound, never an exact total or zero.
     for field, counts, known in [('dragons', dragons, dragon_known),
                                  ('towers', towers, tower_known)]:
