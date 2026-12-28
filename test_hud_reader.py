@@ -155,6 +155,18 @@ class HudTests(unittest.TestCase):
         self.assertEqual(stable(a,dict(dragon=290,kind='Air')), {})
         self.assertEqual(stable(a,dict(dragon=106,kind='Fire')), dict(dragon=106))
 
+    def test_series_swap_and_reset(self):
+        s = BroadcastServer(port=0,reader=lambda:None)
+        self.addCleanup(s.close)
+        s.web.start()
+        s.http.series = {'Alpha':1,'Beta':0}
+        for teams, expected in [(['Beta','Alpha'],[0,1]),(['Alpha','Gamma'],[0,0])]:
+            s.state.set_labels(teams+['Final'])
+            s.reset_match(False)
+            s.state.accept(dict(clock=60,blue_kills=0,red_kills=0),s.state.generation(),{})
+            with urlopen(s.address+'/overlay',timeout=2) as r:
+                self.assertEqual(json.load(r)['series'],expected)
+
     def test_server_expiry(self):
         s = BroadcastServer(port=0,reader=lambda:None)
         self.addCleanup(s.close)

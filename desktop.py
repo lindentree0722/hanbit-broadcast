@@ -35,7 +35,7 @@ class Panel:
         ttk.Button(outer,text='경기 알림 설정',command=lambda: show_options(
             root,server.http)).grid(row=6,column=0,sticky='w')
         ttk.Button(outer,text='다음 경기 준비',command=self.next_match).grid(row=6,column=1)
-        ttk.Separator(outer).grid(row=7, columnspan=3, sticky="ew", pady=10)
+        ttk.Button(outer, text="세트 스코어", command=self.series).grid(row=7, column=1)
         self.manual = [tk.StringVar(value="") for _ in range(3)]
         for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
             ttk.Label(outer, text=title).grid(row=i, column=0, sticky="w", pady=3)
@@ -225,6 +225,29 @@ class Panel:
             self.obs_panel = OBSPanel(self.root, self.server.timeline)
         else:
             self.obs_panel.win.lift()
+
+    def series(self):
+        teams = self.state.snapshot()["labels"][:2]
+        wins = self.server.http.series
+        win = tk.Toplevel(self.root)
+        win.title("세트 스코어 · 3판 2선승")
+        win.transient(self.root)
+        win.grab_set()
+        fields = []
+        for i, team in enumerate(teams):
+            ttk.Label(win, text=team).grid(row=i, column=0, padx=12, pady=8)
+            value = tk.StringVar(win, value=str(wins.get(team, 0) if set(wins)==set(teams) else 0))
+            fields.append(value)
+            ttk.Combobox(win, textvariable=value, state="readonly", values=(0,1,2),
+                         width=4).grid(row=i, column=1, padx=12)
+        def apply():
+            scores = [int(v.get()) for v in fields]
+            if len(set(teams)) < 2 or sum(scores)>3:
+                messagebox.showerror("세트 스코어", "팀 이름이 같거나 2 대 2인 경우 적용할 수 없어.", parent=win)
+                return
+            self.server.http.series = dict(zip(teams, scores))
+            win.destroy()
+        ttk.Button(win, text="송출 적용", command=apply).grid(row=2,columnspan=2,pady=8)
 
     def apply_labels(self):
         try:

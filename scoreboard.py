@@ -280,6 +280,10 @@ class Board(BaseHTTPRequestHandler):
             if score and hud and not effects['replay'] and snap['generation']==state.generation():
                 self.server.drake_status=(snap['generation'],score['clock'],hud.get('dragons') or [[],[]],
                                           hud.get('drakeRows',[]),hud.get('observedDrakes',[]))
+            if score:
+                teams = score['labels'][:2]
+                wins = self.server.series
+                effects['series'] = [wins[t] for t in teams] if set(wins)==set(teams) else [0,0]
             fit = getattr(self.server, 'minimap', None)
             if fit and fit[0] == snap['generation']:
                 effects['minimap'] = fit[1]
@@ -316,6 +320,7 @@ class BroadcastServer:
         self.stop = threading.Event()
         self.http = ThreadingHTTPServer(("127.0.0.1", port), Board)
         self.http.broadcast = self.state
+        self.http.series = {}
         from countdown import CountdownManager
         self.countdown = self.http.countdown = CountdownManager(countdown_path)
         self.http.muted = frozenset()
