@@ -220,7 +220,10 @@ class Board(BaseHTTPRequestHandler):
             body, mime = Path(__file__).with_name("graphics.html").read_bytes(), "text/html"
         elif path == "/scene-state":
             data = self.server.broadcast.scene_data(load_graphics() or default())
-            data = dict(stage=data["stage"], teams=[dict(name=t["name"]) for t in data["teams"]],
+            wins = self.server.series
+            names = [t['name'] for t in data['teams']]
+            series = [wins[name] for name in names] if set(names)==set(wins) else [0,0]
+            data = dict(series=series,stage=data["stage"], teams=[dict(name=t["name"]) for t in data["teams"]],
                         result=data["result"], draft=data["draft"], draftMs=data.get("draftMs"),
                         draftHover=data.get("draftHover"))
             body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
