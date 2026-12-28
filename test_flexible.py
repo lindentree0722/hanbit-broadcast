@@ -26,7 +26,7 @@ class Flexible(TestCase):
                         p['items']=[dict(itemID=3078)]
                     players[0]['items'].append(dict(itemID=3513))
                     purchases.sample(players,799)
-                    expected=list(range(5-a,5+b))
+                    expected=list(range(a))+list(range(5,5+b))
                     self.assertEqual(sorted(x['slot'] for x in purchases.sample(players,800)),expected)
                     with patch('scoreboard._read_api',side_effect=[data,{}]):
                         f=read_game(ObjectiveLog())

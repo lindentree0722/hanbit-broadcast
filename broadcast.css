@@ -67,7 +67,8 @@ body{visibility:visible;margin:0;overflow:hidden}
 #obj1,#obj1 .drakes,#obj1 .tower{flex-direction:row-reverse}
 #badge{top:5.9rem;z-index:2;padding:.2rem 1.55rem;background:linear-gradient(120deg,#f5bd36,#ffeb9c,#e8ad24);font:italic 900 1.13rem Arial;color:#14100a;clip-path:polygon(0 0,100% 0,88% 100%,12% 100%)}
 /* Game capture 2048 x 1152, minimap top at y=866. */
-#brand{position:fixed;right:0;bottom:calc(100% * 286 / 1152);width:calc(100% * 283 / 2048);height:calc(100% * 136 / 1152);pointer-events:none}
+#brand{position:fixed;left:0;bottom:0;width:16.1%;height:10.9%;background:#000;pointer-events:none}
+#brand svg{display:block}
 main[hidden] + #heraldHolder{display:none}
 #heraldHolder{position:fixed;left:1rem;top:3.65rem;display:flex;align-items:center;gap:.42rem;
  padding:.34rem .6rem;background:#090e16f5;border-left:.19rem solid var(--side);font-size:.84rem}
@@ -77,7 +78,7 @@ main[hidden] + #heraldHolder{display:none}
 #timers{top:.85rem;left:1rem;font-size:1.03rem;font-variant-numeric:tabular-nums}
 #timers div{display:flex;align-items:center;gap:.4rem;padding:.38rem .55rem;background:#050807ef;border:1px solid #ffffff40;border-radius:.18rem}
 #timers time{font:900 1.16rem Arial}
-#feed{right:.6rem;top:7.5rem;flex-direction:column;align-items:flex-end}
+#feed{right:calc(2.8vw + 12rem);top:7.5rem;flex-direction:column;align-items:flex-end}
 .blue{--side:var(--blue)}.red{--side:var(--red)}
 #feed .event{position:absolute;top:0;right:0;width:max-content;white-space:nowrap;height:2.35rem;
  transform:translateY(calc(var(--rank,0) * 2.75rem));will-change:transform,opacity;transition:transform 380ms cubic-bezier(.2,.8,.25,1)}
@@ -106,28 +107,35 @@ main[hidden] + #heraldHolder{display:none}
 .elderBuff{display:flex;align-items:center;gap:.35rem;padding:.12rem .42rem;border:1px solid #796887;border-radius:.16rem;background:#282337;color:#e8dafa;font-size:1rem}
 
 /* Relative to the native 16:9 spectator strip. OBS custom CSS can tune all ten centres. */
-#purchases{position:fixed;inset:0;pointer-events:none;--size:2.85rem;--base:7.5375rem;--step:3.75rem;--split:2.12rem;--centre:50%}
+/* Side spectator roster, calibrated from the supplied 16:9 HUD. */
+#purchases{position:fixed;inset:0;pointer-events:none;--portrait-top:17%;--portrait-row-gap:9.5%;--portrait-inset:2.8%;--portrait-size:2.4rem;--item-size:2.1rem;--item-gap:.42rem;--item-stack-gap:.25rem}
 #heraldHolder.eyeOutline,.eyeGuide,.itemRise{
- --anchor:calc(var(--eye-bottom,calc(var(--base,7.5375rem) - 3.6rem)) - var(--eye-y,0rem));
- left:calc(var(--centre,50%) + var(--eye-x,0rem) + var(--dir)*(var(--split,2.12rem) + var(--n)*var(--step,3.75rem)));
+ --row-top:calc(var(--portrait-top,17%) + var(--row)*var(--portrait-row-gap,9.5%));
+ --portrait-x:calc(50% + var(--inward)*(var(--portrait-inset,2.8%) - 50%));
 }
-.itemRise{position:absolute;bottom:calc(var(--anchor) + min(var(--eye-size,3.18rem),var(--step,3.75rem)) + .42rem + var(--stack)*(var(--size) + .3rem));width:var(--size);height:var(--size);opacity:0;transform:translateX(-50%);transition:bottom .16s ease-out}
+.itemRise{position:absolute;top:var(--row-top);
+ left:calc(var(--portrait-x) + var(--inward)*(var(--portrait-size,2.4rem)/2 + var(--item-gap,.42rem) + var(--item-size,2.1rem)/2 + var(--stack,0)*(var(--item-size,2.1rem) + var(--item-stack-gap,.25rem))));
+ width:var(--item-size,2.1rem);height:var(--item-size,2.1rem);opacity:0;
+ transform:translate(-50%,-50%);transition:left .16s ease-out;pointer-events:none}
 .itemRise.loaded{animation:itemFloat 3s ease-out both}
 .itemRise img{display:block;width:100%;height:100%;border:.09rem solid #ffdc86;border-radius:.13rem;box-shadow:0 .08rem .24rem #020309,0 0 .55rem #ffbc497d}
-.itemRise:after{content:'';position:absolute;left:42%;top:100%;width:16%;height:.45rem;background:linear-gradient(#ffe9a9,transparent);clip-path:polygon(0 0,100% 0,50% 100%)}
-.slot0,.slot1,.slot2,.slot3,.slot4{--dir:-1}
-.slot5,.slot6,.slot7,.slot8,.slot9{--dir:1}
-.slot0,.slot9{--n:4}
-.slot1,.slot8{--n:3}
-.slot2,.slot7{--n:2}
-.slot3,.slot6{--n:1}
-.slot4,.slot5{--n:0}
+.slot0,.slot1,.slot2,.slot3,.slot4{--inward:1}
+.slot5,.slot6,.slot7,.slot8,.slot9{--inward:-1}
+.slot0,.slot5{--row:0}
+.slot1,.slot6{--row:1}
+.slot2,.slot7{--row:2}
+.slot3,.slot8{--row:3}
+.slot4,.slot9{--row:4}
 @keyframes itemFloat{
- 0%{opacity:0;transform:translate(-50%,0) scale(.82)}
- 10%{opacity:1;transform:translate(-50%,-.7rem) scale(1.04)}
- 17%,82%{opacity:1;transform:translate(-50%,-.6rem)}
- 100%{opacity:0;transform:translate(-50%,-1.1rem)}
+ 0%{opacity:0;transform:translate(calc(-50% - var(--inward)*.72rem),-50%) scale(.85)}
+ 12%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}
+ 19%,82%{opacity:1;transform:translate(-50%,-50%)}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--inward)*.35rem),-50%)}
 }
+@media(prefers-reduced-motion:reduce){
+ .itemRise.loaded{animation:itemStill 3s linear both}
+}
+@keyframes itemStill{0%,86%{opacity:1}100%{opacity:0}}
 #comparePanel{position:fixed;bottom:25%;left:50%;transform:translateX(-50%);background:#070f19f5;padding:1rem 1.4rem;width:68rem;border-top:.14rem solid var(--gold)}
 .compareGrid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
 .compareGrid strong{color:var(--side)}
@@ -137,7 +145,7 @@ main[hidden] + #heraldHolder{display:none}
 #comparePanel p{text-align:center;color:var(--gold);margin:.4rem}
 .trend{display:grid;height:4rem;grid-template-rows:1fr 1fr;grid-auto-columns:1fr;background:linear-gradient(transparent 49%,#ffffff70 50%,transparent 51%)}
 .trend i{background:var(--side);max-width:1rem;justify-self:center;width:100%}
-.itemRise.guide{--stack:0;display:grid;place-items:center;opacity:1;color:var(--side);background:#09101bf0;border:.1rem solid currentColor;font-size:.7rem;transform:translate(-50%,-.6rem)}
+.itemRise.guide{--stack:0;display:grid;place-items:center;opacity:1;color:var(--side);background:#09101bf0;border:.1rem solid currentColor;font-size:.7rem;transform:translate(-50%,-50%)}
 
 .compareChamp{display:flex;align-items:center;gap:.3rem;min-width:0}
 .compareChamp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -165,8 +173,8 @@ main[hidden] + #heraldHolder{display:none}
 .compactKda .red .compareRow{direction:rtl}
 .compactKda .red .compareRow b,.compactKda .red .compareRow>span{direction:ltr}
 #heraldHolder.eyeOutline,.eyeGuide{
- position:fixed;top:auto;bottom:var(--anchor);
- transform:translateX(-50%);width:min(var(--eye-size,3.18rem),var(--step,3.75rem));height:auto;aspect-ratio:1;padding:0;
+ position:fixed;top:calc(var(--row-top) + var(--eye-y,0rem));left:calc(var(--portrait-x) + var(--eye-x,0rem));bottom:auto;
+ transform:translate(-50%,-50%);width:var(--eye-size,var(--portrait-size,2.4rem));height:auto;aspect-ratio:1;padding:0;
  background:transparent;border:0;pointer-events:none;
  box-shadow:inset 0 0 0 .13rem #d49aff,inset 0 0 .36rem .1rem #ae45ff
 }

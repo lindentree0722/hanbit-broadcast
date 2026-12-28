@@ -39,13 +39,13 @@ const value=node=>node.children.at(-1).textContent
  packet.series=[0,0]
  await ctx.refresh()
  assert.equal(nodes.set1.className,'setScore')
- assert.equal(nodes.brand.style.width,'20%')
- assert.equal(nodes.brand.style.height,'15%')
- assert.equal(nodes.brand.style.bottom,'35%')
+ assert.equal(nodes.brand.style.width,undefined)
+ assert.equal(nodes.brand.style.height,undefined)
+ assert.equal(nodes.brand.style.bottom,undefined)
  delete packet.minimap
  await ctx.refresh()
- assert.equal(nodes.brand.style.width,'')
- assert.equal(nodes.brand.style.bottom,'')
+ assert.equal(nodes.brand.style.width,undefined)
+ assert.equal(nodes.brand.style.bottom,undefined)
  const card=nodes.purchases.children[0]
  assert.equal(card.className,'itemRise slot2')
  assert.equal(nodes.purchases.children[1].className,'itemRise slot8')
@@ -55,6 +55,8 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(nodes.purchases.children.length,3)
  assert.equal(nodes.purchases.children[0],card)
  assert.equal(nodes.purchases.children[2].style['--stack'],1)
+ ctx.paint(score,{...hud,comparison:{teams:[[],[]],points:[],compact:true}},false)
+ assert.equal(nodes.purchases.children.length,3)
  delete hud.purchases
  await ctx.refresh()
  assert.equal(nodes.purchases.children.length,0)
@@ -69,20 +71,20 @@ const value=node=>node.children.at(-1).textContent
   assert.equal(icons[3].className,'symbol soul soul-'+key+' earned')
  }
  const holder={side:1,slot:7,champion:'아리',icon:'Ahri'}
- ctx.getComputedStyle=()=>({getPropertyValue:key=>({'--base':'8rem','--eye-x':'1px','--centre':'51%','--split':'2rem','--step':'3.6rem'})[key]})
+ ctx.getComputedStyle=()=>({getPropertyValue:key=>({'--portrait-top':'17.2%','--eye-x':'1px','--portrait-inset':'2.9%','--portrait-size':'2.4rem','--portrait-row-gap':'9.5%'})[key]})
  doc.body=new Element('body')
  ctx.location={search:'?eyeGuide=1'}
  ctx.URLSearchParams=URLSearchParams
  await ctx.refresh()
  assert.equal(doc.body.children.length,10)
  assert.equal(doc.body.children[7].className,'eyeGuide slot7')
- assert.equal(doc.body.children[7].style['--step'],'3.6rem')
+ assert.equal(doc.body.children[7].style['--portrait-row-gap'],'9.5%')
  delete ctx.location
  ctx.showHerald(holder)
- assert.equal(nodes.heraldHolder.style['--centre'],'51%')
- assert.equal(nodes.heraldHolder.style['--base'],'8rem')
+ assert.equal(nodes.heraldHolder.style['--portrait-inset'],'2.9%')
+ assert.equal(nodes.heraldHolder.style['--portrait-top'],'17.2%')
  assert.equal(nodes.heraldHolder.style['--eye-x'],'1px')
- assert.equal(nodes.heraldHolder.style['--step'],'3.6rem')
+ assert.equal(nodes.heraldHolder.style['--portrait-row-gap'],'9.5%')
  assert.equal(nodes.heraldHolder.className,'eyeOutline slot7')
  ctx.paint(score,{herald:holder,comparison:{teams:[[],[]],points:[],compact:true}},false)
  assert.equal(nodes.heraldHolder.hidden,true)
