@@ -15,7 +15,10 @@ from graphics_config import load as load_graphics, default, CONFIG
 from urllib.parse import urlsplit
 
 
+from roster import sizes as roster_sizes
+
 def parse(data, require_full=False):
+    sizes = roster_sizes(data["allPlayers"])
     clock = data["gameData"]["gameTime"]
     if type(clock) not in (float, int) or not 0 <= clock <= 86400:
         raise ValueError("clock")
@@ -25,9 +28,7 @@ def parse(data, require_full=False):
         if type(kills) is not int or not 0 <= kills <= 999:
             raise ValueError("kills")
         teams[player["team"]].append(kills)
-    sizes = (len(teams["ORDER"]), len(teams["CHAOS"]))
-    practice = not require_full and sizes in ((1, 1), (1, 0), (0, 1))
-    if (sizes != (5, 5) and not practice) or any(sum(v) > 999 for v in teams.values()):
+    if (require_full and sizes != (5,5)) or any(sum(v)>999 for v in teams.values()):
         raise ValueError("incomplete teams")
     return dict(clock=math.floor(clock), blue_kills=sum(teams["ORDER"]),
                 red_kills=sum(teams["CHAOS"]))
@@ -49,10 +50,12 @@ def _read_api(endpoint, timeout):
 
 def read_game(log=None, purchases=None, blocked=False):
     data = _read_api("allgamedata", 1)
-    frame = parse(data, require_full=getattr(log, "full_roster", False))
-    if log is not None and len(data["allPlayers"]) == 10:
-        # One log per collection generation. Never downgrade an active final.
-        log.full_roster = True
+    frame = parse(data)
+    if log is not None:
+        counts = roster_sizes(data["allPlayers"])
+        if getattr(log,"counts",counts) != counts:
+            raise ValueError("roster changed; restart collection")
+        log.counts = counts
     # The two endpoints can disagree even when both contain GameStart.
     try:
         extra = history({"events": _read_api("eventdata", .3)})

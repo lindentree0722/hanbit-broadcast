@@ -7,11 +7,14 @@ ROLES=('TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY')
 
 def lineup(players):
     from spectator import champion_icon
+    from roster import sizes
+    try:
+        sizes(players)
+    except ValueError:
+        return None
     teams=[]
     for side in ('ORDER','CHAOS'):
         group=[p for p in players if p.get('team')==side]
-        if len(group)!=5:
-            return None
         group.sort(key=lambda p:ROLES.index(p['position']) if p.get('position') in ROLES else 5)
         rows=[]
         for p in group:
@@ -59,7 +62,7 @@ class Comparison:
         if effects.get('replay') or effects.get('cue'):
             raise ValueError('라이브 복귀 후 호출하세요.')
         if not (snap.get('hud') or {}).get('lineup'):
-            raise ValueError('10명 선수 정보 수신 후 다시 호출하세요.')
+            raise ValueError('참가 선수 정보 수신 후 다시 호출하세요.')
         self.update(snap,show=True,compact=True)
 
     def update(self,snap,gold=None,show=False,compact=False):

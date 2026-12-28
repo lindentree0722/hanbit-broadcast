@@ -173,6 +173,10 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(nodes.live.hidden,true)
  assert.equal(nodes.badge.hidden,true)
  const sample={champ:'아리',icon:'Ahri',items:[3157,3089,1001,1002,1003,1004,1005],kda:'7/1/2',cs:180}
+ ctx.comparison({teams:[[sample,sample,sample],[sample]],points:[],compact:false})
+ assert.equal(nodes.comparePanel.children[0].children[0].children.length,4)
+ ctx.comparison({teams:[[],[sample]],points:[],compact:true})
+ assert.equal(nodes.comparePanel.children[0].children[1].children.length,2)
  ctx.comparison({teams:[Array(5).fill(sample),Array(5).fill(sample)],points:[],compact:true})
  const grid=nodes.comparePanel.children[0]
  assert.equal(grid.children.length,2)

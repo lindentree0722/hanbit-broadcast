@@ -7,13 +7,15 @@ ROLES=('TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY')
 
 def shortlist(teams):
     # Compare within role, then rank by number of advantages, not a made-up score.
-    if not teams or len(teams)!=2 or any(len(t)!=5 for t in teams):
+    if not teams or len(teams)!=2 or any(not 1<=len(t)<=5 for t in teams):
         return []
     grouped=[{p.get('role'):p for p in team} for team in teams]
-    if any(set(t)!=set(ROLES) for t in grouped):
+    if any(len(g)!=len(t) or not set(g).issubset(ROLES) for g,t in zip(grouped,teams)):
         return []
     output=[]
     for role in ROLES:
+        if any(role not in team for team in grouped):
+            continue
         for side in (0,1):
             row,other=grouped[side][role],grouped[1-side][role]
             keys={'TOP':('gold','deaths'),'JUNGLE':('participation','objectives'),

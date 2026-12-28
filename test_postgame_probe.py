@@ -13,5 +13,7 @@ class Postgame(TestCase):
         self.assertEqual((r['gold'],r['damage'],r['cs']),(10,10,0))
         self.assertNotIn('secret',str(summarize(data)))
         data['teams'][0]['players'].pop()
+        self.assertEqual(list(map(len,summarize(data))),[5,4])
+        data["teams"][0]["players"].clear()
         with self.assertRaises(ValueError):
             summarize(data)

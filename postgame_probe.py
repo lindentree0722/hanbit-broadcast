@@ -43,7 +43,7 @@ def summarize(data):
                 row['cs']=None
             row['items']=[number(stats.get('ITEM'+str(i))) for i in range(7)]
             rows.append(row)
-        if len(rows)!=5 or len({r['champion'] for r in rows})!=5:
+        if not 1<=len(rows)<=5 or len({r["champion"] for r in rows})!=len(rows):
             raise ValueError
         if all(p['kills'] is not None and p['assists'] is not None for p in rows):
             kills=sum(p['kills'] for p in rows)
@@ -65,4 +65,4 @@ if __name__=='__main__':
     except Unavailable as exc:
         print(exc)
     except (ValueError,KeyError,TypeError,AttributeError):
-        print('5대5 결과 구조 미확인. 기존 결과 요약 유지.')
+        print('경기 결과 구조 미확인. 기존 결과 요약 유지.')

@@ -18,7 +18,7 @@ class ScoreTests(unittest.TestCase):
     def test_missing(self):
         self.data['allPlayers'].pop()
         with self.assertRaises(ValueError):
-            parse(self.data)
+            parse(self.data,require_full=True)
 
     def test_invalid(self):
         for value in [-1, None, True, '1']:

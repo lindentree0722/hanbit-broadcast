@@ -48,7 +48,7 @@ def attach(win,panel):
             label.config(text='\n'.join(' · '.join(p['name'] for p in team) for team in teams))
             button.config(text='통계 제외')
         else:
-            label.config(text='10명 통계 미확인 · 기본 요약 사용')
+            label.config(text='선수 통계 미확인 · 기본 요약 사용')
 
     def start():
         if selected:

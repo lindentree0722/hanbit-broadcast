@@ -4,21 +4,22 @@ SIDES = ('ORDER', 'CHAOS')
 
 
 def eye_holder(players):
-    """Only accept one unambiguous holder in a complete 5v5 snapshot."""
-    if not isinstance(players, list) or len(players) != 10:
+    """Only accept one unambiguous holder in a valid roster."""
+    from roster import sizes
+    try:
+        sizes(players)
+    except ValueError:
         return None
     found = []
-    teams = []
     for p in players:
         if not isinstance(p, dict) or not isinstance(p.get('items'), list):
             return None
-        teams.append(p.get('team'))
         for item in p['items']:
             if not isinstance(item, dict) or type(item.get('itemID')) is not int:
                 return None
             if item['itemID'] == EYE_ID:
                 found.append(p)
-    if len(found) == 1 and all(teams.count(team) == 5 for team in SIDES):
+    if len(found) == 1:
         return found[0]
     return None
 
