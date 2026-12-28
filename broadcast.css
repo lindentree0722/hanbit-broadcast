@@ -194,3 +194,4 @@ main[hidden] + #heraldHolder{display:none}
 .setScore.firstWin::before,.setScore.secondWin::after{background:currentColor}
 #set0{right:100%}
 #set1{left:100%;color:var(--red)}
+#timers .baron:nth-child(3){position:absolute;top:calc(100% + .3rem);left:0;width:max-content;color:#e6c8ff;background:#241433;font-size:.83rem}

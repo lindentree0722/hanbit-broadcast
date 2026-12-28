@@ -254,8 +254,13 @@ def extract(data, partial=False):
                 dragon = None
         if kind == 'BaronKill':
             baron = at+360
+            if side is None:
+                side={'100':0,'200':1,'BLUE':0,'RED':1,'ORDER':0,'CHAOS':1}.get(
+                    str(e.get('KillerTeam','')).strip().upper())
             if side is None and (team:=objective_team(e,lookup)) in SIDES:
                 side=SIDES.index(team)
+            if now-at<180:
+                result['baronAt']=at
             if side is not None and now-at<180:
                 result['baronBuff']=dict(side=side,at=at)
         if kind in OBJECTIVES and now-at < 5:

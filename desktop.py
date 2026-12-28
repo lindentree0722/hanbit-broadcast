@@ -116,6 +116,8 @@ class Panel:
                             self.auto_kda.get())).grid(row=4,columnspan=3,sticky="w",pady=4)
         from grub_panel import attach as attach_grubs
         self.refresh_grubs = attach_grubs(live,server)
+        from baron_panel import attach as attach_baron
+        attach_baron(live,server)
         self.manual = [tk.StringVar(value="") for _ in range(3)]
         for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
             ttk.Label(manual, text=title).grid(row=i, column=0, sticky="w", pady=3)

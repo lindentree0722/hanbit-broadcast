@@ -367,21 +367,23 @@ function paint(data,h,replay){
   lastLive=new Set(events.map(eventKey))
   alerts(events.filter(e=>!suppressed.has(eventKey(e))))
  }else alerts([],true)
- paintTimers(h?.timers??{},h?.vision)
+ const unknown=h?.baronBuff||h?.baronAt==null?0:180-data.clock+Math.floor(h.baronAt)
+ paintTimers(h?.timers??{},h?.vision,unknown,h?.baronEstimated)
 }
 const drakeNames={Air:'바람',Earth:'대지',Water:'바다',Fire:'화염',Chemtech:'화학공학',Hextech:'마법공학',Elder:'장로'}
-function paintTimers(slots,v={}){
+function paintTimers(slots,v={},unknown=0,estimated=false){
  const first=Object.prototype.hasOwnProperty.call(slots,'장로')?'장로':'용'
  const kind=Object.prototype.hasOwnProperty.call(drakeNames,v.kind)?v.kind:null
  const pit=v.pit??(v.grubs?'grubs':v.herald?'herald':'baron')
  const second=pit==='grubs'?['유충',v.grubs,'grubs']:
               pit==='herald'?['전령',v.herald,'herald']:['바론',v.baron??slots['바론'],'baron']
  const entries=[[kind?drakeNames[kind]:v.dragon?'용':first,v.centered?null:(v.dragon??slots[first]),kind||'drake'],second]
+ if(unknown>0&&unknown<=180)entries.push([estimated?'추정 버프 · 팀 미확인':'버프 · 팀 미확인',unknown,'baron'])
  const timers=JSON.stringify(entries)
  if(timersKey!==timers){
   timersKey=timers
   el('timers').replaceChildren(...entries.map(([k,t,key])=>{
-   const chip=make('div',k==='바론'?'baron':'dragon')
+   const chip=make('div',key==='baron'?'baron':'dragon')
    chip.append(symbol(key),make('strong','',k),make('time','',Number.isFinite(t)&&t>0?fmt(t):'—'))
    return chip
   }))

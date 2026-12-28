@@ -125,6 +125,7 @@ const value=node=>node.children.at(-1).textContent
  hud.elderBuff={at:score.clock+.4,side:1}
  await ctx.refresh()
  assert.equal(value(nodes.obj1.children[2]),'2:30')
+ hud.baronAt=score.clock-30; await ctx.refresh(); assert.equal(value(nodes.timers.children[2]),"02:30"); delete hud.baronAt
  hud.baronBuff={at:score.clock,side:1}
  await ctx.refresh()
  assert.equal(value(nodes.obj1.children[3]),'3:00')

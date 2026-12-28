@@ -140,7 +140,7 @@ from objective_clock import merge_drakes
 
 def vision_hud(hud, values, effects, clock):
     # Never forward a pending capture alert inside the timer packet.
-    result = dict(hud or {}, vision={k:v for k,v in values.items() if k not in ('drakeEvent','seenDragons','drakeRows')})
+    result = dict(hud or {}, vision={k:v for k,v in values.items() if k not in ('baronEvent','drakeEvent','seenDragons','drakeRows')})
     # Suppress conflicting OCR only for slots with an API countdown.
     # Before 20:00 the same pit also shows grubs and herald.
     timers = result.get('timers', {})
@@ -169,17 +169,24 @@ def vision_hud(hud, values, effects, clock):
         if any(len(seen[i]) > len(api[i]) for i in range(2)):
             result['dragons'] = [max(api[i],seen[i],key=len) for i in range(2)]
             result['partial'] = sorted(set(result.get('partial', [])) | {'dragons'})
-    event = values.get('drakeEvent')
-    if not event or effects['replay'] or effects['cue'] or not 0 <= clock-event['at'] < 5:
+    if effects.get('replay') or effects.get('cue'):
         return result
-    feed = result.get('feed', [])
-    for index,item in enumerate(feed):
-        if item.get('kind') in ('용','장로'):
-            if item.get('side') is None and event.get('side') is not None:
-                result['feed'] = list(feed)
-                result['feed'][index] = dict(item,side=event['side'],element=event['element'])
-            return result
-    result['feed'] = [event, *feed[:3]]
+    if values.get('baronBuff') and not result.get('baronBuff'):
+        buff = values['baronBuff']
+        result['baronBuff'] = dict(buff,at=result.get('baronAt',buff['at']))
+    for key,kinds in [('drakeEvent',('용','장로')),('baronEvent',('바론',))]:
+        event = values.get(key)
+        if not event or not 0 <= clock-event['at'] < 5:
+            continue
+        feed = list(result.get('feed', []))
+        for index,item in enumerate(feed):
+            if item.get('kind') in kinds:
+                if item.get('side') is None and event.get('side') is not None:
+                    feed[index] = dict(item,side=event['side'],element=event.get('element'))
+                break
+        else:
+            feed = [event, *feed[:3]]
+        result['feed'] = feed
     return result
 
 
@@ -276,6 +283,8 @@ class Board(BaseHTTPRequestHandler):
                 rows = [] if effects['replay'] or effects['cue'] else [
                     e for e in hud['notices'] if e['text'] not in muted]
                 hud = dict(hud, notices=rows[:2])
+            if score and not effects["replay"] and not effects["cue"]:
+                self.server.baron_status=(snap['generation'],score['clock'],(hud or {}).get('baronAt'))
             if not effects["replay"]:
                 score,hud = self.server.edits.project(snap["generation"],score,hud)
             if score and hud and not effects['replay'] and snap['generation']==state.generation():

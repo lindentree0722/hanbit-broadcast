@@ -48,7 +48,7 @@ class Edits:
             g, raw, _, _ = self.state
             return raw.copy() if gen==g else {}
 
-    def apply(self, gen, now, fields):
+    def apply(self, gen, now, fields, *, restart=()):
         raw = {k:v.strip() for k,v in fields.items() if v.strip()}
         values = {k:parse(k,v) for k,v in raw.items()}
         if sum(len(values.get('dragons'+i,[])) for i in '01')>7:
@@ -60,7 +60,7 @@ class Edits:
                 raise ValueError(FIELDS[key]+" 보유 팀을 선택하세요.")
         with self.lock:
             g, _, old, anchors = self.state
-            starts = {k:anchors[k] if gen==g and old.get(k)==v else now
+            starts = {k:anchors[k] if gen==g and old.get(k)==v and k not in restart else now
                       for k,v in values.items() if k in ('clock','dragon','pit','elder','baron')}
             self.state = gen, raw, values, starts
 
@@ -102,6 +102,8 @@ class Edits:
                 if h.get(field):
                     buff=h[field]
                     h[field]=dict(buff,at=buff['at']+score['clock']-now)
+            if 'baronAt' in h:
+                h['baronAt'] += score['clock']-now
         for i,side in enumerate(('blue','red')):
             suffix=str(i)
             if 'name'+suffix in v:
@@ -130,6 +132,8 @@ class Edits:
             vision[pit]=left('pit')
         for key in ('elder','baron'):
             team=v.get(key+'Type')
+            if key=='baron' and (team=="없음" or (team and left(key))):
+                h.pop('baronAt',None)
             if team=='없음':
                 h.pop(key+'Buff',None)
             elif key in v and left(key):
