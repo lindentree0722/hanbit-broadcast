@@ -105,6 +105,8 @@ class Panel:
         ttk.Button(outer, text="밴픽 편집", command=self.draft_dialog).grid(row=16, column=0, sticky="ew")
         ttk.Button(outer, text="경기 결과 확정 · 수정", command=self.result_dialog).grid(
             row=16, column=1, columnspan=2, sticky="ew")
+        from drake_panel import attach as attach_drakes
+        attach_drakes(outer,server)
         root.update_idletasks()
         root.minsize(650, max(480, outer.winfo_reqheight()))
         root.protocol("WM_DELETE_WINDOW", self.close)

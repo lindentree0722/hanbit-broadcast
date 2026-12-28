@@ -90,7 +90,7 @@ class LiveObjectives:
         self.lock = Lock()
         self.generation = -1
 
-    def project(self, generation, now, hud):
+    def project(self, generation, now, hud, credits=()):
         with self.lock:
             if generation < self.generation:
                 return hud
@@ -113,6 +113,7 @@ class LiveObjectives:
             teams = hud.get('dragons') or [[], []]
             if hud.get('observedDrakes'):
                 self.observed = hud['observedDrakes']
+            valid=[row for row in credits if row['at']<=now]
             reconciled = bool(self.observed)
             if reconciled:
                 teams = merge_drakes(hud.get('drakeRows',[]),self.observed,now)
@@ -163,7 +164,10 @@ class LiveObjectives:
                 elif gained and vision.get('centered'):
                     result['vision'] = dict(vision)
                     result['vision'].pop('kind',None)
-            if any(self.teams):
+            if valid:
+                result['dragons'] = merge_drakes(hud.get('drakeRows',[]),self.observed+valid,now)
+                result['firstDone'] = True
+            elif any(self.teams):
                 result['dragons'] = self.teams
             return result
 
