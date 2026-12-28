@@ -240,6 +240,8 @@ class Board(BaseHTTPRequestHandler):
                 rows = [] if effects['replay'] or effects['cue'] else [
                     e for e in hud['notices'] if e['text'] not in muted]
                 hud = dict(hud, notices=rows[:2])
+            if not effects["replay"]:
+                score,hud = self.server.edits.project(snap["generation"],score,hud)
             body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":
@@ -277,6 +279,8 @@ class BroadcastServer:
         self.http.muted = frozenset()
         from comparison import Comparison
         self.http.compare = Comparison()
+        from score_editor import Edits
+        self.http.edits = Edits()
         self.http.first_credit = None
         self.http.first_drake = (None,None)
         self.http.vision = None

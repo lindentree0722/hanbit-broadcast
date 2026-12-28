@@ -98,3 +98,6 @@ OBS.md 절차 참고. 20초 프로그램 영상 저장·무음 재생·복귀. P
 
 ## 첫 용 집계 보완 · fix/first-drake-count
 첫 용 선택 후 재생성 타이머로 수동 표시 종료. 처치 팀 미확인 시 첫 용 획득 누락 보정에서 예=블루, 아니요=레드. 둘째 용 처치 전 사용. Python 161건 및 Node 4개 통과. 실제 Windows OCR 검증 전 병합 보류.
+
+## 스코어보드 편집 · feature/score-editor
+DESKTOP.md 참조. 항목별 송출 보정, 유충 수동 카운트. Python 165건 및 Node 4개 통과. 실제 Windows 제어판·OBS 배치 검증 전 병합 보류.

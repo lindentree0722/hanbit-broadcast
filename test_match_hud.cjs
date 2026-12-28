@@ -42,7 +42,7 @@ const value=node=>node.children.at(-1).textContent
  for(const key of ['Air','Water','Fire','Earth','Hextech','Chemtech']){
   ctx.objectives(1,{dragons:[[],['Fire','Water',key]]},0,false)
   ctx.objectives(1,{dragons:[[],['Fire','Water',key,key]]},0,false)
-  const icons=nodes.obj1.children[1].children
+  const icons=nodes.obj1.children[2].children
   assert.equal(icons.filter(i=>i.className.includes('soul')).length,1)
   assert.equal(icons[3].className,'symbol soul soul-'+key+' earned')
  }
@@ -70,7 +70,12 @@ const value=node=>node.children.at(-1).textContent
  await ctx.refresh()
  assert.deepEqual(nodes.timers.children.map(value),['—','00:59'])
  assert.equal(value(nodes.obj0.children[0]),0)
- assert.equal(nodes.obj0.children[1].children.length,0)
+ assert.equal(nodes.obj0.children[2].children.length,0)
+ assert.equal(value(nodes.obj0.children[1]),"—")
+ hud.grubs=[2,1]
+ await ctx.refresh()
+ assert.equal(value(nodes.obj0.children[1]),2)
+ assert.equal(value(nodes.obj1.children[1]),1)
  hud.towers=[6,8]
  hud.gold=[72400,75100]
  hud.dragons=[['Fire','Air','Earth','Chemtech'],['Water','Hextech']]
@@ -78,17 +83,17 @@ const value=node=>node.children.at(-1).textContent
  await ctx.refresh()
  assert.equal(nodes.gold0.textContent,'72.4K')
  assert.equal(value(nodes.obj1.children[0]),8)
- assert.equal(nodes.obj0.children[1].children.length,4)
- assert.match(nodes.obj0.children[1].children[3].className,/soul/)
+ assert.equal(nodes.obj0.children[2].children.length,4)
+ assert.match(nodes.obj0.children[2].children[3].className,/soul/)
  hud.elderBuff={at:score.clock,side:1}
  await ctx.refresh()
- assert.equal(value(nodes.obj1.children[1]),'2:30')
+ assert.equal(value(nodes.obj1.children[2]),'2:30')
  score.clock+=149
  await ctx.refresh()
- assert.equal(value(nodes.obj1.children[1]),'0:01')
+ assert.equal(value(nodes.obj1.children[2]),'0:01')
  score.clock++
  await ctx.refresh()
- assert.equal(nodes.obj1.children.length,2)
+ assert.equal(nodes.obj1.children.length,3)
  score.clock-=150
  delete hud.elderBuff
  await ctx.refresh()
@@ -116,7 +121,7 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(nodes.feed.children.length,1)
  assert.equal(value(nodes.feed.children[0]),'레드팀 용 처치')
  assert.equal(value(nodes.obj0.children[0]),6)
- assert.equal(nodes.obj0.children[1].children.length,4)
+ assert.equal(nodes.obj0.children[2].children.length,4)
  hud.vision={grubs:90,herald:89,baron:389,dragon:107,kind:'Air'}
  await ctx.refresh()
  assert.deepEqual(nodes.timers.children.map(value),['01:47','01:30'])
@@ -146,7 +151,7 @@ const value=node=>node.children.at(-1).textContent
  packet={score,hud:null,replay:false}
  await ctx.refresh()
  assert.equal(value(nodes.obj1.children[0]),'—')
- assert.equal(nodes.obj0.children[1].children.length,0)
+ assert.equal(nodes.obj0.children[2].children.length,0)
  packet={score:null,hud:null,replay:true}
  await ctx.refresh()
  assert.equal(nodes.brand.hidden,true)
