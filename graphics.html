@@ -105,7 +105,9 @@ function render(d,view){
  case 'bracket':node=add(make('div'),title('TOURNAMENT','대진표'));const list=make('div','matches');d.bracket.forEach(m=>list.append(add(make('div','match'),add(make('div','meta'),make('span','',m.round),make('span','',m.status)),add(make('div','pair'),make('span','',m.left),make('span','vs','·'),make('span','',m.right)))));node.append(d.bracket.length?list:make('div','empty','대진표 준비 중'));break;
  case 'casters':node=add(make('div'),title('CASTERS','오늘의 해설진'));const cs=make('div','rosters');d.casters.forEach(c=>cs.append(add(make('div','team'),make('h2','',c))));node.append(d.casters.length?cs:make('div','empty','해설진 소개 준비 중'));break;
  case 'result':
- if(d.result?.stats){
+ const validTeam=rows=>Array.isArray(rows)&&rows.length>0&&rows.length<=5&&rows.every(p=>
+  p&&typeof p.name==='string'&&p.name.trim()&&['kills','deaths','assists','damage','gold'].every(k=>Number.isInteger(p[k])&&p[k]>=0))
+ if(Array.isArray(d.result?.stats)&&d.result.stats.length===2&&d.result.stats.every(validTeam)){
   const r=d.result,grid=make('div','summary')
   node=add(make('div'),title('VICTORY  ·  '+clock(r.clock),d.teams[r.winner].name+' 승리'),grid)
   r.stats.forEach((rows,i)=>{
