@@ -332,6 +332,8 @@ def extract(data, partial=False):
             result['estimatedGold']=estimate
     if any(grubs):
         result['grubs'] = [n or None for n in grubs]
+    if complete and dragon is not None and now >= dragon:
+        result['drakeSpawnAt'] = dragon
     # The initial spawn schedule is independent of event availability.
     # Keep both slots present even when no reliable countdown is running.
     for title, deadline in [('장로' if elder else '용', dragon), ('바론', baron)]:
