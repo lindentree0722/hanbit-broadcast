@@ -247,3 +247,6 @@ feature/set-score-dots (#54 기반). 팀별 원 두 개를 위부터 채움. 0·
 
 ## 실시간 자동 밴픽
 feature/live-draft (#55 기반). 밴픽 탭에서 시작, LCU 확정 내역과 타이머 자동 송출. Python 199건 및 Node 4개 통과. 관전자 양 팀 정보 및 타이머와 OBS 지연 실기 검증 대기.
+
+## 자동 밴픽 수신 진단
+fix/live-draft-diagnostics (#56 기반). 팀 목록·액션·챔피언 오류 구분, 대체 팀 표기 및 단일 목록 호환. Python 202건 및 Node 4개 통과. 실제 관전자 응답 확인 필요.

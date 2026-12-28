@@ -52,24 +52,24 @@ def snapshot(session):
                 index=bans[team]
                 bans[team]+=1
                 if index>=5:
-                    raise ValueError
+                    raise ValueError('팀별 밴 5개 초과')
                 start+=10
             if a.get('completed') is not True:
                 continue
             value=a.get('championId')
             if type(value) is not int:
-                raise ValueError
+                raise ValueError('확정 챔피언 ID 누락')
             if action=='pick':
                 # Follow a swap only for an already locked player.
                 value=teams[team][index].get('championId') or value
             if action=='ban' and value==-1:
                 value=0
             if type(value) is not int or value<0:
-                raise ValueError
+                raise ValueError('확정 챔피언 ID 오류')
             slots[start+index]=value or ('-' if action=='ban' else None)
     ids=[v for v in slots if isinstance(v,int)]
     if len(ids)!=len(set(ids)):
-        raise ValueError
+        raise ValueError('확정 챔피언 중복')
     timer=session.get('timer') or {}
     left=timer.get('adjustedTimeLeftInPhase')
     return slots, left if type(left) is int and left>=0 else None

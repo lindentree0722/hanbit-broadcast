@@ -12,22 +12,51 @@ class DraftReader:
 
     def sample(self):
         data = self.request('draft')
-        # Some feeds may group observers' visible players in a single list.
-        # Split only on explicit side IDs, never on array order.
-        if not data.get('myTeam') or not data.get('theirTeam'):
-            rows = data.get('myTeam') or data.get('theirTeam') or []
-            if {p.get('team') for p in rows} != {100, 200}:
-                raise ValueError
-            data = dict(data, myTeam=[p for p in rows if p['team']==100],
-                        theirTeam=[p for p in rows if p['team']==200])
-        slots, left = snapshot(data)
+        if not isinstance(data, dict):
+            raise Unavailable('밴픽 세션 형식 오류')
+        groups = [data.get(k) or [] for k in ('myTeam','theirTeam')]
+        if any(not isinstance(g,list) for g in groups):
+            raise Unavailable('팀 목록 형식 오류')
+        counts = f'팀 목록 {len(groups[0])}/{len(groups[1])}명'
+        try:
+            rows = []
+            for group in groups:
+                for player in group:
+                    side = player.get('team') or player.get('teamId')
+                    side = {'100':100,'200':200,'0':0}.get(side,side)
+                    rows.append(dict(player,team=side))
+            if not all(groups):
+                if {p['team'] for p in rows} == {100,200}:
+                    groups = [[p for p in rows if p['team']==side] for side in (100,200)]
+                elif (len(rows)==10 and all(not p['team'] for p in rows)
+                      and {p['cellId'] for p in rows}==set(range(10))):
+                    groups = [[p for p in sorted(rows,key=lambda r:r['cellId']) if p['cellId']//5==side] for side in (0,1)]
+                else:
+                    raise Unavailable(f'양 팀 구분 불가 · {counts}')
+            else:
+                split = len(groups[0])
+                groups = [rows[:split],rows[split:]]
+            actions = data.get('actions')
+            if not isinstance(actions,list):
+                raise Unavailable(f'픽·밴 액션 목록 없음 · {counts}')
+            if actions and all(isinstance(a,dict) for a in actions):
+                actions = [actions]
+            slots, left = snapshot(dict(data,myTeam=groups[0],theirTeam=groups[1],actions=actions))
+        except ValueError as exc:
+            raise Unavailable(f'{str(exc) or "확정 픽·밴 검증 실패"} · {counts}') from None
+        except (KeyError, TypeError, AttributeError, IndexError):
+            raise Unavailable(f'선수 슬롯 또는 액션 구조 오류 · {counts}') from None
         ids = {v for v in slots if type(v) is int}
         if ids - self.names.keys():
-            self.names = {c['id']: c['name'] for c in self.request('champions')
-                          if type(c.get('id')) is int and c['id'] > 0}
+            catalog = self.request('champions')
+            if not isinstance(catalog,list):
+                raise Unavailable('챔피언 목록 형식 오류')
+            self.names = {c['id']: c['name'] for c in catalog if isinstance(c,dict)
+                          and type(c.get('id')) is int and c['id'] > 0
+                          and isinstance(c.get('name'),str) and c['name'].strip()}
+            if ids - self.names.keys():
+                raise Unavailable('챔피언 목록에 확정 ID 누락')
         values = tuple(self.names[v] if type(v) is int else v or '' for v in slots)
-        if any(not isinstance(v,str) or not v.strip() for v in (self.names[i] for i in ids)):
-            raise ValueError
         return values, left
 
 
@@ -54,9 +83,9 @@ class LiveDraft:
         try:
             result = self.reader.sample()
         except Unavailable as exc:
-            result = '밴픽 대기' if 'HTTP 404' in str(exc) else str(exc)
+            result = '밴픽 대기' if str(exc) == 'draft HTTP 404' else str(exc)
         except (ValueError, KeyError, TypeError, AttributeError, IndexError):
-            result = '양 팀 정보 또는 챔피언 목록 확인 필요'
+            result = '밴픽 응답 형식 오류'
         self.queue.put((token, result))
 
     def apply(self, token, result):
