@@ -14,6 +14,13 @@ class SpectatorTest(unittest.TestCase):
                                 EventTime=t,KillerTeam='ORDER') for t in (320,660,990,1320))
         self.assertEqual([e['at'] for e in extract(self.data)['recentEvents']],[660,990,1320])
 
+    def test_drake_spawn(self):
+        self.data['gameData']['gameTime']=300
+        self.assertEqual(extract(self.data)['drakeSpawnAt'],300)
+        self.assertNotIn('drakeSpawnAt',extract(self.data,partial=True))
+        self.events.append(dict(EventName='DragonKill',EventTime=300,DragonType='Fire'))
+        self.assertNotIn('drakeSpawnAt',extract(self.data))
+
     def setUp(self):
         self.events = [dict(EventName='GameStart', EventTime=0)]
         self.data = dict(gameData=dict(gameTime=60), events=dict(Events=self.events),

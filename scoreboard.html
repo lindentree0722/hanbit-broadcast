@@ -366,23 +366,27 @@ function paint(data,h,replay){
   alerts(events.filter(e=>!suppressed.has(eventKey(e))))
  }else alerts([],true)
  const unknown=h?.baronBuff||h?.baronAt==null?0:180-data.clock+Math.floor(h.baronAt)
- paintTimers(h?.timers??{},h?.vision,unknown,h?.baronEstimated)
+ const due=Number.isFinite(h?.drakeSpawnAt)&&data.clock>=h.drakeSpawnAt&&
+  !h.observedDrakes?.some(row=>row.at>=h.drakeSpawnAt)&&!h.vision?.drakeEvent
+ paintTimers(h?.timers??{},h?.vision,unknown,h?.baronEstimated,due)
 }
 const drakeNames={Air:'바람',Earth:'대지',Water:'바다',Fire:'화염',Chemtech:'화학공학',Hextech:'마법공학',Elder:'장로'}
-function paintTimers(slots,v={},unknown=0,estimated=false){
+function paintTimers(slots,v={},unknown=0,estimated=false,due=false){
  const first=Object.prototype.hasOwnProperty.call(slots,'장로')?'장로':'용'
  const kind=Object.prototype.hasOwnProperty.call(drakeNames,v.kind)?v.kind:null
  const pit=v.pit??(v.grubs?'grubs':v.herald?'herald':'baron')
  const second=pit==='grubs'?['공허 유충',v.grubs,'grubs']:
               pit==='herald'?['협곡의 전령',v.herald,'herald']:['내셔 남작',v.baron??slots['바론'],'baron']
- const entries=[[kind?drakeNames[kind]:v.dragon?'용':first,v.centered?null:(v.dragon??slots[first]),kind||'drake'],second]
+ const left=v.dragon??slots[first]
+ const spawned=v.centered===true||left===0||(due&&left==null)
+ const entries=[[kind?drakeNames[kind]:v.dragon?'용':first,spawned?'생성됨':left,kind||'drake'],second]
  if(unknown>0&&unknown<=180)entries.push([estimated?'추정 버프 · 팀 미확인':'버프 · 팀 미확인',unknown,'baron'])
  const timers=JSON.stringify(entries)
  if(timersKey!==timers){
   timersKey=timers
   el('timers').replaceChildren(...entries.map(([k,t,key])=>{
    const chip=make('div',key==='baron'?'baron':'dragon')
-   chip.append(symbol(key),make('strong','',k),make('time','',Number.isFinite(t)&&t>0?fmt(t):'—'))
+   chip.append(symbol(key),make('strong','',k),make('time','',t==='생성됨'?t:Number.isFinite(t)&&t>0?fmt(t):'—'))
    return chip
   }))
  }

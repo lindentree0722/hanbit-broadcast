@@ -188,7 +188,7 @@ const value=node=>node.children.at(-1).textContent
   hud.vision={kind,centered:true,grubs:90,herald:89,baron:389}
   await ctx.refresh()
   assert.equal(nodes.timers.children[0].children[1].textContent,label)
-  assert.equal(value(nodes.timers.children[0]),'—')
+  assert.equal(value(nodes.timers.children[0]),'생성됨')
  }
  hud.vision={grubs:90,herald:89,baron:389,dragon:107,kind:'Air'}
  delete hud.vision.grubs
@@ -299,6 +299,12 @@ const value=node=>node.children.at(-1).textContent
  }
  ctx.drawStats({clock:30},estimate,null,true)
  assert(nodes.trend.hidden)
+ ctx.paintTimers({용:0})
+ assert.equal(value(nodes.timers.children[0]),'생성됨')
+ ctx.paintTimers({용:null})
+ assert.equal(value(nodes.timers.children[0]),'—')
+ ctx.paintTimers({장로:1})
+ assert.equal(value(nodes.timers.children[0]),'00:01')
  ctx.itemGuide()
  assert.equal(nodes.purchases.children.length,10)
  assert.equal(nodes.purchases.children[2].textContent,'MID')
