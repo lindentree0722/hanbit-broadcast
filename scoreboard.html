@@ -19,7 +19,7 @@
  <path fill="#00b766" d="M106 3h5l-7 24h-5zM74 108h5l-8 28h-5z"/>
  <path fill="#efba15" d="M113 3h4l-7 24h-4zM82 108h3l-8 28h-3z"/>
 </svg></div>
-<div id="timers" hidden></div><div id="live" hidden><div id="purchases"></div><div id="feed"></div></div>
+<div id="timers" hidden></div><div id="live" hidden><aside id="trend" hidden></aside><div id="purchases"></div><div id="feed"></div></div>
 <script>
 const board=document.querySelector('main')
 const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')
@@ -418,11 +418,24 @@ async function refresh(){
   if(!res.ok)throw Error()
   const packet=await res.text()
   if(previous===packet)return
-  const {score:data,cue,replay,hud,syncTimers,series=[0,0]}=JSON.parse(packet)
+  const {score:data,cue,replay,hud,syncTimers,minimap,series=[0,0]}=JSON.parse(packet)
   for(let i=0;i<2;i++){
    const marker=el('set'+i)
    marker.className='setScore'+(series[i]>=1?' firstWin':'')+(series[i]>=2?' secondWin':'')
    marker.setAttribute('aria-label',(i?'레드':'블루')+' 세트 '+series[i]+'승')
+  }
+  const panel=el('trend')
+  panel.hidden=!data||!hud?.trend||!!cue||!!replay
+  if(!panel.hidden){
+   const {counts,partial}=hud.trend
+   panel.style.width=((minimap?.width||.138)*100)+'%'
+   panel.style.bottom=((minimap?.bottom||.248)*100)+'%'
+   const rows=['킬','포탑','용','바론'].map((name,i)=>{
+    const line=make('div','')
+    line.append(make('b','',counts[0][i]),make('span','',name),make('b','',counts[1][i]))
+    return line
+   })
+   panel.replaceChildren(make('header','', '최근 3분'+(partial?' · 일부 기록':'')),...rows)
   }
   effect(cue,replay)
   if(replay)suppressed=lastLive

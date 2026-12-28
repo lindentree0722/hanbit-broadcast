@@ -28,8 +28,10 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(nodes.set0.className,'setScore')
  packet.series=[1,0]
  packet.minimap={width:.2,height:.15,bottom:.35}
+ hud.trend={counts:[[2,0,1,0],[1,1,0,0]],partial:false}
  await ctx.refresh()
  assert.equal(nodes.set0.className,'setScore firstWin')
+ assert.equal(nodes.trend.style.bottom,'35%'); assert.equal(nodes.trend.children.length,5); delete hud.trend
  assert.equal(nodes.set1.className,'setScore')
  packet.series=[0,2]
  await ctx.refresh()
