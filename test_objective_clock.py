@@ -30,3 +30,33 @@ class ClockTest(TestCase):
         values=dict(baron=358)
         self.assertNotIn('feed',vision_hud({},values,effects,1420))
         self.assertNotIn('feed',vision_hud(dict(timers={'바론':357}),values,effects,1420))
+
+    def test_matching_samples_refresh_evidence_only(self):
+        c = ObjectiveClock()
+        for t in range(100, 122):
+            c.advance(t)
+            if c.skip(t):
+                continue
+            result = c.sample(t, dict(pit='grubs', dragon=300-t, grubs=480-t,
+                                      herald=900-t, baron=1200-t))
+            if t == 101:
+                initial = c.locked.copy()
+            if t >= 101:
+                self.assertEqual(result['dragon'],300-t)
+                self.assertFalse(c.pending)
+                for key in initial:
+                    self.assertIs(c.locked[key],initial[key])
+        self.assertEqual(len(c.locked),4)
+        for t in range(122,133):
+            c.advance(t)
+        self.assertFalse(c.locked)
+
+    def test_only_confirmed_drift_changes_anchor(self):
+        c = ObjectiveClock()
+        for t in range(100,102):
+            c.advance(t)
+            c.sample(t,dict(dragon=300-t))
+        for t,target in [(102,301),(103,310),(104,300),(105,310),(106,310)]:
+            c.advance(t)
+            c.sample(t,dict(dragon=target-t))
+            self.assertEqual(c.locked['dragon'],(300,101) if t<106 else (310,106))

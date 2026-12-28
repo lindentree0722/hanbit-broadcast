@@ -150,3 +150,6 @@ OBS.md 절차 참고. 20초 프로그램 영상 저장·무음 재생·복귀. P
 
 ## 스코어보드 편집 · feature/score-editor
 DESKTOP.md 참조. 항목별 송출 보정, 유충 수동 카운트. Python 165건 및 Node 4개 통과. 실제 Windows 제어판·OBS 배치 검증 전 병합 보류.
+
+## OCR 타이머 기준 유지 · fix/ocr-stable-countdown
+경기 초 기준 ±1초 이내면 확인 시각만 기록. 다른 값은 서로 다른 초에 두 번 검증 후 보정. Python 167건 및 Node 4개 통과. Windows 실기 검증 전 병합 보류.
