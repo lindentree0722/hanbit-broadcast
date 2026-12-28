@@ -72,3 +72,24 @@ class LiveTest(unittest.TestCase):
         self.session['theirTeam']=[]
         self.assertNotIn('draftMs',self.poll())
         self.assertIn('양 팀',self.live.status)
+
+    def test_full_combined_cells(self):
+        self.session['myTeam'] = [dict(cellId=i) for i in reversed(range(10))]
+        self.session['theirTeam'] = []
+        self.assertEqual(self.poll()['draft'][15], '-')
+
+    def test_alt_team_and_flat_actions(self):
+        self.session['actions'] = sum(self.session['actions'], [])
+        for row in self.session['myTeam'] + self.session['theirTeam']:
+            row['teamId'] = str(row.pop('team'))
+        self.assertEqual(self.poll()['draft'][0], '애니')
+
+    def test_diagnostic(self):
+        self.session['myTeam'][0]['team']=99
+        self.poll()
+        self.assertIn('팀 구분 확인 실패',self.live.status)
+        self.assertIn('1/2명', self.live.status)
+        self.session['myTeam'][0]['team']=200
+        self.request.side_effect = [self.session,Unavailable('champions HTTP 404')]
+        self.poll()
+        self.assertIn('champions HTTP 404',self.live.status)
