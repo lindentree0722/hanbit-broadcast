@@ -198,3 +198,51 @@ def panel(root,server):
     ttk.Button(win,text='숨김',command=apply).grid(row=3,column=1)
     status=ttk.Label(win,text='골드 단위로 입력 · 예 32500')
     status.grid(row=4,columnspan=2,pady=8)
+
+
+# Experimental coefficients, not verified patch rewards. One profile per patch.
+# Rates model aggregate income. Never add inventory value to earned gold.
+GOLD_PROFILES = {
+    '16.24': dict(start=500, passive_from=110, passive=2.04,
+                  cs=(20,22,20,20,18), kill=300, assist=75, tower=500,
+                  support_rate=0.5, plate=125, baron=1500)
+}
+
+
+def estimate_gold(teams, towers, now, patch, bonuses=(0,0), profile=None):
+    rates = profile or GOLD_PROFILES.get(patch)
+    if (not rates or not teams or len(teams)!=2 or not towers or len(towers)!=2
+            or len(teams[0])!=len(teams[1]) or not 1<=len(teams[0])<=5
+            or any(type(n) is not int or not 0<=n<=11 for n in towers)):
+        return None
+    elapsed=max(0,now-rates['passive_from'])
+    totals=[]
+    for side,team in enumerate(teams):
+        roles=[p['role'] for p in team]
+        if len(set(roles))!=len(team) or any(r not in ROLES for r in roles):
+            return None
+        total=towers[side]*rates['tower']+bonuses[side]
+        for p in team:
+            kills,_,assists=map(int,p['kda'].split('/'))
+            total+=rates['start']+elapsed*rates['passive']
+            total+=p['cs']*rates['cs'][ROLES.index(p['role'])]
+            total+=kills*rates['kill']+assists*rates['assist']
+            if p['role']=='UTILITY':
+                total+=elapsed*rates['support_rate']
+        totals.append(round(total))
+    return totals
+
+
+def gold_accuracy(samples):
+    """Pairs of estimated and independently measured team totals."""
+    errors=[]
+    correct=decided=0
+    for estimated,actual in samples:
+        if not estimated or not actual or None in (*estimated,*actual):
+            continue
+        errors.extend(abs(x-y) for x,y in zip(estimated,actual))
+        if actual[0]!=actual[1]:
+            decided+=1
+            correct+=int((estimated[0]-estimated[1])*(actual[0]-actual[1])>0)
+    return dict(samples=len(errors)//2,mae=sum(errors)/len(errors) if errors else None,
+                leader=correct/decided if decided else None)
