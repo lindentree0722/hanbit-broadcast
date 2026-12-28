@@ -120,7 +120,7 @@ function art(type,key,fallback){
 function alignEye(node){
  if(typeof getComputedStyle!=='function')return
  const strip=getComputedStyle(el('purchases'))
- for(const name of ['--centre','--split','--step']){
+ for(const name of ['--centre','--split','--step','--base','--eye-x','--eye-y','--eye-size','--eye-bottom']){
   const value=strip.getPropertyValue(name)
   if(value)node.style.setProperty(name,value)
  }
@@ -387,6 +387,7 @@ function itemGuide(){
 }
 async function refresh(){
  if(typeof location!=='undefined' && new URLSearchParams(location.search).get('eyeGuide')==='1'){
+  if(new URLSearchParams(location.search).get('itemGuide')==='1')itemGuide()
   for(let i=0;i<10;i++){
    const guide=make('div','eyeGuide slot'+i)
    alignEye(guide)
