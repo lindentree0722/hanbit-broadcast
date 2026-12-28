@@ -84,7 +84,7 @@ class Comparison:
             return False
         if (self.quiet is None or not prev or not 0<=tick-prev[0]<=3 or prev[1]!=score):
             self.quiet=tick
-        return tick-self.quiet>=8
+        return tick-self.quiet>=5
 
     def hide(self, *, temporary=False):
         with self.lock:
