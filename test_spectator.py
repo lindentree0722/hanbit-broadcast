@@ -33,6 +33,17 @@ class SpectatorTest(unittest.TestCase):
         self.assertEqual(hud['recentEvents'][0]['victim'],'champ6')
         self.assertNotIn('private',str(hud['recentEvents']))
 
+    def test_handoff_after_live_feed(self):
+        for at in (10,20,30,56):
+            self.add('ChampionKill',at,VictimName='private6')
+        hud=extract(self.data)
+        self.assertEqual([e['at'] for e in hud['feed']],[56])
+        self.assertEqual([e['at'] for e in hud['recentEvents']],[10,20,30])
+        self.data['gameData']['gameTime']=61
+        hud=extract(self.data)
+        self.assertEqual(hud['feed'],[])
+        self.assertEqual([e['at'] for e in hud['recentEvents']],[20,30,56])
+
     def setUp(self):
         self.events = [dict(EventName='GameStart', EventTime=0)]
         self.data = dict(gameData=dict(gameTime=60), events=dict(Events=self.events),
