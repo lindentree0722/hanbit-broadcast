@@ -99,7 +99,7 @@ const value=node=>node.children.at(-1).textContent
  ctx.paint(score,{herald:holder},false)
  assert.equal(nodes.heraldHolder.hidden,false)
  ctx.showHerald({side:0})
- assert.equal(value(nodes.heraldHolder),'전령 처치')
+ assert.equal(value(nodes.heraldHolder),'협곡의 전령 처치')
  ctx.paint(score,{herald:{side:0}},true)
  assert.equal(nodes.heraldHolder.hidden,true)
  ctx.paint(score,hud,false)
@@ -177,7 +177,7 @@ const value=node=>node.children.at(-1).textContent
  hud.partial=['towers']
  await ctx.refresh()
  assert.equal(nodes.feed.children.length,1)
- assert.equal(value(nodes.feed.children[0]),'레드팀 용 처치')
+ assert.equal(value(nodes.feed.children[0]),'레드팀 드래곤 처치')
  assert.equal(value(nodes.obj0.children[0]),6)
  assert.equal(nodes.obj0.children[2].children.length,4)
  hud.vision={grubs:90,herald:89,baron:389,dragon:107,kind:'Air'}
@@ -195,7 +195,7 @@ const value=node=>node.children.at(-1).textContent
  delete hud.vision.kind
  await ctx.refresh()
  assert.equal(nodes.timers.children.length,2)
- assert.equal(nodes.timers.children[1].children[1].textContent,'전령')
+ assert.equal(nodes.timers.children[1].children[1].textContent,'협곡의 전령')
  assert.equal(value(nodes.timers.children[1]),'01:29')
  delete hud.vision.herald
  hud.vision.pit='herald'
@@ -203,7 +203,7 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(value(nodes.timers.children[1]),'—')
  hud.vision.pit='baron'
  await ctx.refresh()
- assert.equal(nodes.timers.children[1].children[1].textContent,'바론')
+ assert.equal(nodes.timers.children[1].children[1].textContent,'내셔 남작')
  assert.equal(value(nodes.timers.children[1]),'06:29')
  assert.equal(nodes.timers.children[0].children[1].textContent,'용')
  packet={score,hud:null,replay:false}
@@ -277,6 +277,15 @@ const value=node=>node.children.at(-1).textContent
  ctx.alerts([],true)
  assert.equal(nodes.feed.children.length,0)
  delete Element.prototype.animate
+ const recent={recentEvents:[{at:0,text:'포탑 파괴'},{at:300,text:'미래'}],
+  recentItems:[3078,3004,3078].map(item=>({at:10,side:0,champion:'아리',item}))}
+ const slide=t=>ctx.trendSlide(t,recent,[{title:'CS'},{title:'레벨'}])
+ assert.equal(slide(29).latest[0].items.length,2)
+ assert.equal(slide(30).title,'CS')
+ assert.equal(slide(38).latest.length,2)
+ assert.equal(slide(68).title,'레벨')
+ assert.equal(slide(120).latest.length,1)
+ assert(!slide(130).latest)
  ctx.itemGuide()
  assert.equal(nodes.purchases.children.length,10)
  assert.equal(nodes.purchases.children[2].textContent,'MID')
