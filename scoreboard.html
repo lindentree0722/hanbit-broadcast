@@ -144,10 +144,18 @@ function showHerald(info){
 }
 let feedKey='',lastLive=new Set(),suppressed=new Set()
 const eventKey=e=>JSON.stringify([e.at,e.kind,e.victim])
-const feedRows=new Map()
+const feedRows=new Map(), exitingKills=new Map()
+let latestStats=null
+function paintLatestStats(){
+ if(!latestStats)return
+ const [data,hud,map,hidden]=latestStats
+ if(!hidden&&data&&hud?.recentEvents?.some(e=>e.kill&&exitingKills.has(eventKey({...e,kind:'처치'}))))return
+ drawStats(data,hud,map,hidden)
+}
 function alerts(events,immediate=false){
  const feed=el('feed')
  if(immediate){
+  exitingKills.clear()
   feedRows.clear()
   feed.replaceChildren()
   feedKey=''
@@ -168,7 +176,14 @@ function alerts(events,immediate=false){
   if(!motion){row.remove();continue}
   const exit=row.animate([{opacity:0,translate:'0 .42rem'}],
     {duration:210,easing:'ease-out',fill:'forwards'})
-  exit.onfinish=()=>row.remove()
+  if(entry.kill)exitingKills.set(id,row)
+  exit.onfinish=exit.oncancel=()=>{
+   row.remove()
+   if(exitingKills.get(id)===row){
+    exitingKills.delete(id)
+    paintLatestStats()
+   }
+  }
  }
  events.forEach((e,index)=>{
   const id=eventKey(e), old=feedRows.get(id), detail=JSON.stringify(e)
@@ -183,7 +198,7 @@ function alerts(events,immediate=false){
   const label=element?(e.element==='Elder'?'장로 드래곤':element+(['Air','Water','Earth','Fire'].includes(e.element)?'의 드래곤':' 드래곤')):({바론:'내셔 남작',용:'드래곤',장로:'장로 드래곤'}[e.kind]||e.kind)
   row.append(make('span','action',label==='처치'?'처치':team+label+(e.stolen?' 스틸':' 처치')))
   if(e.victim)row.append(make('strong','',e.victim),art('champion',e.right,''))
-  feedRows.set(id,{row,detail})
+  feedRows.set(id,{row,detail,kill:e.kind==='처치'})
   if(!old){
    feed.append(row)
    if(motion)row.animate([{opacity:0,translate:'0 .95rem'},{opacity:1,translate:'0 0'}],
@@ -545,7 +560,7 @@ async function refresh(){
    marker.className='setScore'+(series[i]>=1?' firstWin':'')+(series[i]>=2?' secondWin':'')
    marker.setAttribute('aria-label',(i?'레드':'블루')+' 세트 '+series[i]+'승')
   }
-  drawStats(data,hud,minimap,replay||cue)
+  latestStats=[data,hud,minimap,replay||cue]
   effect(cue,replay)
   if(replay)suppressed=lastLive
   if(!data){
@@ -558,8 +573,10 @@ async function refresh(){
    if(syncTimers)paintTimers(syncTimers)
    if(!replay&&!cue){lastLive.clear();suppressed.clear()}
   }else paint(data,cue&&hud?{...hud,purchases:[]}:hud,replay)
+  paintLatestStats()
   previous=packet
  }catch{
+  latestStats=null
   el('trend').hidden=true
   previous=''
   alerts([],true)
