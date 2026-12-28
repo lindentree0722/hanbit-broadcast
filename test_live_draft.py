@@ -111,3 +111,14 @@ class LiveTest(unittest.TestCase):
         self.session['theirTeam'][1]['cellId']=6
         self.assertFalse(any(self.poll()['draft']))
         self.assertIn('불일치',self.live.status)
+
+    def test_small_draft_compact_cells(self):
+        for n in (1,2,3,4):
+            self.session['myTeam']=[dict(team=2,cellId=i+n) for i in range(n)]
+            self.session['theirTeam']=[dict(team=1,cellId=i) for i in range(n)]
+            self.session['actions']=[[dict(type='pick',actorCellId=0,championId=1,completed=True),
+                                      dict(type='ban',actorCellId=n,championId=-1,completed=True)]]
+            data=self.poll()
+            self.assertEqual(data['draft'][0],'애니')
+            self.assertEqual(data['draft'][15],'-')
+            self.assertIn('1 블루',self.live.status)

@@ -253,3 +253,6 @@ fix/live-draft-diagnostics (#56 기반). 팀 목록·액션·챔피언 오류 �
 
 ## 밴픽 팀 구분 보완
 fix/draft-team-codes (#57 기반). 1·2 및 0·1 코드와 슬롯 교차 확인. Python 204건 및 Node 4개 통과. 실제 관전자 검증 대기.
+
+## 소규모 밴픽 진영 판정
+fix/draft-small-sides (#58 기반). 동일 슬롯 대역에서 코드 1 블루 및 2 레드로 가정. Python 205건 및 Node 4개 통과. 실제 양측 첫 밴 대조 필요.
