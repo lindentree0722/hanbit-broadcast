@@ -1,6 +1,5 @@
 """Translate explicit Live Client events only. No guessing from an incomplete log."""
-GROUPS=('첫 킬','더블 킬','트리플 킬','쿼드라 킬','펜타 킬','에이스','억제기 파괴','드래곤 영혼')
-STREAK={2:GROUPS[1],3:GROUPS[2],4:GROUPS[3],5:GROUPS[4]}
+GROUPS=('첫 킬','에이스','억제기 파괴','드래곤 영혼')
 
 
 def recent(events,now,lookup,complete):
@@ -10,7 +9,7 @@ def recent(events,now,lookup,complete):
     seen=set()
     for e in events:
         kind=e.get('EventName')
-        if kind not in ('FirstBlood','Multikill','Ace','InhibKilled','DragonKill'):
+        if kind not in ('FirstBlood','Ace','InhibKilled','DragonKill'):
             continue
         at=e['EventTime']
         if at>now:
@@ -25,11 +24,6 @@ def recent(events,now,lookup,complete):
             if dragons[side]!=4:
                 continue
             text=GROUPS[-1]
-        elif kind=='Multikill':
-            count=e.get('KillStreak')
-            if type(count) is not int or count not in STREAK:
-                continue
-            text=STREAK[count]
         else:
             text={'InhibKilled':'억제기 파괴','Ace':'에이스','FirstBlood':'첫 킬'}[kind]
         if now-at>=5:

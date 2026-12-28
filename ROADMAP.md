@@ -168,3 +168,6 @@ feature/draft-hover (#59 기반). 진행 중인 픽만 별도 표시, 누락 시
 
 ## 교전 감지 KDA
 feature/combat-kda (#60 기반). 선택식 화면 근접 감지와 킬·오브젝트 신호, 안정 8게임초 후 표시. Python 208건 및 Node 4개 통과. Windows 관전 체력 바 색상·배율·부하와 OBS 실측 대기.
+
+## 오른쪽 킬 알림
+feature/kill-feed-rise (#61 기반). 멀티킬 별도 알림 제거, 최신 행 상단 등장과 기존 행 하향 이동. Python 208건 및 Node 4개 통과. OBS 실측 대기.

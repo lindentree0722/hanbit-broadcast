@@ -253,7 +253,11 @@ const value=node=>node.children.at(-1).textContent
  const secondRow=nodes.feed.children[1]
  assert.equal(nodes.feed.children[0],firstRow)
  assert.equal(animations.length,2)
- assert.equal(secondRow.style['--rank'],'1')
+ assert.equal(secondRow.style['--rank'],'0')
+ assert.equal(firstRow.style['--rank'],'1')
+ assert.equal(animations[1].frames[0].translate,'0 .95rem')
+ ctx.alerts([secondKill,firstKill])
+ assert.equal(animations.length,2)
  ctx.alerts([secondKill])
  assert.equal(secondRow.style['--rank'],'0')
  assert.equal(animations.length,3)

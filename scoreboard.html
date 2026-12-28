@@ -155,27 +155,27 @@ function alerts(events,immediate=false){
   feedKey=''
   return
  }
+ events=[...events].sort((a,b)=>b.at-a.at)
  const key=JSON.stringify(events)
  if(key===feedKey)return
  feedKey=key
  const active=new Set(events.map(eventKey))
  const motion=typeof feed.animate==='function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
- let leaving=false
+ const settle=feedRows.size&&events.length?95:0
+ let arriving=0
  for(const [id,entry] of feedRows){
   if(active.has(id))continue
   feedRows.delete(id)
   const row=entry.row
   if(!motion){row.remove();continue}
-  leaving=true
-  const exit=row.animate([{opacity:1,translate:'0px'},{opacity:0,translate:'.65rem'}],
-    {duration:175,easing:'ease-in',fill:'forwards'})
+  const exit=row.animate([{opacity:0,translate:'0 .42rem'}],
+    {duration:210,easing:'ease-out',fill:'forwards'})
   exit.onfinish=()=>row.remove()
  }
  events.forEach((e,index)=>{
   const id=eventKey(e), old=feedRows.get(id), detail=JSON.stringify(e)
   const row=old?.row??make('div','event')
   row.style.setProperty('--rank',String(index))
-  row.style.setProperty('--shift-delay',leaving?'90ms':'0ms')
   if(old?.detail===detail)return
   row.className='event '+(e.side==null?'':e.side?'red':'blue')
   row.replaceChildren()
@@ -188,8 +188,9 @@ function alerts(events,immediate=false){
   feedRows.set(id,{row,detail})
   if(!old){
    feed.append(row)
-   if(motion)row.animate([{opacity:0,translate:'1.15rem 0'},{opacity:1,translate:'0 0'}],
-    {duration:285,delay:leaving?110:0,fill:'backwards',easing:'cubic-bezier(.2,.7,.25,1)'})
+   if(motion)row.animate([{opacity:0,translate:'0 .95rem'},{opacity:1,translate:'0 0'}],
+    {duration:410,delay:settle+arriving++*65,
+     fill:'backwards',easing:'cubic-bezier(.16,.78,.26,1)'})
   }
  })
 }
