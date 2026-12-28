@@ -57,3 +57,35 @@ class DrakeCount(TestCase):
         self.assertEqual(c.project(0,701,data,rows)['dragons'],[['Water','Fire'],[]])
         with self.assertRaises(ValueError):
             credit(data['drakeRows'],[],rows,705,0,'Fire')
+
+    def test_pre_kill_icon_beats_air_banner(self):
+        from hud_reader import DrakeTracker
+        t = DrakeTracker()
+        t.sample(dict(centered=True, kind='Water'), 400)
+        t.sample({}, 401, banner=(0, 'Air'))
+        t.sample({}, 402, banner=(0, 'Air'))
+        t.sample(dict(dragon=298, kind='Earth'), 403)
+        self.assertEqual(t.stacks(403), [['Water'], []])
+
+    def test_confirmed_api_survives_gap_and_rewind(self):
+        from objective_clock import LiveObjectives
+        live = LiveObjectives()
+        ocr = [dict(at=401, side=0, element='Air')]
+        api = [dict(at=400, side=1, element='Water')]
+        live.project(1, 401, dict(observedDrakes=ocr))
+        live.project(1, 402, dict(drakeRows=api))
+        self.assertNotIn('dragons', live.project(1, 350, {}))
+        self.assertEqual(live.project(1, 404, {})['dragons'], [[], ['Water']])
+        later = [dict(at=735, side=0, element='Fire')]
+        self.assertEqual(live.project(1, 736, dict(observedDrakes=later))['dragons'],
+                         [['Fire'], ['Water']])
+        self.assertNotIn('dragons', live.project(2, 740, {}))
+
+    def test_partial_api_and_manual_undo(self):
+        from objective_clock import LiveObjectives
+        live = LiveObjectives()
+        api = [dict(at=400, side=1, element='Air')]
+        live.project(1, 401, dict(drakeRows=api))
+        manual = [dict(at=745, side=0, element='Water')]
+        self.assertEqual(live.project(1, 745, {}, manual)['dragons'], [['Water'], ['Air']])
+        self.assertEqual(live.project(1, 746, {})['dragons'], [[], ['Air']])
