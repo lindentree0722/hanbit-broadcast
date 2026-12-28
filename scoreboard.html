@@ -192,7 +192,9 @@ function symbol(key){
 function objectives(i,h,remaining,replay){
  const types=h?.dragons?.[i]??[], towers=h?.towers?.[i]
  const tower=make('div','tower')
- tower.append(symbol('tower'),make('strong','',!towers&&h?.partial?.includes('towers')?'—':(towers??'—')))
+ tower.append(symbol('tower'),make('strong','',!h?.edited?.includes('towers'+i)&&!towers&&h?.partial?.includes('towers')?'—':(towers??'—')))
+ const grubs=make('div','tower grubCount')
+ grubs.append(symbol('grubs'),make('strong','',h?.grubs?.[i]??'—'))
  const drakes=make('div','drakes')
  const soul=types.length>=4 && !(h.dragons[1-i]?.length>=4)
  for(const [index,key] of types.slice(0,4).entries()){
@@ -205,7 +207,7 @@ function objectives(i,h,remaining,replay){
   drakes.append(icon)
  }
  priorCounts[i]=types.length
- const row=[tower]
+ const row=[tower,grubs]
  if(remaining>0 && h.elderBuff.side===i){
   const buff=make('div','elderBuff')
   buff.append(symbol('Elder'),make('strong','',fmt(remaining).replace(/^0/,'')))
@@ -294,13 +296,13 @@ function paint(data,h,replay){
  el('live').hidden=!h||replay
  const elapsed=data.clock-h?.elderBuff?.at
  const remaining=elapsed>=0 && elapsed<150?Math.ceil(150-elapsed):0
- const stats=JSON.stringify([remaining,h?.elderBuff?.side,h?.manualGold,h?.gold,h?.towers,h?.dragons,h?.partial])
+ const stats=JSON.stringify([remaining,h?.elderBuff?.side,h?.manualGold,h?.gold,h?.grubs,h?.edited,h?.towers,h?.dragons,h?.partial])
  if(statsKey!==stats){
   statsKey=stats
   el('versus').replaceChildren(symbol('swords'))
   for(let i=0;i<2;i++){
    const gold=h?.gold?.[i]??h?.manualGold?.[i+1]
-   el('gold'+i).textContent=gold==null?'—':(h?.manualGold?'≈':'')+(gold/1000).toFixed(1)+'K'
+   el('gold'+i).textContent=gold==null?'—':(h?.manualGold&&h?.gold?.[i]==null?'≈':'')+(gold/1000).toFixed(1)+'K'
    objectives(i,h,remaining,replay)
   }
  }

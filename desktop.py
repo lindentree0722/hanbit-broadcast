@@ -50,6 +50,8 @@ class Panel:
         from mvp_review import panel as mvp_panel
         ttk.Button(outer,text='MVP 선정',command=lambda:mvp_panel(root,self.state)).grid(
             row=12,column=2,sticky='e')
+        from score_editor import open_editor
+        ttk.Button(outer,text="스코어보드 편집",command=lambda:open_editor(root,server)).grid(row=12,column=1,padx=12,sticky="ew")
         self.address = tk.StringVar(value=server.address + "/")
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
