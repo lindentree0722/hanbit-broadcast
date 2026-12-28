@@ -37,6 +37,7 @@ def portrait_slots(players):
 
 class Purchases:
     def __init__(self):
+        self.recent = []
         self.clock = None
         self.high = -1
         self.roster = set()
@@ -65,6 +66,7 @@ class Purchases:
                     current[identity,base] = dict(side=side, slot=slots.get(id(p)), champion=champion_name(p),
                         icon=champion_icon(p), item=code, name=str(item.get('displayName') or code)[:36])
         if roster != self.roster:
+            self.recent.clear()
             self.high = -1
         blocked = blocked or clock < self.high
         self.high = max(self.high, clock)
@@ -76,6 +78,8 @@ class Purchases:
             for key in current:
                 if key in self.previous and key not in self.seen:
                     self.active.append(dict(current[key],at=clock))
+                    self.recent.append(self.active[-1])
                     self.seen.add(key)
+        self.recent = [e for e in self.recent if self.high-e["at"] < 120]
         self.previous, self.roster, self.clock = current, roster, clock
         return list(self.active)
