@@ -235,3 +235,6 @@ Python 191건과 Node 4개 통과. Windows 관전에서 기본·확대 크기별
 
 ## 2026-12-29 세트 스코어
 feature/set-score (#51 기반). 인게임 양쪽 승수 기본 표시, 제어판 수동 적용. 팀명 기준 진영 교환과 초기화 검사. Python 192건 및 Node 4개 통과. Windows OBS 확인 대기.
+
+## KDA 토글
+feature/kda-toggle (#52 기반). KDA 수동 켜기·끄기, 골드 비교 10초 유지. Python 192건 및 Node 4개 통과. Windows OBS 확인 대기.

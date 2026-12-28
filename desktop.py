@@ -57,15 +57,16 @@ class Panel:
             row=13, columnspan=3, sticky="ew", pady=(3, 5))
         ttk.Button(outer, text="OBS 장면 관리", command=self.open_obs).grid(row=15, columnspan=3, sticky="ew", pady=8)
         from comparison import panel as comparison_panel
-        def show_kda():
+        def toggle_kda():
             try:
-                server.http.compare.show_kda(server)
+                server.http.compare.toggle_kda(server)
             except ValueError as exc:
                 messagebox.showinfo('KDA · 아이템',str(exc),parent=root)
 
         ttk.Button(outer,text='골드 · 비교',command=lambda:comparison_panel(root,server)).grid(
             row=17,column=0,sticky='ew',pady=4)
-        ttk.Button(outer,text='KDA · 아이템 표시 (10초)',command=show_kda).grid(
+        self.kda_label = tk.StringVar(value='KDA · 아이템 켜기')
+        ttk.Button(outer,textvariable=self.kda_label,command=toggle_kda).grid(
             row=17,column=1,sticky='ew',padx=6)
         ttk.Button(outer,text='비교 즉시 닫기',command=server.http.compare.hide).grid(
             row=17,column=2,sticky='ew')
@@ -305,6 +306,7 @@ class Panel:
                 var.set("")
 
     def refresh(self):
+        self.kda_label.set('KDA · 아이템 끄기' if self.server.http.compare.kda_active() else 'KDA · 아이템 켜기')
         if self.server.http.first_drake[0] != self.state.generation():
             self.first.current(0)
         snap = self.state.snapshot(include_hud=True)
