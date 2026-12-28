@@ -157,11 +157,12 @@ main[hidden] + #heraldHolder{display:none}
 .compactKda .compareItems .art{width:1.7rem;height:1.7rem}
 .compactKda .red .compareRow{direction:rtl}
 .compactKda .red .compareRow b,.compactKda .red .compareRow>span{direction:ltr}
-#heraldHolder.eyeOutline{
- top:auto;bottom:7%;left:calc(50% + var(--dir)*(2.12rem + var(--n)*3.75rem));
- transform:translateX(-50%);width:3.18rem;height:3.18rem;padding:0;
- background:transparent;border:.13rem solid #d49aff;pointer-events:none;
- box-shadow:0 0 .48rem #a436ff,inset 0 0 .32rem #ae45ff
+#heraldHolder.eyeOutline,.eyeGuide{
+ position:fixed;top:auto;bottom:calc(var(--eye-bottom,3.9375rem) - var(--eye-y,0rem));
+ left:calc(var(--centre,50%) + var(--eye-x,0rem) + var(--dir)*(var(--split,2.12rem) + var(--n)*var(--step,3.75rem)));
+ transform:translateX(-50%);width:min(var(--eye-size,3.18rem),var(--step,3.75rem));height:auto;aspect-ratio:1;padding:0;
+ background:transparent;border:0;pointer-events:none;
+ box-shadow:inset 0 0 0 .13rem #d49aff,inset 0 0 .36rem .1rem #ae45ff
 }
 #comparePanel:not([hidden])~#heraldHolder.eyeOutline{display:none}
 .match #obj0,.match #obj1{padding-inline:.75rem;gap:.55rem}

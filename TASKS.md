@@ -159,3 +159,6 @@ DESKTOP.md 참조. 항목별 송출 보정, 유충 수동 카운트. Python 165�
 
 ## 밴픽 표시와 세션 불러오기 · fix/draft-session
 기존 /draft는 미입력 시 팀명, 밴픽 편집에서 한 칸 이상 반영하면 전체 화면, 초기화하면 팀명으로 전환. 팀명 고정은 /draft?labels=1, 전체 고정은 /draft-full. 확정 픽·밴 불러오기 후 확인하고 Enter로 반영. 팀당 최대 5명, 팀 필드 누락 시 표준 셀 범위로 구분 가능한 경우만 허용. 관전자 LCU 세션 미제공 시 수동 입력. Python 177건 및 Node 4개 통과. 실제 관전 세션과 OBS 확인 전 병합 보류.
+
+## 전령 테두리 · fix/herald-frame
+아이템 알림과 가로 좌표 보정 공유, 안쪽 발광, ?eyeGuide=1 가이드 추가. Python 177건과 Node 4개 통과. OBS 실측 필요. REHEARSAL.md 참고.
