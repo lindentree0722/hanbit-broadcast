@@ -21,6 +21,18 @@ class SpectatorTest(unittest.TestCase):
         self.events.append(dict(EventName='DragonKill',EventTime=300,DragonType='Fire'))
         self.assertNotIn('drakeSpawnAt',extract(self.data))
 
+    def test_recent_champion_kills(self):
+        self.add('ChampionKill',10,VictimName='private6')
+        self.events.append(self.events[-1])
+        self.add('Multikill',10,KillStreak=2)
+        self.events.append(dict(EventName='ChampionKill',EventTime=20,
+                                KillerName='private7',VictimName='private1'))
+        hud=extract(self.data)
+        self.assertFalse(hud['feed'])
+        self.assertEqual([e['side'] for e in hud['recentEvents']],[0,1])
+        self.assertEqual(hud['recentEvents'][0]['victim'],'champ6')
+        self.assertNotIn('private',str(hud['recentEvents']))
+
     def setUp(self):
         self.events = [dict(EventName='GameStart', EventTime=0)]
         self.data = dict(gameData=dict(gameTime=60), events=dict(Events=self.events),

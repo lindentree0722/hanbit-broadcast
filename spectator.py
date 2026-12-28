@@ -295,9 +295,14 @@ def extract(data, partial=False):
                   'HeraldKill':'협곡의 전령 처치', 'HordeKill':'공허 유충 처치',
                   'DragonKill':'장로 드래곤 처치' if kind == 'DragonKill' and dtype == 'Elder' else '드래곤 처치',
                   'BaronKill':'내셔 남작 처치'}
-        if kind in labels and at <= now:
+        if kind == 'ChampionKill':
+            result.setdefault('recentEvents', []).append(dict(
+                at=at,side=side,kill=True,killer=champion_name(killer),
+                victim=champion_name(victim)))
+        elif kind in labels and at <= now:
             credit = 1-owner if kind == 'TurretKilled' and owner is not None else side
             result.setdefault('recentEvents', []).append(dict(at=at,side=credit,text=labels[kind]))
+        if 'recentEvents' in result:
             del result['recentEvents'][:-3]
         if kind in recent_keys and now-at < 180:
             credit = 1-owner if kind=='TurretKilled' and owner is not None else side

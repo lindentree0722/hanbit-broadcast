@@ -6,7 +6,7 @@
 | 우선순위 | 브랜치 | 남은 작업 |
 |---|---|---|
 | P0 | fix/drake-count-consistency #69 | 처치별 팀·종류·카운트와 리플레이 복귀 대조 |
-| P1 | feature/recent-alert-rotation #70 | OBS에서 긴 공식 명칭과 동시 구매 아이콘, 30초 알림·8초 분석·120초 만료 확인 |
+| P1 | feature/recent-champion-kills | OBS에서 긴 공식 명칭과 동시 구매 아이콘, 최신 3건 유지·30초마다 분석 3초·처치자 진영색 교차검·용 생성됨 표시 확인 |
 | P1 | feature/draft-ui-redesign #71 | 16:9 실화면에서 긴 팀명, 세트 마커, 선택·확정·교환, CDN 실패와 소규모 경기 확인 |
 | P1 | experiment/postgame-coverage #72 | 사설 경기 종료 후 LCU 실제 필드와 보유한 Match-V5 결과 파일 대조 |
 | P2 | experiment/live-events-audit #73 | 실제 관전 연결, API와 시간차, 누락 보충과 중복 여부 대조 |

@@ -451,7 +451,16 @@ function trendSlide(clock,hud,slides){
 function recentRow(e){
  const row=make('div','recentRow')
  const side=e.side==null?'':e.side?'red':'blue'
- row.append(make('time','',fmt(Math.floor(e.at))),make('b',side,e.champion||(side?side.toUpperCase():'—')))
+ row.append(make('time','',fmt(Math.floor(e.at))))
+ if(e.kill){
+  row.className+=' killRow '+side
+  const swords=make('span','symbol')
+  swords.setAttribute('aria-label','처치')
+  swords.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1 1l5 1 12 13 2-2 1.5 1.5-2.8 2.8 4 4-1.4 1.4-4-4-2.8 2.8-1.5-1.5 2-2L2 6z"/><path d="M23 1l-1 5-7 6-3-3 6-7zM9 12l3 3-3 3 2 2-1.5 1.5-2.8-2.8-4 4-1.4-1.4 4-4-2.8-2.8L4 13l2 2z"/></svg>'
+  row.append(make('span','',e.killer||'—'),swords,make('span','',e.victim||'—'))
+  return row
+ }
+ row.append(make('b',side,e.champion||(side?side.toUpperCase():'—')))
  if(e.items){
   for(const item of e.items.slice(0,3)){
    const img=make('img','')

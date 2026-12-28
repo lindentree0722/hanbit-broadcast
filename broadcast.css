@@ -222,3 +222,6 @@ main[hidden] + #heraldHolder{display:none}
 #trend .recentRow img{height:19cqh;width:19cqh;border-radius:2px}
 @keyframes recentEnter{from{transform:translateY(-40%);opacity:.3}}
 @media(prefers-reduced-motion:reduce){#trend .recentRow{animation:none}}
+#trend .killRow{color:var(--side,#dce5ef)}
+#trend .killRow .symbol{width:7cqw;height:7cqw}
+#trend .killRow span:not(.symbol){min-width:0}
