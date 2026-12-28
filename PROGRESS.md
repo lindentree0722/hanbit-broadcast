@@ -240,3 +240,6 @@ feature/kill-feed-rise (#61 기반). 멀티킬 별도 알림 제거, 최신 행 
 
 ## KDA 근접 및 체력 감소
 feature/kda-health (#62 기반). 근접과 체력 바 감소를 동시에 확인. Python 208건 및 Node 4개 통과. 관전 화면 실측 대기.
+
+## 유충 빠른 조작
+fix/grub-controls (#63 기반). 경기 실시간 조작 탭에 블루·레드 유충 −1/+1/자동, 현재 카운트 표시. 수동 조정 시 해당 팀 값만 고정, 자동 해제 및 경기 초기화 검사. Python 212건과 Node 4개 통과. Windows GUI 및 실제 OBS 검증 대기.

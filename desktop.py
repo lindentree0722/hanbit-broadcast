@@ -114,6 +114,8 @@ class Panel:
         ttk.Checkbutton(live,text="KDA 자동 표시 · 근접 + 체력 감소 감지 · 8초 후 복귀",
                         variable=self.auto_kda,command=lambda:server.http.compare.automatic(
                             self.auto_kda.get())).grid(row=4,columnspan=3,sticky="w",pady=4)
+        from grub_panel import attach as attach_grubs
+        self.refresh_grubs = attach_grubs(live,server)
         self.manual = [tk.StringVar(value="") for _ in range(3)]
         for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
             ttk.Label(manual, text=title).grid(row=i, column=0, sticky="w", pady=3)
@@ -381,6 +383,7 @@ class Panel:
         snap = self.state.snapshot(include_hud=True)
         timeline = self.server.timeline
         view = timeline.snapshot(include_position=True)
+        self.refresh_grubs(snap,view)
         self.replay_status.set("감지 꺼짐" if not timeline.enabled else
                                "롤 REPLAY" if view["replay"] else
                                "전환 중" if view["cue"] else
