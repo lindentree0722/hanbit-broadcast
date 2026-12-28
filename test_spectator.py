@@ -44,6 +44,26 @@ class SpectatorTest(unittest.TestCase):
         self.assertEqual(hud['feed'],[])
         self.assertEqual([e['at'] for e in hud['recentEvents']],[20,30,56])
 
+    def test_turret_detail_and_credit(self):
+        self.add('TurretKilled',40,TurretKilled='Turret_T2_C_04_A')
+        hud=extract(self.data)
+        self.assertEqual(hud['towers'],[1,0])
+        self.assertEqual(hud['recentEvents'],[dict(at=40,side=1,turret=True,text='미드 2차 포탑 파괴')])
+        self.add('TurretKilled',43,TurretKilled='unknown')
+        self.events.append(dict(EventName='TurretKilled',EventTime=45,TurretKilled='Turret_TOrder_L9_P1'))
+        self.events.append(dict(EventName='TurretKilled',EventTime=46))
+        rows=extract(self.data)['recentEvents']
+        self.assertEqual([r['side'] for r in rows],[1,0,None])
+        self.assertTrue(all(r['text']=='포탑 파괴' for r in rows))
+
+    def test_turret_formats(self):
+        from spectator import turret_text
+        for key,expected in [('T1_L_03_A','탑 1차'),('T2_R_01_A','바텀 3차'),
+                             ('T1_C_02_A','넥서스'),('TOrder_L2_P3_123','미드 3차')]:
+            self.assertEqual(turret_text('Turret_'+key,11),expected+' 포탑 파괴')
+            self.assertEqual(turret_text('Turret_'+key,12),'포탑 파괴')
+        self.assertEqual(turret_text('Turret_T1_R_05_A',11),'포탑 파괴')
+
     def setUp(self):
         self.events = [dict(EventName='GameStart', EventTime=0)]
         self.data = dict(gameData=dict(gameTime=60), events=dict(Events=self.events),

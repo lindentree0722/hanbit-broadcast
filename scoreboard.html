@@ -467,6 +467,12 @@ function recentRow(e){
  const row=make('div','recentRow')
  const side=e.side==null?'':e.side?'red':'blue'
  row.append(make('time','',fmt(Math.floor(e.at))))
+ if(e.turret){
+  const owner=e.side===0?'블루 ':e.side===1?'레드 ':''
+  row.className+=' turretRow '+side
+  row.append(make('span','',owner+e.text))
+  return row
+ }
  if(e.kill){
   row.className+=' killRow '+side
   const swords=make('span','symbol')

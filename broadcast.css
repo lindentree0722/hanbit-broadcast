@@ -225,3 +225,6 @@ main[hidden] + #heraldHolder{display:none}
 #trend .killRow{color:var(--side,#dce5ef)}
 #trend .killRow .symbol{width:7cqw;height:7cqw}
 #trend .killRow span:not(.symbol){min-width:0}
+
+#trend .turretRow{color:var(--side,#dce5ef);gap:1.5cqw}
+#trend .turretRow span{font-size:min(11.5cqh,5.1cqw);letter-spacing:-.035em}

@@ -34,6 +34,27 @@ def complete_history(events):
     return start
 
 
+def turret_text(identifier, map_number):
+    fallback = '포탑 파괴'
+    if map_number not in (None, 11):
+        return fallback
+    key = str(identifier).upper()
+    old = re.fullmatch(r'TURRET_T[12]_([LCR])_0([1-5])_A', key)
+    if old:
+        lane, index = old.groups()
+        if lane == 'C' and index in ('1','2'):
+            return '넥서스 포탑 파괴'
+        tier = (6 if lane == 'C' else 4) - int(index)
+        if 1 <= tier <= 3:
+            name = {'L':'탑','C':'미드','R':'바텀'}[lane]
+            return f'{name} {tier}차 포탑 파괴'
+    # Do not extrapolate other lane codes from the named mid format.
+    mid = re.fullmatch(r'TURRET_T(?:ORDER|CHAOS)_L2_P([123])(?:_[0-9]+)*', key)
+    if mid:
+        return f'미드 {mid[1]}차 포탑 파괴'
+    return fallback
+
+
 def turret_owner(identifier):
     """Destroyed structure owner, not the team credited for destroying it."""
     value = str(identifier).upper()
@@ -291,7 +312,7 @@ def extract(data, partial=False):
                 result['baronAt']=at
             if side is not None and now-at<180:
                 result['baronBuff']=dict(side=side,at=at)
-        labels = {'TurretKilled':'포탑 파괴', 'InhibKilled':'억제기 파괴',
+        labels = {'InhibKilled':'억제기 파괴',
                   'HeraldKill':'협곡의 전령 처치', 'HordeKill':'공허 유충 처치',
                   'DragonKill':'장로 드래곤 처치' if kind == 'DragonKill' and dtype == 'Elder' else '드래곤 처치',
                   'BaronKill':'내셔 남작 처치'}
@@ -299,9 +320,13 @@ def extract(data, partial=False):
             result.setdefault('recentEvents', []).append(dict(
                 at=at,side=side,kill=True,killer=champion_name(killer),
                 victim=champion_name(victim)))
+        elif kind == 'TurretKilled':
+            destroyed = owner if owner is not None else (1-side if side is not None else None)
+            result.setdefault('recentEvents', []).append(dict(
+                at=at,side=destroyed,turret=True,
+                text=turret_text(e.get('TurretKilled'),data['gameData'].get('mapNumber'))))
         elif kind in labels and at <= now:
-            credit = 1-owner if kind == 'TurretKilled' and owner is not None else side
-            result.setdefault('recentEvents', []).append(dict(at=at,side=credit,text=labels[kind]))
+            result.setdefault('recentEvents', []).append(dict(at=at,side=side,text=labels[kind]))
         if kind in recent_keys and now-at < 180:
             credit = 1-owner if kind=='TurretKilled' and owner is not None else side
             if credit is None:

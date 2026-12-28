@@ -319,6 +319,12 @@ const value=node=>node.children.at(-1).textContent
   assert.match(row.children[2].innerHTML,/currentColor/)
   assert.equal(row.children[3].textContent,'가렌')
  }
+ for(const [side,label,color] of [[0,'블루 ','blue'],[1,'레드 ','red'],[null,'','']]){
+  const text=side===1?'미드 2차 포탑 파괴':'포탑 파괴'
+  const row=ctx.recentRow({at:87,turret:true,side,text})
+  assert.equal(row.className,'recentRow turretRow '+color)
+  assert.equal(row.children[1].textContent,label+text)
+ }
  ctx.itemGuide()
  assert.equal(nodes.purchases.children.length,10)
  assert.equal(nodes.purchases.children[2].textContent,'MID')
