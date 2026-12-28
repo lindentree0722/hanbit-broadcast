@@ -21,6 +21,12 @@ let onCover
 const ctx={document:doc,Image:class{},setTimeout(fn,ms){if(ms===260)onCover=fn},clearTimeout(){},AbortController,fetch:async()=>({ok:!!packet,text:async()=>JSON.stringify(packet)})}
 vm.runInNewContext('Object.hasOwn=undefined',ctx)
 vm.runInNewContext(src.slice(0,src.lastIndexOf('refresh()')),ctx)
+const sample=[[{cs:42,vision:1.5,level:6,role:0,items:[[42,2]]}],[{cs:38,vision:2,level:5,role:0,items:[]}]]
+const charts=ctx.statSlides(sample,{42:{gold:{total:450}}})
+assert.equal(charts.length,5)
+assert.equal(charts[1].roles[0][1],4)
+assert.equal(charts[4].totals[0],900)
+assert.equal(ctx.statSlides(sample,{}).length,4)
 const value=node=>node.children.at(-1).textContent
 ;(async()=>{
  hud.purchases=[{slot:2,item:3157,at:81},{slot:8,item:3031,at:81}]
@@ -31,7 +37,7 @@ const value=node=>node.children.at(-1).textContent
  hud.trend={counts:[[2,0,1,0],[1,1,0,0]],partial:false}
  await ctx.refresh()
  assert.equal(nodes.set0.className,'setScore firstWin')
- assert.equal(nodes.trend.style.bottom,'35%'); assert.equal(nodes.trend.children.length,5); delete hud.trend
+ assert.equal(nodes.trend.style.bottom,'35%'); assert.equal(nodes.trend.children.length,2); delete hud.trend
  assert.equal(nodes.set1.className,'setScore')
  packet.series=[0,2]
  await ctx.refresh()

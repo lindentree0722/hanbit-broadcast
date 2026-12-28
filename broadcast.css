@@ -195,9 +195,17 @@ main[hidden] + #heraldHolder{display:none}
 #set0{right:100%}
 #set1{left:100%;color:var(--red)}
 #timers .baron:nth-child(3){position:absolute;top:calc(100% + .3rem);left:0;width:max-content;color:#e6c8ff;background:#241433;font-size:.83rem}
-#trend{position:fixed;right:0;background:#080e18ed;border-top:2px solid var(--gold);padding:.3rem .55rem;text-align:center;font-variant-numeric:tabular-nums}
-#trend header{font-size:.73rem;color:var(--gold);padding-bottom:.16rem}
-#trend div{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;line-height:1.22rem;background:linear-gradient(90deg,#54baff21,transparent 45%,transparent 55%,#ff596c21)}
-#trend span{font-size:.79rem}
-#trend b:first-child{color:var(--blue)}
-#trend b:last-child{color:var(--red)}
+#trend{position:fixed;right:0;background:#080e18;color:white;text-align:center;container-type:size;overflow:hidden;font-variant-numeric:tabular-nums}
+#trend header{height:22%;font:bold 12cqh/22cqh "Malgun Gothic";background:linear-gradient(90deg,#133454,#101724 43% 57%,#481e2d);color:#ffdf95}
+#trend section{height:78%;display:flex;flex-direction:column;justify-content:space-evenly;padding:0 6%;font:bold 15cqh Arial}
+#trend :is(b,strong){color:var(--side)}
+#trend .nums,#trend .track{display:flex;justify-content:space-between;font-size:min(25cqh,12cqw)}
+#trend .track{height:8cqh}
+#trend i{background:var(--side)}
+#trend .lane{display:grid;grid-template-columns:1fr 20% 1fr;position:relative;line-height:15cqh;font-size:13cqh}
+#trend .lane i{position:absolute;top:0;height:100%;opacity:.42}
+#trend .lane i.blue{right:50%}
+#trend .lane i.red{left:50%}
+#trend .lane>*{position:relative}
+#trend .lane span{background:#101724}
+#brand::after{content:"";position:absolute;inset:0 0 auto;height:2.3%;background:linear-gradient(90deg,#00bb63 40%,#ffce20 40%)}
