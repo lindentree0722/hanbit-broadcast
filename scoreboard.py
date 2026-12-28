@@ -212,7 +212,8 @@ class Board(BaseHTTPRequestHandler):
         elif path == "/scene-state":
             data = self.server.broadcast.scene_data(load_graphics() or default())
             data = dict(stage=data["stage"], teams=[dict(name=t["name"]) for t in data["teams"]],
-                        result=data["result"], draft=data["draft"], draftMs=data.get("draftMs"))
+                        result=data["result"], draft=data["draft"], draftMs=data.get("draftMs"),
+                        draftHover=data.get("draftHover"))
             body, mime = json.dumps(data, ensure_ascii=False).encode(), "application/json"
         elif path in ("/graphics-state", "/waiting-state"):
             data = load_graphics()

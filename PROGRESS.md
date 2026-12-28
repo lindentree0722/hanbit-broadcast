@@ -228,3 +228,6 @@ fix/draft-team-codes (#57 기반). 1·2 및 0·1 코드와 슬롯 교차 확인.
 
 ## 소규모 밴픽 진영 판정
 fix/draft-small-sides (#58 기반). 동일 슬롯 대역에서 코드 1 블루 및 2 레드로 가정. Python 205건 및 Node 4개 통과. 실제 양측 첫 밴 대조 필요.
+
+## 밴픽 선택 중 표시
+feature/draft-hover (#59 기반). 진행 중인 픽만 별도 표시, 누락 시 확정 전용 유지. Python 206건, Node 4개 통과. 실제 관전자 hover 수신과 OBS 검증 대기.

@@ -68,7 +68,9 @@ class DraftReader:
                 raise Unavailable(f'픽·밴 액션 목록 없음 · {counts}')
             if actions and all(isinstance(a,dict) for a in actions):
                 actions = [actions]
-            slots, left = snapshot(dict(data,myTeam=groups[0],theirTeam=groups[1],actions=actions))
+            previews = {}
+            slots, left = snapshot(dict(data,myTeam=groups[0],theirTeam=groups[1],actions=actions),
+                                   previews=previews)
         except ValueError as exc:
             raise Unavailable(f'{str(exc) or "확정 픽·밴 검증 실패"} · {counts}') from None
         except (KeyError, TypeError, AttributeError, IndexError):
@@ -84,7 +86,9 @@ class DraftReader:
             if ids - self.names.keys():
                 raise Unavailable('챔피언 목록에 확정 ID 누락')
         values = tuple(self.names[v] if type(v) is int else v or '' for v in slots)
-        return values, left
+        hover = tuple(str(previews[i]) if i in previews and not slots[i] and previews[i] not in ids
+                      else '' for i in range(10))
+        return values, left, hover
 
 
 class LiveDraft:
@@ -125,7 +129,7 @@ class LiveDraft:
             self.state.clear_draft_timer()
             self.status = result + ' · 마지막 밴픽 유지'
             return
-        values, left = result
+        values, left, hover = result
         # A partial response or a remade lobby must not erase confirmed actions.
         changed = any(old and (not new or (i >= 10 and old != new))
                       for i,(old,new) in enumerate(zip(self.previous,values)))
@@ -135,7 +139,7 @@ class LiveDraft:
             self.status = '기존 확정 내역과 불일치 · 재경기라면 밴픽 초기화'
             return
         try:
-            self.state.publish_draft(self.labels, values, remaining=left)
+            self.state.publish_draft(self.labels, values, remaining=left, hover=hover)
         except ValueError:
             self.state.clear_draft_timer()
             self.status = '밴픽 검증 실패 · 마지막 밴픽 유지'

@@ -122,3 +122,21 @@ class LiveTest(unittest.TestCase):
             self.assertEqual(data['draft'][0],'애니')
             self.assertEqual(data['draft'][15],'-')
             self.assertIn('1 블루',self.live.status)
+
+    def test_hover_move_cancel_expire_lock(self):
+        action=self.session['actions'][0][-1]
+        self.assertNotIn('draftHover',self.poll())
+        action['isInProgress']=True
+        data=self.poll()
+        self.assertEqual(data['draftHover'][5],'6')
+        self.assertFalse(data['draft'][5])
+        action['championId']=99
+        self.assertEqual(self.poll()['draftHover'][5],'99')
+        self.now=2
+        self.assertNotIn('draftHover',self.state.scene_data(default()))
+        action['championId']=0
+        self.assertNotIn('draftHover',self.poll())
+        action.update(championId=6,completed=True)
+        data=self.poll()
+        self.assertEqual(data['draft'][5],'우르곳')
+        self.assertNotIn('draftHover',data)
