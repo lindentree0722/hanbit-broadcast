@@ -3,6 +3,7 @@ const html=fs.readFileSync(__dirname+'/scoreboard.html','utf8')
 const nodes={}
 class Element {
  constructor(tag){this.tagName=tag.toUpperCase();this.style={setProperty(k,v){this[k]=v}};this.children=[];this.classList={add(){},toggle(){}}}
+ setAttribute(key,value){this[key]=value}
  append(...children){for(const c of children)c.parent=this;this.children.push(...children)}
  remove(){this.parent.children=this.parent.children.filter(c=>c!==this)}
  replaceChildren(...children){this.children=children}
@@ -24,12 +25,20 @@ const value=node=>node.children.at(-1).textContent
 ;(async()=>{
  hud.purchases=[{slot:2,item:3157,at:81},{slot:8,item:3031,at:81}]
  await ctx.refresh()
- assert.equal(nodes.set0.textContent,'0')
+ assert.equal(nodes.set0.className,'setScore')
  packet.series=[1,0]
  packet.minimap={width:.2,height:.15,bottom:.35}
  await ctx.refresh()
- assert.equal(nodes.set0.textContent,'1')
- assert.equal(nodes.set1.textContent,'0')
+ assert.equal(nodes.set0.className,'setScore firstWin')
+ assert.equal(nodes.set1.className,'setScore')
+ packet.series=[0,2]
+ await ctx.refresh()
+ assert.equal(nodes.set0.className,'setScore')
+ assert.equal(nodes.set1.className,'setScore firstWin secondWin')
+ assert.equal(nodes.set1['aria-label'],'레드 세트 2승')
+ packet.series=[0,0]
+ await ctx.refresh()
+ assert.equal(nodes.set1.className,'setScore')
  assert.equal(nodes.brand.style.width,'20%')
  assert.equal(nodes.brand.style.height,'15%')
  assert.equal(nodes.brand.style.bottom,'35%')

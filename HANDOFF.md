@@ -221,3 +221,6 @@ feature/kda-toggle (#52 기반). KDA 수동 켜기·끄기, 골드 비교 10초 
 
 ## 장면별 운영 탭
 feature/scene-tabs (#53 기반). 대기·밴픽·경기·결과·MVP 탭과 명시적 OBS 전환 버튼. Python 194건 및 Node 4개 통과. Windows 배율과 OBS 실제 송출 확인 대기.
+
+## 세트 승수 원형 표시
+feature/set-score-dots (#54 기반). 팀별 원 두 개를 위부터 채움. 0·1·2승과 초기화 검사 포함 Python 194건 및 Node 4개 통과. OBS 가독성 확인 대기.

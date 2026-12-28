@@ -181,6 +181,8 @@ main[hidden] + #heraldHolder{display:none}
 .match .baronBuff.stacked{position:absolute;top:calc(100% + .12rem);left:.75rem}
 .match #obj1 .baronBuff.stacked{left:auto;right:.75rem}
 .match{position:relative}
-.match .setScore{position:absolute;top:0;width:2rem;height:3.1rem;display:grid;place-content:center;background:#101927f7;font:900 1.42rem Arial;color:var(--blue);border-bottom:.15rem solid currentColor}
+.match .setScore{position:absolute;top:0;width:2rem;height:3.1rem;display:grid;place-content:center;gap:.36rem;background:#101927f7;color:var(--blue)}
+.setScore::before,.setScore::after{content:"";box-sizing:border-box;width:.76rem;height:.76rem;border:.11rem solid currentColor;border-radius:50%}
+.setScore.firstWin::before,.setScore.secondWin::after{background:currentColor}
 #set0{right:100%}
 #set1{left:100%;color:var(--red)}

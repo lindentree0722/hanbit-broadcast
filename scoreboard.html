@@ -8,7 +8,7 @@
 <main class="bar match" hidden>
  <span id="left"></span><i id="gold0"></i><b id="blue"></b><div id="versus"></div><b id="red"></b><i id="gold1"></i><span id="right"></span>
  <div id="obj0"></div><time id="clock"></time><div id="obj1"></div>
- <div id="set0" class="setScore">0</div><div id="set1" class="setScore">0</div>
+ <div id="set0" class="setScore" role="img"></div><div id="set1" class="setScore" role="img"></div>
 </main>
 <aside id="heraldHolder" hidden></aside>
 <div id="brand" hidden><svg width="100%" height="100%" viewBox="0 0 283 136" role="img" aria-label="한빛제 2026 E-Sports 대회">
@@ -416,7 +416,11 @@ async function refresh(){
   const packet=await res.text()
   if(previous===packet)return
   const {score:data,cue,replay,hud,syncTimers,minimap,series=[0,0]}=JSON.parse(packet)
-  for(let i=0;i<2;i++)el('set'+i).textContent=String(series[i])
+  for(let i=0;i<2;i++){
+   const marker=el('set'+i)
+   marker.className='setScore'+(series[i]>=1?' firstWin':'')+(series[i]>=2?' secondWin':'')
+   marker.setAttribute('aria-label',(i?'레드':'블루')+' 세트 '+series[i]+'승')
+  }
   for(const key of ['width','height','bottom']){
    el('brand').style.setProperty(key,minimap?minimap[key]*100+'%':'')
   }
