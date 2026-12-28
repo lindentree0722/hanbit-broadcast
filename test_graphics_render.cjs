@@ -60,3 +60,19 @@ for(const [screen,expected] of Object.entries({waiting:'TEAM ALPHA',roster:'PLAY
  assert(screen().includes('00:44'))
  console.log('Offline and reconnect OK')
 })().catch(err=>{console.error(err);process.exitCode=1})
+
+{
+ const out=new Elem()
+ const ctx={document:{querySelector:s=>s==='#content'?out:new Elem(),createElement:()=>new Elem()},
+            location:{search:'?screen=result'},URLSearchParams,Date}
+ vm.runInNewContext(script.slice(0,script.indexOf("if(screen==='transition')")),ctx)
+ const player={name:'아리',kills:1,deaths:1,assists:0,damage:1100,gold:550}
+ const result={winner:0,kills:[1,1],clock:100,stats:[[player],[{...player}]]}
+ const d={result,teams:[{name:'A'},{name:'B'}]}
+ ctx.render(d)
+ assert.match(out.text,/팀 골드 550/)
+ result.stats[1][0].damage=null
+ ctx.render(d)
+ assert(!out.text.includes('팀 골드'))
+ assert(out.text.includes('A 승리'))
+}

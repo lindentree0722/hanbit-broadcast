@@ -21,6 +21,16 @@ def number(v):
 
 
 def summarize(data):
+    if 'info' in data:
+        # Offline Match-V5 export. Keep only the fields used by summarize.
+        groups = {100: [], 200: []}
+        for player in data['info']['participants']:
+            side = number(player['teamId'])
+            if side not in groups:
+                raise ValueError
+            groups[side].append(dict(championId=player['championId'],
+                                     teamPosition=player.get('teamPosition'), stats=player))
+        data = {'teams': [dict(teamId=k,players=v) for k,v in groups.items()]}
     teams={}
     for team in data['teams']:
         side=number(team.get('teamId'))
@@ -41,7 +51,7 @@ def summarize(data):
                 row['cs']=row['minions']+row['neutral']
             else:
                 row['cs']=None
-            row['items']=[number(stats.get('ITEM'+str(i))) for i in range(7)]
+            row['items']=[number(stats.get('ITEM'+str(i),stats.get('item'+str(i)))) for i in range(7)]
             rows.append(row)
         if not 1<=len(rows)<=5 or len({r["champion"] for r in rows})!=len(rows):
             raise ValueError
@@ -53,16 +63,29 @@ def summarize(data):
     return [teams[100],teams[200]]
 
 
-def report():
-    teams=summarize(read('result'))
-    return {key:sum(p[key] is not None for t in teams for p in t)
-            for key in (*FIELDS,'champion','cs')}
+def report(data=None):
+    teams=summarize(read('result') if data is None else data)
+    counts = {key:sum(p[key] is not None for t in teams for p in t)
+              for key in (*FIELDS,'champion','cs')}
+    counts['complete'] = all(counts[k] == counts['champion']
+                             for k in ('kills','deaths','assists','damage','gold'))
+    counts['teamGold'] = [sum(p['gold'] for p in team)
+                          if all(p['gold'] is not None for p in team) else None
+                          for team in teams]
+    return counts
 
 
 if __name__=='__main__':
     try:
-        print(json.dumps(report()))
+        import sys
+        if len(sys.argv) == 2:
+            with open(sys.argv[1],encoding='utf-8-sig') as stream:
+                print(json.dumps(report(json.load(stream))))
+        elif len(sys.argv) == 1:
+            print(json.dumps(report()))
+        else:
+            raise ValueError
     except Unavailable as exc:
         print(exc)
-    except (ValueError,KeyError,TypeError,AttributeError):
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):
         print('경기 결과 구조 미확인. 기존 결과 요약 유지.')
