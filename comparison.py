@@ -56,7 +56,15 @@ class Comparison:
         with self.lock:
             self.until=0
 
-    def show_kda(self,server):
+    def kda_active(self):
+        with self.lock:
+            return self.compact and self.until > self.clock()
+
+    def toggle_kda(self,server):
+        with self.lock:
+            if self.compact and self.until > self.clock():
+                self.until=0
+                return
         effects=server.timeline.snapshot()
         snap=server.state.snapshot(include_hud=True)
         if effects.get('replay') or effects.get('cue'):
@@ -85,7 +93,7 @@ class Comparison:
                 self.points=self.points[-120:]
             if show:
                 self.compact=compact
-                self.until=self.clock()+10
+                self.until=float('inf') if compact else self.clock()+10
 
     def project(self,snap,hud,effects):
         if not hud or not snap.get('output') or effects.get('replay') or effects.get('cue'):

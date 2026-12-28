@@ -10,6 +10,9 @@ class CompareTest(TestCase):
         c.update(snap,[1500,1200],True)
         hud=dict(lineup=[[],[]])
         self.assertIn('comparison',c.project(snap,hud,{}))
+        now=10
+        self.assertNotIn('comparison',c.project(snap,hud,{}))
+        c.update(snap,show=True)
         self.assertFalse(c.project(snap,hud,dict(replay=True)))
         now=13
         self.assertNotIn('comparison',c.project(snap,hud,{}))
@@ -33,23 +36,27 @@ class CompareTest(TestCase):
             self.assertFalse(visible())
         c.update(snap,[12345,12346])
         self.assertFalse(visible())
-        c.show_kda(server)
+        c.toggle_kda(server)
         self.assertEqual(c.project(snap,hud,{})['comparison']['points'],[])
         now+=9.9
         self.assertTrue(visible())
-        now=370
+        now=960
+        self.assertTrue(visible())
+        self.assertTrue(c.kda_active())
+        c.toggle_kda(server)
+        self.assertFalse(c.kda_active())
         self.assertFalse(visible())
-        c.show_kda(server)
+        c.toggle_kda(server)
         c.hide()
         self.assertFalse(visible())
-        c.show_kda(server)
+        c.toggle_kda(server)
         c.project(snap,hud,dict(replay=True))
         self.assertFalse(visible())
         server.timeline.snapshot.return_value=dict(replay=True)
         with self.assertRaises(ValueError):
-            c.show_kda(server)
+            c.toggle_kda(server)
         server.timeline.snapshot.return_value={}
         snap['hud']=None
         with self.assertRaises(ValueError):
-            c.show_kda(server)
+            c.toggle_kda(server)
         self.assertFalse(visible())
