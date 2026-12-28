@@ -75,6 +75,7 @@ class LiveObjectives:
                 self.last = -1
                 self.ends = {}
                 self.teams = [[], []]
+                self.buff = None
             if now < self.last:
                 return hud
             self.last = now
@@ -96,6 +97,10 @@ class LiveObjectives:
                 elif self.ends.get(title,0)>now:
                     timers[title] = self.ends[title]-now
             result = dict(hud,timers=timers)
+            if hud.get('elderBuff'):
+                self.buff = dict(hud['elderBuff'])
+            elif self.buff and 0 <= now-self.buff['at'] < 150:
+                result['elderBuff'] = dict(self.buff)
             if gained or vision.get('firstDone') or (now>=300 and timers.get('용')):
                 self.first_done = True
             if self.first_done:

@@ -207,3 +207,6 @@ DESKTOP.md 참조. 항목별 송출 보정, 유충 수동 카운트. Python 165�
 
 ## 전령 테두리 · fix/herald-frame
 아이템 알림과 가로 좌표 보정 공유, 안쪽 발광, ?eyeGuide=1 가이드 추가. Python 177건과 Node 4개 통과. OBS 실측 필요. REHEARSAL.md 참고.
+
+## 장로 버프 · fix/elder-buff
+장로 처치 팀 누락 시 일치하는 어시스트 진영 활용, 확인된 버프 150초 유지, 수동 타이머 만료 후 자동 복귀. Python 180건 및 Node 4개 통과. 처치 기록과 배너 모두 누락되면 수동 입력 필요. OBS 실측 대기.

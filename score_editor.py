@@ -104,7 +104,7 @@ class Edits:
             pit=vision.get('pit') or ('grubs' if vision.get('grubs') else 'herald' if vision.get('herald') else 'baron')
             vision.update(pit=pit)
             vision[pit]=left('pit')
-        if 'elderType' in v:
+        if v.get('elderType')=='없음' or ('elder' in v and left('elder')):
             h.pop('elderBuff',None)
             if 'elder' in v and left('elder'):
                 h['elderBuff']=dict(side=int(v['elderType']=='레드'),at=score['clock']+left('elder')-150)
