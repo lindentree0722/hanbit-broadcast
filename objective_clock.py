@@ -72,6 +72,8 @@ class LiveObjectives:
                 self.generation = generation
                 self.first_done = False
                 self.next_kind = None
+                self.kind_time = -1
+                self.candidate = None
                 self.last = -1
                 self.ends = {}
                 self.teams = [[], []]
@@ -83,7 +85,11 @@ class LiveObjectives:
             vision = hud.get('vision') or {}
             teams = hud.get('dragons') or [[], []]
             gained = any(len(a)>len(b) for a,b in zip(teams,self.teams))
-            if gained and self.ends.get('용',0)<=now:
+            old_end = self.ends.get('용',0)
+            countdown = timers.get('용') or vision.get('dragon')
+            new_cycle = countdown and countdown>=290 and old_end<=now and now>=300
+            if (gained and old_end<=now) or new_cycle or '장로' in timers:
+                self.candidate = None
                 self.next_kind = None
                 self.ends.pop('용', None)
             self.teams = [max(a,b,key=len) for a,b in zip(teams,self.teams)]
@@ -105,10 +111,26 @@ class LiveObjectives:
                 self.first_done = True
             if self.first_done:
                 result['firstDone'] = True
-                if vision.get('kind') and (vision.get('dragon') or timers.get('용')):
-                    self.next_kind = vision['kind']
-                if self.next_kind and timers.get('용') and not vision.get('centered'):
+            # Only the presentation layer holds an icon. Cached icons must
+            # never be fed back into the OCR kill detector.
+            kind = vision.get('kind')
+            if '장로' in timers:
+                result['vision'] = dict(vision,kind='Elder')
+            else:
+                if self.next_kind and now-max(self.kind_time,old_end)>8 and not countdown:
+                    self.next_kind = self.candidate = None
+                if kind and not (gained and vision.get('centered')):
+                    if not self.next_kind or kind==self.next_kind:
+                        self.next_kind, self.kind_time, self.candidate = kind, now, None
+                    elif self.candidate and self.candidate[0]==kind and 0<now-self.candidate[1]<=4:
+                        self.next_kind, self.kind_time, self.candidate = kind, now, None
+                    elif not self.candidate or self.candidate[0]!=kind or now-self.candidate[1]>4:
+                        self.candidate = kind, now
+                if self.next_kind:
                     result['vision'] = dict(vision,kind=self.next_kind)
+                elif gained and vision.get('centered'):
+                    result['vision'] = dict(vision)
+                    result['vision'].pop('kind',None)
             if any(self.teams):
                 result['dragons'] = self.teams
             return result

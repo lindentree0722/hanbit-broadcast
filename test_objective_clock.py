@@ -60,3 +60,25 @@ class ClockTest(TestCase):
             c.advance(t)
             c.sample(t,dict(dragon=target-t))
             self.assertEqual(c.locked['dragon'],(300,101) if t<106 else (310,106))
+
+    def test_icon_ocr_gaps_and_cycle(self):
+        from objective_clock import LiveObjectives
+        live=LiveObjectives()
+        def show(t,**v):
+            return live.project(1,t,dict(vision=v)).get('vision',{}).get('kind')
+        self.assertEqual(show(410,kind='Air',dragon=260),'Air')
+        self.assertEqual(show(411,dragon=259),'Air')
+        self.assertEqual(show(412),'Air')
+        self.assertEqual(show(413,kind='Fire',dragon=257),'Air')
+        self.assertEqual(show(414,kind='Air',dragon=256),'Air')
+        self.assertEqual(show(670),'Air')
+        self.assertEqual(show(670,kind='Air',centered=True),'Air')
+        self.assertEqual(show(671),'Air')
+        self.assertIsNone(show(680,dragon=299))
+        self.assertEqual(show(681,kind='Water',dragon=298),'Water')
+        self.assertIsNone(live.project(2,682,{}).get('vision'))
+
+    def test_elder_icon_without_ocr(self):
+        from objective_clock import LiveObjectives
+        live=LiveObjectives()
+        self.assertEqual(live.project(0,1500,dict(timers={'장로':200}))['vision']['kind'],'Elder')
