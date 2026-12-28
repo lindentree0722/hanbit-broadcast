@@ -3,6 +3,7 @@ import argparse
 import http.client
 import json
 import math
+import os
 import ssl
 import threading
 import time
@@ -48,7 +49,7 @@ def _read_api(endpoint, timeout):
         conn.close()
 
 
-def read_game(log=None, purchases=None, blocked=False):
+def read_game(log=None, purchases=None, blocked=False, live=None, position=None):
     data = _read_api("allgamedata", 1)
     frame = parse(data)
     if log is not None:
@@ -73,7 +74,14 @@ def read_game(log=None, purchases=None, blocked=False):
             count = len(events)
             events = log.combine(data, events)
             partial = partial or len(events) > count
+        if live is not None:
+            from live_events import supplement
+            rows = live.sample(data,blocked or (position is not None and abs(position-now)>2))
+            events, added = supplement(events,rows,data)
+            partial = partial or added
         frame["hud"] = extract(dict(data, events={"Events": events}), partial=partial)
+        if live is not None:
+            frame["hud"]["liveEvents"] = dict(status=live.status,count=len(rows))
     except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
         pass  # Bad optional telemetry must not interrupt the score.
     if purchases is not None and "hud" in frame:
@@ -88,29 +96,43 @@ def read_game(log=None, purchases=None, blocked=False):
 
 def collect(state, stop, reader=read_game, timeline=None):
     generation = None
-    while not stop.is_set():
-        if state.snapshot()['waiting']:
+    live = None
+    try:
+        while not stop.is_set():
+            if state.snapshot()['waiting']:
+                if live:
+                    live.suspend()
+                stop.wait(.5)
+                continue
+            current = state.generation()
+            if generation != current:
+                if live:
+                    live.close()
+                generation = current
+                log = ObjectiveLog()
+                from legendary import Purchases
+                purchases = Purchases()
+                live = None
+                if reader is read_game and os.environ.get("HANBIT_LIVE_EVENTS") == "1":
+                    from live_events import LiveEvents
+                    live = LiveEvents()
+            try:
+                if reader is read_game:
+                    effects = timeline.snapshot(include_position=True) if timeline else {}
+                    frame = read_game(log, purchases, bool(effects.get("replay") or effects.get("cue")), live, effects.get("position"))
+                else:
+                    frame = dict(reader())
+                hud = frame.pop("hud", None)
+                if not stop.is_set():
+                    if state.accept(frame, generation, hud) and timeline is not None:
+                        timeline.sample(frame["clock"], source="game")
+            except (OSError, http.client.HTTPException, KeyError, ValueError, TypeError, OverflowError):
+                if live:
+                    live.suspend()
             stop.wait(.5)
-            continue
-        current = state.generation()
-        if generation != current:
-            generation = current
-            log = ObjectiveLog()
-            from legendary import Purchases
-            purchases = Purchases()
-        try:
-            if reader is read_game:
-                effects = timeline.snapshot() if timeline else {}
-                frame = read_game(log, purchases, bool(effects.get("replay") or effects.get("cue")))
-            else:
-                frame = dict(reader())
-            hud = frame.pop("hud", None)
-            if not stop.is_set():
-                if state.accept(frame, generation, hud) and timeline is not None:
-                    timeline.sample(frame["clock"], source="game")
-        except (OSError, http.client.HTTPException, KeyError, ValueError, TypeError, OverflowError):
-            pass
-        stop.wait(.5)
+    finally:
+        if live:
+            live.close()
 
 
 def vision_hud(hud, values, effects, clock):

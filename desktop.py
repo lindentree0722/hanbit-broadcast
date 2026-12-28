@@ -282,7 +282,7 @@ class Panel:
     def refresh(self):
         if self.server.http.first_drake[0] != self.state.generation():
             self.first.current(0)
-        snap = self.state.snapshot()
+        snap = self.state.snapshot(include_hud=True)
         timeline = self.server.timeline
         view = timeline.snapshot(include_position=True)
         self.replay_status.set("감지 꺼짐" if not timeline.enabled else
@@ -296,6 +296,10 @@ class Panel:
         output = "숨김" if snap["output"] is None else "표시"
         vision = getattr(self.server, 'vision_status', '')
         suffix = f"  |  HUD {vision}" if vision else ""
+        import os
+        if os.environ.get('HANBIT_LIVE_EVENTS')=='1':
+            exp = (snap.get('hud') or {}).get('liveEvents') or {}
+            suffix += f" | LE {exp.get('status','대기')} {exp.get('count',0)}건"
         self.status.set(f"{connection}  |  {mode} 모드  |  점수판 {output}{suffix}")
         frame = snap["frame"]
         if frame:
