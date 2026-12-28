@@ -252,3 +252,6 @@ fix/baron-recovery (#65 기반). 일반 용처럼 새 타이머와 배너를 결
 
 ## 최근 3분 전황
 feature/recent-fight (#66 기반). 미니맵 위 API 킬·포탑·용·바론 비교. API 미전송 처치는 누락 가능. Python 217건 및 Node 4개 통과. OBS 실측 대기.
+
+## 미니맵 통계 순환
+feature/minimap-stats (#67 기반). 경기 8초 간격, 누락 지표 생략. 최신 Data Dragon 가격은 경기 패치와 다를 수 있음. Python 217건 및 Node 4개 통과. OBS 실측 대기.

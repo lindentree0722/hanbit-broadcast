@@ -206,6 +206,20 @@ def extract(data, partial=False):
     from comparison import lineup
     if teams := lineup(data['allPlayers']):
         result['lineup'] = teams
+        from comparison import ROLES
+        metrics = [[], []]
+        for player in data['allPlayers']:
+            role = player.get('position')
+            vision = player['scores'].get('wardScore')
+            level = player.get('level')
+            items = [[i['itemID'],i.get('count',1)] for i in player['items']
+                     if isinstance(i,dict) and type(i.get('itemID')) is int
+                     and type(i.get('count',1)) is int]
+            metrics[SIDES.index(player['team'])].append(dict(
+                role=ROLES.index(role) if role in ROLES else None,
+                cs=player['scores']['creepScore'],vision=vision if number(vision) else None,
+                level=level if number(level) else None,items=items))
+        result['metrics'] = metrics
     elemental_kills = 0
     tower_known = dragon_known = True
     recent_keys = ('ChampionKill','TurretKilled','DragonKill','BaronKill')

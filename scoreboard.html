@@ -13,13 +13,11 @@
 <aside id="heraldHolder" hidden></aside>
 <div id="brand" hidden><svg width="100%" height="100%" viewBox="0 0 283 136" role="img" aria-label="한빛제 2026 E-Sports 대회">
  <path fill="black" d="M16 0H283V136H0V16Z"/>
- <path fill="#00bb63" d="M16 0H283V3H13Z"/>
- <path fill="#ffce20" d="M103 0H283V3H102Z"/>
  <image href="/hanbit-2026.webp" y="26" width="283" height="83"/>
  <path fill="#00b766" d="M106 3h5l-7 24h-5zM74 108h5l-8 28h-5z"/>
  <path fill="#efba15" d="M113 3h4l-7 24h-4zM82 108h3l-8 28h-3z"/>
 </svg></div>
-<div id="timers" hidden></div><div id="live" hidden><aside id="trend" hidden></aside><div id="purchases"></div><div id="feed"></div></div>
+<div id="timers" hidden></div><aside id="trend" hidden></aside><div id="live" hidden><div id="purchases"></div><div id="feed"></div></div>
 <script>
 const board=document.querySelector('main')
 const badge=document.querySelector('#badge'),curtain=document.querySelector('#curtain')
@@ -398,6 +396,74 @@ function itemGuide(){
   el('purchases').append(mark)
  }
 }
+let prices, retryAt=0, slideKey=''
+async function loadPrices(){
+ if(prices||Date.now()<retryAt)return
+ retryAt=Date.now()+60000
+ try{
+  const request=async url=>(await fetch(url,{signal:AbortSignal.timeout(5000)})).json()
+  const root='https://ddragon.leagueoflegends.com/'
+  const [version]=await request(root+'api/versions.json')
+  if(!/^\d+\.\d+\.\d+$/.test(version))return
+  prices=(await request(root+'cdn/'+version+'/data/en_US/item.json')).data
+ }catch{}
+}
+function statSlides(teams,table){
+ const slides=[]
+ if(!teams?.[0]?.length||!teams[1]?.length)return slides
+ function add(title,read,precision=0,avg=false){
+  const values=teams.map(team=>team.map(read))
+  if(!values.flat().every(Number.isFinite))return
+  const totals=values.map(v=>+(v.reduce((a,b)=>a+b,0)/(avg?v.length:1)).toFixed(precision))
+  slides.push({title,totals,precision})
+ }
+ add('팀 CS',p=>p.cs)
+ const roles=['TOP','JGL','MID','ADC','SUP'].flatMap((name,i)=>{
+  const pair=teams.map(t=>t.filter(p=>p.role===i))
+  return pair.every(t=>t.length===1)?[[name,pair[0][0].cs-pair[1][0].cs]]:[]
+ })
+ if(roles.length)slides.push({title:'포지션별 CS 차이',roles})
+ add('평균 레벨',p=>p.level,1,true)
+ add('팀 시야 점수',p=>p.vision,1)
+ if(table)add('보유 아이템 가치 · G',p=>p.items.reduce((s,[id,n])=>s+(table[id]?.gold?.total??NaN)*n,0))
+ return slides
+}
+function drawStats(data,hud,map,replay){
+ const panel=el('trend')
+ panel.hidden=!data||!!replay
+ if(panel.hidden)return
+ panel.style.width=((map?.width||.138)*100)+'%'
+ panel.style.height=((map?.height||.119)*100)+'%'
+ panel.style.bottom=((map?.bottom||.248)*100)+'%'
+ if(hud?.metrics)loadPrices()
+ const slides=statSlides(hud?.metrics,prices)
+ const slide=slides[Math.floor(data.clock/8)%slides.length]||{title:'경기 통계 대기 중'}
+ const key=JSON.stringify(slide)
+ if(slideKey===key)return
+ slideKey=key
+ const body=make('section','')
+ panel.replaceChildren(make('header','',slide.title),body)
+ if(slide.roles){
+  const scale=Math.max(1,...slide.roles.map(r=>Math.abs(r[1])))
+  for(const [label,d] of slide.roles){
+   const row=make('div','lane')
+   const bar=make('i',d>=0?'blue':'red')
+   bar.style.width=45*Math.abs(d)/scale+'%'
+   row.append(bar,make('b','blue',d>0?'+'+d:''),make('span','',label),make('b','red',d<0?'+'+(-d):''))
+   body.append(row)
+  }
+ }else if(slide.totals){
+  const [a,b]=slide.totals
+  const nums=make('div','nums'),track=make('div','track')
+  for(const [i,v] of slide.totals.entries()){
+   const side=i?'red':'blue',bar=make('i',side)
+   bar.style.width=(a+b?100*v/(a+b):50)+'%'
+   track.append(bar)
+   nums.append(make('b',side,v.toFixed(slide.precision)))
+  }
+  body.append(nums,track,make('strong',a>b?'blue':'red',a===b?'동률':(a>b?'BLUE':'RED')+' +'+Math.abs(a-b).toFixed(slide.precision)))
+ }
+}
 async function refresh(){
  if(typeof location!=='undefined' && new URLSearchParams(location.search).get('eyeGuide')==='1'){
   if(new URLSearchParams(location.search).get('itemGuide')==='1')itemGuide()
@@ -424,19 +490,7 @@ async function refresh(){
    marker.className='setScore'+(series[i]>=1?' firstWin':'')+(series[i]>=2?' secondWin':'')
    marker.setAttribute('aria-label',(i?'레드':'블루')+' 세트 '+series[i]+'승')
   }
-  const panel=el('trend')
-  panel.hidden=!data||!hud?.trend||!!cue||!!replay
-  if(!panel.hidden){
-   const {counts,partial}=hud.trend
-   panel.style.width=((minimap?.width||.138)*100)+'%'
-   panel.style.bottom=((minimap?.bottom||.248)*100)+'%'
-   const rows=['킬','포탑','용','바론'].map((name,i)=>{
-    const line=make('div','')
-    line.append(make('b','',counts[0][i]),make('span','',name),make('b','',counts[1][i]))
-    return line
-   })
-   panel.replaceChildren(make('header','', '최근 3분'+(partial?' · 일부 기록':'')),...rows)
-  }
+  drawStats(data,hud,minimap,replay)
   effect(cue,replay)
   if(replay)suppressed=lastLive
   if(!data){
@@ -451,6 +505,7 @@ async function refresh(){
   }else paint(data,cue&&hud?{...hud,purchases:[]}:hud,replay)
   previous=packet
  }catch{
+  el('trend').hidden=true
   previous=''
   alerts([],true)
   purchases([])
