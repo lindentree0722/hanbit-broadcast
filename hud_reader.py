@@ -1,5 +1,6 @@
 """Local spectator timer recognition. Only numeric data leaves the reader."""
 import time
+import combat
 from pathlib import Path
 
 SLOTS = {'grubs': (0, 0), 'herald': (96, 0), 'baron': (0, 58), 'dragon': (96, 58)}
@@ -396,6 +397,7 @@ def game_window(win):
 
 
 class WindowFeed:
+    combat_enabled = False
     """Window-specific capture only. Do not use desktop pixels behind other apps."""
     def __init__(self):
         self.control = self.target = self.latest = None
@@ -446,8 +448,9 @@ class WindowFeed:
                 return Image.frombytes('RGB',(r-x,b-y),data.tobytes(),'raw','BGRX')
             area = extract(search_region(w,h))
             banner = extract(banner_region(w,h))
+            field = extract(combat.region(w,h)) if self.combat_enabled else None
             if token == self.token:
-                self.latest = (now,area,banner)
+                self.latest = (now,area,banner,field)
 
         @capture.event
         def on_closed():
@@ -549,16 +552,22 @@ def watch(server):
             if x < 0 or r-x < 100:
                 continue
             if background:
+                feed.combat_enabled=server.http.compare.auto
                 sample = feed.take(hwnd,rect.right,rect.bottom)
                 if not sample:
                     server.vision_status = '백그라운드 프레임 대기'
                     continue
-                area, message = sample
+                area, message, field = sample
             else:
                 if win.GetForegroundWindow() != hwnd:
                     continue
                 frame = screen.grab((origin.x+x,origin.y+y,origin.x+r,origin.y+b))
                 area = Image.frombytes('RGB',frame.size,frame.rgb)
+                field=None
+                if server.http.compare.auto:
+                    l,t,right,bottom=combat.region(rect.right,rect.bottom)
+                    crop=screen.grab((origin.x+l,origin.y+t,origin.x+right,origin.y+bottom))
+                    field=Image.frombytes('RGB',crop.size,crop.rgb)
             timeline = server.timeline.snapshot()
             clock = snap['frame']['clock']
             blocked = timeline['replay'] or bool(timeline['cue'])
@@ -570,6 +579,8 @@ def watch(server):
                 drakes.reset()
                 server.http.vision = None
                 continue
+            if field is not None and server.http.compare.auto:
+                server.http.compare.observe(generation,combat.nearby(field))
             if anchor.skip(clock):
                 current = {}
                 previous, prior_kind = {}, None

@@ -44,6 +44,7 @@ class Comparison:
     def __init__(self,clock=monotonic):
         self.clock=clock
         self.lock=Lock()
+        self.auto=False
         self.reset()
 
     def reset(self):
@@ -51,17 +52,58 @@ class Comparison:
         self.until=0
         self.match=None
         self.points=[]
+        self.quiet=None
+        self.previous=None
+        self.visible=False
+        self.sample=None
 
-    def hide(self):
+    def automatic(self, enabled):
+        with self.lock:
+            self.auto=enabled
+            self.until=0
+            self.visible=False
+            self.previous=self.quiet=self.sample=None
+
+    def observe(self, generation, danger):
+        with self.lock:
+            if self.auto:
+                self.sample=(generation,self.clock(),danger)
+                if danger:
+                    self.quiet=None
+
+    def calm(self, snap, clean, teams):
+        frame=snap['output']
+        tick=frame['clock']
+        score=(frame.get('blue_kills'),frame.get('red_kills'))
+        prev=self.previous
+        self.previous=(tick,score)
+        if (not teams or snap['mode']!='auto' or not self.sample
+                or self.sample[0]!=snap['generation'] or self.clock()-self.sample[1]>1
+                or self.sample[2] or clean.get('feed')):
+            self.quiet=None
+            return False
+        if (self.quiet is None or not prev or not 0<=tick-prev[0]<=3 or prev[1]!=score):
+            self.quiet=tick
+        return tick-self.quiet>=8
+
+    def hide(self, *, temporary=False):
         with self.lock:
             self.until=0
+            self.quiet=self.previous=self.sample=None
+            self.visible=False
+            if not temporary:
+                self.auto=False
 
     def kda_active(self):
         with self.lock:
-            return self.compact and self.until > self.clock()
+            return self.visible if self.auto else self.compact and self.until > self.clock()
 
     def toggle_kda(self,server):
         with self.lock:
+            if self.auto and self.visible:
+                self.auto=self.visible=False
+                self.until=0
+                return
             if self.compact and self.until > self.clock():
                 self.until=0
                 return
@@ -92,16 +134,22 @@ class Comparison:
                 self.points.append([at,*gold])
                 self.points=self.points[-120:]
             if show:
+                self.auto=False
                 self.compact=compact
                 self.until=float('inf') if compact else self.clock()+10
 
     def project(self,snap,hud,effects):
         if not hud or not snap.get('output') or effects.get('replay') or effects.get('cue'):
-            self.hide()
+            self.hide(temporary=True)
             return hud and {k:v for k,v in hud.items() if k!='lineup'}
         clean=dict(hud)
         teams=clean.pop('lineup',None)
         with self.lock:
+            if self.auto and self.match!=(snap['generation'],tuple(snap['labels'])):
+                sample=self.sample
+                self.reset()
+                self.sample=sample
+                self.match=(snap['generation'],tuple(snap['labels']))
             if self.match!=(snap['generation'],tuple(snap['labels'])):
                 self.until=0
                 return clean
@@ -111,7 +159,11 @@ class Comparison:
             points=[row for row in self.points if row[0]<=now]
             if points and now-points[-1][0]<=30 and None in clean.get('gold',[None,None]):
                 clean['manualGold']=points[-1]
-            if self.clock()<self.until and (teams or points):
+            if self.auto:
+                self.visible=self.calm(snap,clean,teams)
+                if self.visible:
+                    clean['comparison']=dict(teams=teams,points=[],compact=True)
+            elif self.clock()<self.until and (teams or points):
                 clean['comparison']=dict(teams=teams,points=[] if self.compact else points,compact=self.compact)
         return clean
 
