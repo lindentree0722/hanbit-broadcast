@@ -114,7 +114,7 @@ def read_strip(strip, icons=ICONS):
 
 
 def search_region(width, height):
-    return max(0, width-round(height*.32)), round(height*.37), width, round(height*.91)
+    return max(0, width-round(height*.32)), round(height*.25), width, round(height*.91)
 
 
 def locate_timer(image):
@@ -182,7 +182,27 @@ def select_strip(image, fallback, icons=ICONS):
         score = sum(key in readings for key in SLOTS) + 2*('kind' in readings)
         if best is None or score > best[0]:
             best = score,strip,readings,box
-    return best[1:]
+    return (*best[1:], found)
+
+
+def fit_minimap(http, generation, width, height, origin, box, found, readings):
+    """Use the first OCR-confirmed panel as a ruler for the square minimap."""
+    if getattr(http, 'minimap', (None,))[0] == generation:
+        return
+    if not found or sum(k in readings for k in SLOTS) < 2:
+        return
+    if max(abs(a-b) for a,b in zip(box,found)) > 4:
+        return
+    left, _, right, base = found
+    # Reference HUD at 2048x1152 has a 14 px gap below the timer.
+    bottom = height - origin[1] - base - 14*(right-left)/192
+    if not (.14*height <= bottom <= .54*height and
+            0 <= width-origin[0]-right <= .04*height):
+        return
+    size = bottom/286
+    http.minimap = generation, dict(width=283*size/width, height=136*size/height,
+                                    bottom=bottom/height)
+    print('[Hanbit HUD] minimap fit', http.minimap, flush=True)
 
 
 def stable(previous, current):
@@ -556,7 +576,9 @@ def watch(server):
                 values = anchor.render(clock, {})
             else:
                 a,c,d,e = region(rect.right,rect.bottom)
-                strip,current,box = select_strip(area,(a-x,c-y,d-x,e-y),icons)
+                strip,current,box,found = select_strip(area,(a-x,c-y,d-x,e-y),icons)
+                fit_minimap(server.http, generation, rect.right, rect.bottom,
+                            (x,y), box, found, current)
                 state = (rect.right,rect.bottom,box,bool(current))
                 if state != status:
                     status = state
