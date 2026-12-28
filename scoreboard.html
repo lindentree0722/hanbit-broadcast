@@ -121,7 +121,7 @@ function art(type,key,fallback){
 function alignEye(node){
  if(typeof getComputedStyle!=='function')return
  const strip=getComputedStyle(el('purchases'))
- for(const name of ['--centre','--split','--step','--base','--eye-x','--eye-y','--eye-size','--eye-bottom']){
+ for(const name of ['--portrait-top','--portrait-row-gap','--portrait-inset','--portrait-size','--eye-x','--eye-y','--eye-size']){
   const value=strip.getPropertyValue(name)
   if(value)node.style.setProperty(name,value)
  }
@@ -358,7 +358,7 @@ function paint(data,h,replay){
    objectives(i,h,remaining,replay,baronLeft)
   }
  }
- purchases(replay||h?.comparison?[]:(h?.purchases??[]))
+ purchases(replay?[]:(h?.purchases??[]))
  if(replay)alerts([],true)
  else if(h){
   // Remember individual events, not a whole clock second. A kill can be
@@ -416,14 +416,11 @@ async function refresh(){
   if(!res.ok)throw Error()
   const packet=await res.text()
   if(previous===packet)return
-  const {score:data,cue,replay,hud,syncTimers,minimap,series=[0,0]}=JSON.parse(packet)
+  const {score:data,cue,replay,hud,syncTimers,series=[0,0]}=JSON.parse(packet)
   for(let i=0;i<2;i++){
    const marker=el('set'+i)
    marker.className='setScore'+(series[i]>=1?' firstWin':'')+(series[i]>=2?' secondWin':'')
    marker.setAttribute('aria-label',(i?'레드':'블루')+' 세트 '+series[i]+'승')
-  }
-  for(const key of ['width','height','bottom']){
-   el('brand').style.setProperty(key,minimap?minimap[key]*100+'%':'')
   }
   effect(cue,replay)
   if(replay)suppressed=lastLive

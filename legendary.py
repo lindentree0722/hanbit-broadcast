@@ -31,7 +31,7 @@ def portrait_slots(players):
         # Custom lobbies may have no roles. Retain client order for that side.
         for index, player in enumerate(group):
             pos = ROLES.index(roles[index]) if all(role in roles for role in ROLES) else index
-            slots[id(player)] = (5 if side else 5-len(group)) + pos
+            slots[id(player)] = 5*side + pos
     return slots
 
 
