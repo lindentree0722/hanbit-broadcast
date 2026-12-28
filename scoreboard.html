@@ -117,6 +117,14 @@ function art(type,key,fallback){
  img.src='https://ddragon.leagueoflegends.com/cdn/16.24.1/img/'+type+'/'+key+'.png'
  return box
 }
+function alignEye(node){
+ if(typeof getComputedStyle!=='function')return
+ const strip=getComputedStyle(el('purchases'))
+ for(const name of ['--centre','--split','--step']){
+  const value=strip.getPropertyValue(name)
+  if(value)node.style.setProperty(name,value)
+ }
+}
 let heraldKey=''
 function showHerald(info){
  const key=JSON.stringify(info||null)
@@ -129,7 +137,7 @@ function showHerald(info){
  if(info.champion){
   const slot=info.slot
   card.hidden=!Number.isInteger(slot)||slot<0||slot>9
-  if(!card.hidden)card.className='eyeOutline slot'+slot
+  if(!card.hidden){card.className='eyeOutline slot'+slot;alignEye(card)}
   return
  }
  card.className=info.side?'red':'blue'
@@ -345,6 +353,14 @@ function itemGuide(){
  }
 }
 async function refresh(){
+ if(typeof location!=='undefined' && new URLSearchParams(location.search).get('eyeGuide')==='1'){
+  for(let i=0;i<10;i++){
+   const guide=make('div','eyeGuide slot'+i)
+   alignEye(guide)
+   document.body.append(guide)
+  }
+  return
+ }
  if(typeof location!=='undefined' && new URLSearchParams(location.search).get('itemGuide')==='1'){
   itemGuide()
   return

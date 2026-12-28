@@ -47,7 +47,18 @@ const value=node=>node.children.at(-1).textContent
   assert.equal(icons[3].className,'symbol soul soul-'+key+' earned')
  }
  const holder={side:1,slot:7,champion:'아리',icon:'Ahri'}
+ ctx.getComputedStyle=()=>({getPropertyValue:key=>({'--centre':'51%','--split':'2rem','--step':'3.6rem'})[key]})
+ doc.body=new Element('body')
+ ctx.location={search:'?eyeGuide=1'}
+ ctx.URLSearchParams=URLSearchParams
+ await ctx.refresh()
+ assert.equal(doc.body.children.length,10)
+ assert.equal(doc.body.children[7].className,'eyeGuide slot7')
+ assert.equal(doc.body.children[7].style['--step'],'3.6rem')
+ delete ctx.location
  ctx.showHerald(holder)
+ assert.equal(nodes.heraldHolder.style['--centre'],'51%')
+ assert.equal(nodes.heraldHolder.style['--step'],'3.6rem')
  assert.equal(nodes.heraldHolder.className,'eyeOutline slot7')
  ctx.paint(score,{herald:holder,comparison:{teams:[[],[]],points:[],compact:true}},false)
  assert.equal(nodes.heraldHolder.hidden,true)
