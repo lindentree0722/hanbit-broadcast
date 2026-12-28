@@ -104,3 +104,6 @@ DESKTOP.md 참조. 항목별 송출 보정, 유충 수동 카운트. Python 165�
 
 ## OCR 타이머 기준 유지 · fix/ocr-stable-countdown
 경기 초 기준 ±1초 이내면 확인 시각만 기록. 다른 값은 서로 다른 초에 두 번 검증 후 보정. Python 167건 및 Node 4개 통과. Windows 실기 검증 전 병합 보류.
+
+## 관전자 LiveEvents 실험 · experiment/live-events-objectives
+최신 fix/ocr-stable-countdown 기반 독립 실험. LIVE_EVENTS.md 참조. 관전 PC의 127.0.0.1:34243 TCP를 선택 수신하여 용/바론/전령/유충 이벤트 단위 누락 보충, 유충 개체별 카운트, 중복/탐색 방어. 기본 OCR 및 수동 보정 유지, StartLiveEvents.cmd는 OCR 없이 검증. 기존 설정 자동 변경/선수 PC/외부 중계 없음. Python 176건, Node 4개 통과. 실제 LiveEvents 지원/패킷/시각/연결 및 OBS 현장 미검증; 수신 전 과거 이벤트 및 시각 차이에 의한 누락/중복 가능. LCU 기록 타임라인 별도 후속 실험. 병합 보류.

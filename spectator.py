@@ -51,6 +51,10 @@ def event_key(event):
     kind = event.get('EventName')
     if kind == 'TurretKilled' and event.get('TurretKilled'):
         return kind, str(event['TurretKilled']).upper()
+    if kind == 'HordeKill':
+        field = 'MonsterID' if event.get('MonsterID') is not None else 'EventID'
+        ident = event.get(field)
+        return kind, event['EventTime'], field, str(ident) if ident is not None else ''
     return kind, event['EventTime'], replay_identity(event) or str(event.get('VictimName'))
 
 
@@ -69,12 +73,21 @@ def replay_identity(event):
 def merge_events(*logs, through=None):
     merged = {}
     for log in logs:
+        grub_ids, grub_ordinals = {}, {}
         for event in log:
             # A rewind may leave later events in the log. Remove them BEFORE
             # grouping by structure ID, including their killer/team metadata.
             if through is not None and event['EventTime'] > through:
                 continue
             key = event_key(event)
+            if event.get('EventName') == 'HordeKill':
+                # EventIDs can be renumbered on seek or differ between APIs.
+                # Preserve multiplicity within a log, not across snapshots.
+                at = event['EventTime']
+                if key not in grub_ids:
+                    grub_ids[key] = grub_ordinals.get(at,0)
+                    grub_ordinals[at] = grub_ids[key]+1
+                key = ('HordeKill',at,grub_ids[key])
             if key not in merged or event['EventTime'] < merged[key]['EventTime']:
                 merged[key] = event
             else:
@@ -122,16 +135,22 @@ class ObjectiveLog:
     def combine(self, data, events):
         lookup = team_lookup(data)
         now = data['gameData']['gameTime']
+        grub_ordinals = {}
         for e in events:
-            if (e.get('EventName') not in ('DragonKill', 'BaronKill', 'TurretKilled')
+            if (e.get('EventName') not in ('DragonKill', 'BaronKill', 'TurretKilled', 'HeraldKill', 'HordeKill')
                     or e['EventTime'] > now):
                 continue
             row = {key: e[key] for key in ('EventName', 'EventTime', 'DragonType',
-                   'TurretKilled', 'KillerTeam') if key in e}
+                   'TurretKilled', 'KillerTeam', 'EventID', 'MonsterID') if key in e}
             killer = player_for(lookup, e.get('KillerName', ''))
             if killer:
                 row['KillerTeam'] = killer['team']
             key = event_key(row)
+            if row['EventName']=='HordeKill':
+                at = row['EventTime']
+                index = grub_ordinals.get(at,0)
+                grub_ordinals[at] = index+1
+                key = ('HordeKill',at,index)
             previous = self.rows.get(key, {})
             if previous and previous['EventTime'] < row['EventTime']:
                 continue
@@ -170,7 +189,7 @@ def extract(data, partial=False):
     notices = recent(merge_events(events),now,lookup,complete)
     if notices:
         result['notices'] = notices
-    dragons, towers = [[], []], [0, 0]
+    dragons, towers, grubs = [[], []], [0, 0], [0, 0]
     dragon, baron, elder = 300, 1200, False
     from comparison import lineup
     if teams := lineup(data['allPlayers']):
@@ -187,6 +206,8 @@ def extract(data, partial=False):
         # A last hit proves the team, never who picked up the Eye.
         if (kind == 'HeraldKill' and not holder and side is not None and now-at < 5):
             result['herald'] = dict(side=side)
+        if kind == 'HordeKill' and side is not None:
+            grubs[side] += 1
         if kind == 'TurretKilled':
             owner = turret_owner(e.get('TurretKilled'))
             if owner is not None:
@@ -237,6 +258,10 @@ def extract(data, partial=False):
             result.setdefault('partial', []).append(field)
             if any(counts):
                 result[field] = counts
+    # Missing HordeKill is not evidence of a zero. Only publish observed
+    # lower bounds after a kill; a manual score edit may set exact zeros.
+    if any(grubs):
+        result['grubs'] = [n or None for n in grubs]
     # The initial spawn schedule is independent of event availability.
     # Keep both slots present even when no reliable countdown is running.
     for title, deadline in [('장로' if elder else '용', dragon), ('바론', baron)]:
