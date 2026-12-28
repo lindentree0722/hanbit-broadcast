@@ -40,7 +40,7 @@ class Panel:
             return book, children
 
         self.tabs, (waiting, draft, game, result, mvp) = pages(outer, SLOTS)
-        _, (live, dragons, manual) = pages(game, ("실시간 조작", "용 보정", "수동 점수"))
+        _, (live, dragons, manual) = pages(game, ("실시간 조작", "보정", "수동 점수"))
         self.address = tk.StringVar(value=server.address + URLS[0])
         ttk.Label(outer, text="OBS 소스 주소").grid(row=4, sticky="w", pady=10)
         ttk.Entry(outer, textvariable=self.address, state="readonly").grid(
@@ -115,9 +115,9 @@ class Panel:
                         variable=self.auto_kda,command=lambda:server.http.compare.automatic(
                             self.auto_kda.get())).grid(row=4,columnspan=3,sticky="w",pady=4)
         from grub_panel import attach as attach_grubs
-        self.refresh_grubs = attach_grubs(live,server)
+        self.refresh_grubs = attach_grubs(dragons,server)
         from baron_panel import attach as attach_baron
-        attach_baron(live,server)
+        attach_baron(dragons,server)
         self.manual = [tk.StringVar(value="") for _ in range(3)]
         for i, (title, var) in enumerate(zip(("블루 킬", "레드 킬", "게임 시간 (초)"), self.manual), 8):
             ttk.Label(manual, text=title).grid(row=i, column=0, sticky="w", pady=3)
