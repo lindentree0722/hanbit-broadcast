@@ -96,7 +96,7 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(value(nodes.obj1.children[0]),8)
  assert.equal(nodes.obj0.children[2].children.length,4)
  assert.match(nodes.obj0.children[2].children[3].className,/soul/)
- hud.elderBuff={at:score.clock,side:1}
+ hud.elderBuff={at:score.clock+.4,side:1}
  await ctx.refresh()
  assert.equal(value(nodes.obj1.children[2]),'2:30')
  score.clock+=149

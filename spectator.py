@@ -127,6 +127,16 @@ def player_for(lookup, name):
     return lookup.get(key, lookup.get(key.partition('#')[0]))
 
 
+def elder_team(event, lookup):
+    if str(event.get('DragonType','')).lower() != 'elder':
+        return None
+    assists = event.get('Assisters')
+    if not isinstance(assists,list):
+        return None
+    sides = {p['team'] for name in assists if (p:=player_for(lookup,name))}
+    return next(iter(sides)) if len(sides)==1 else None
+
+
 class ObjectiveLog:
     """One match, in memory. Never cache names, tags or raw API payloads."""
     def __init__(self):
@@ -145,6 +155,8 @@ class ObjectiveLog:
             killer = player_for(lookup, e.get('KillerName', ''))
             if killer:
                 row['KillerTeam'] = killer['team']
+            elif not row.get('KillerTeam') and (team:=elder_team(e,lookup)):
+                row['KillerTeam']=team
             key = event_key(row)
             if row['EventName']=='HordeKill':
                 at = row['EventTime']
@@ -220,6 +232,8 @@ def extract(data, partial=False):
             dtype = str(e.get('DragonType') or '').title()
             if dtype == 'Elder':
                 elder = True
+                if side is None and (team:=elder_team(e,lookup)) in SIDES:
+                    side=SIDES.index(team)
                 if side is not None and now-at < 150:
                     result['elderBuff'] = dict(side=side, at=at)
             else:

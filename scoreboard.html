@@ -302,7 +302,7 @@ function paint(data,h,replay){
  el('brand').hidden=false
  el('timers').hidden=false
  el('live').hidden=!h||replay
- const elapsed=data.clock-h?.elderBuff?.at
+ const elapsed=data.clock-Math.floor(h?.elderBuff?.at)
  const remaining=elapsed>=0 && elapsed<150?Math.ceil(150-elapsed):0
  const stats=JSON.stringify([remaining,h?.elderBuff?.side,h?.manualGold,h?.gold,h?.grubs,h?.edited,h?.towers,h?.dragons,h?.partial])
  if(statsKey!==stats){
