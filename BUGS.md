@@ -201,3 +201,6 @@ DESKTOP.md 참조. 항목별 송출 보정, 유충 수동 카운트. Python 165�
 
 ## 관전자 LiveEvents 실험 · experiment/live-events-objectives
 최신 fix/ocr-stable-countdown 기반 독립 실험. LIVE_EVENTS.md 참조. 관전 PC의 127.0.0.1:34243 TCP를 선택 수신하여 용/바론/전령/유충 이벤트 단위 누락 보충, 유충 개체별 카운트, 중복/탐색 방어. 기본 OCR 및 수동 보정 유지, StartLiveEvents.cmd는 OCR 없이 검증. 기존 설정 자동 변경/선수 PC/외부 중계 없음. Python 176건, Node 4개 통과. 실제 LiveEvents 지원/패킷/시각/연결 및 OBS 현장 미검증; 수신 전 과거 이벤트 및 시각 차이에 의한 누락/중복 가능. LCU 기록 타임라인 별도 후속 실험. 병합 보류.
+
+## 밴픽 표시와 세션 불러오기 · fix/draft-session
+기존 /draft는 미입력 시 팀명, 밴픽 편집에서 한 칸 이상 반영하면 전체 화면, 초기화하면 팀명으로 전환. 팀명 고정은 /draft?labels=1, 전체 고정은 /draft-full. 확정 픽·밴 불러오기 후 확인하고 Enter로 반영. 팀당 최대 5명, 팀 필드 누락 시 표준 셀 범위로 구분 가능한 경우만 허용. 관전자 LCU 세션 미제공 시 수동 입력. Python 177건 및 Node 4개 통과. 실제 관전 세션과 OBS 확인 전 병합 보류.

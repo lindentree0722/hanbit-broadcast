@@ -7,11 +7,11 @@ class Element {
  get text(){return [this.textContent,...this.children.map(c=>c.text)].join(' ')}
 }
 async function run(){
- const bar=new Element(), content=new Element(), stage=new Element()
+ const full=new Element(), bar=new Element(), content=new Element(), stage=new Element()
  bar.firstElementChild=new Element()
  bar.lastElementChild=new Element()
  bar.querySelectorAll=()=>[bar.firstElementChild,bar.lastElementChild]
- const doc={createElement:()=>new Element(),querySelector:s=>({'#content':content,'#stage':stage,main:bar})[s]}
+ const doc={createElement:()=>new Element(),querySelector:s=>({'#full':full,'#content':content,'#stage':stage,main:bar})[s]}
  const data={stage:'결승',teams:[{name:'Blue'},{name:'Red'}],result:null}
  let next,url
  const env={document:doc,location:{search:'?screen=result'},URLSearchParams,AbortSignal,
@@ -23,6 +23,15 @@ async function run(){
  data.teams[1].name='B2'
  await next()
  assert.equal(bar.lastElementChild.textContent,'B2')
+ data.draft=['아리']
+ await next()
+ assert.equal(full.src,'/draft-full')
+ assert.equal(full.hidden,false)
+ assert.equal(bar.hidden,true)
+ data.draft=[]
+ await next()
+ assert.equal(full.hidden,true)
+ assert.equal(bar.hidden,false)
  await vm.runInNewContext(source('graphics'),{...env})
  assert.match(content.text,/확정 대기/)
  data.result={winner:1,kills:[21,12],clock:1791}
