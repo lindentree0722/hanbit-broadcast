@@ -77,11 +77,12 @@ def read_game(log=None, purchases=None, blocked=False, live=None, position=None)
         if live is not None:
             from live_events import supplement
             rows = live.sample(data,blocked or (position is not None and abs(position-now)>2))
-            events, added = supplement(events,rows,data)
+            audit = {}
+            events, added = supplement(events,rows,data,audit=audit)
             partial = partial or added
         frame["hud"] = extract(dict(data, events={"Events": events}), partial=partial)
         if live is not None:
-            frame["hud"]["liveEvents"] = dict(status=live.status,count=len(rows))
+            frame["hud"]["liveEvents"] = dict(status=live.status,count=len(rows),audit=audit)
     except (TypeError, ValueError, KeyError, AttributeError, OverflowError):
         pass  # Bad optional telemetry must not interrupt the score.
     if purchases is not None and "hud" in frame:

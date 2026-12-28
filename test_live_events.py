@@ -130,3 +130,16 @@ class LiveEventsTest(unittest.TestCase):
         self.assertEqual(result['hud']['timers']['용'],299)
         self.assertEqual(result['hud']['liveEvents']['count'],1)
         self.assertNotIn('private-',json.dumps(result))
+
+    def test_audit_delayed_api(self):
+        audit={}
+        raw=[dict(EventName='DragonKill',DragonType='Fire',EventTime=358)]
+        rows, added=supplement(raw,[convert(packet(),350)],data(),audit=audit)
+        self.assertEqual((rows,added),(raw,False))
+        self.assertEqual((audit['conflicts'],audit['maxDelta']),(1,8))
+        raw[0]['DragonType']='Chemtech'
+        supplement(raw,[convert(packet(),350)],data(),audit=audit)
+        self.assertEqual((audit['filled'],audit['matched'],audit['conflicts']),(1,1,0))
+        supplement([],[convert(packet(),350)],data(),audit=audit)
+        self.assertEqual(audit['supplemented'],1)
+        self.assertNotIn('private',str(audit))
