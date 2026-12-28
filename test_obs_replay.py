@@ -67,3 +67,20 @@ class ReplayTest(TestCase):
             eventData=dict(savedReplayPath='new.mkv')))),json.dumps(dict(op=7,d={}))]
         c._receive(7)
         self.assertEqual(c.saved_path,'new.mkv')
+
+    def test_native_blocks_clip_and_releases(self):
+        from obs_panel import OBSPanel
+        from timeline import Timeline
+        panel=OBSPanel.__new__(OBSPanel)
+        panel.timeline=Timeline()
+        panel.status=Mock()
+        panel.submit=Mock()
+        panel.timeline.sample(100)
+        panel.timeline.sample(85)
+        self.assertTrue(panel.native_active())
+        panel.clip('clip')
+        panel.submit.assert_not_called()
+        panel.timeline.sample(101)
+        self.assertTrue(panel.native_active())  # return transition
+        panel.timeline.enable(False)
+        self.assertFalse(panel.native_active())

@@ -66,7 +66,8 @@ class OBSWorker:
 
 
 class OBSPanel:
-    def __init__(self, parent):
+    def __init__(self, parent, timeline=None):
+        self.timeline = timeline
         self.win = tk.Toplevel(parent)
         self.win.title("Hanbit Broadcast — OBS 장면 제어")
         self.win.geometry("680x565")
@@ -107,11 +108,11 @@ class OBSPanel:
             row=9, columnspan=3, sticky="w")
         self.ready_at = 0
         self.clip_buttons = []
-        for idx,(label,act) in enumerate([("REPLAY 장면 준비","prepare_clip"),("버퍼 시작","buffer"),("저장 후 재생","clip")]):
+        for idx,(label,act) in enumerate([("REPLAY 장면 준비","prepare_clip"),("버퍼 시작","buffer"),("OBS 저장 후 재생","clip")]):
             button = ttk.Button(pane,text=label,command=lambda a=act:self.clip(a))
             button.grid(row=10,column=idx,sticky="ew",pady=6)
             self.clip_buttons.append(button)
-        self.back = ttk.Button(pane,text="재생 취소 · 라이브 복귀",command=self.worker.cancel.set)
+        self.back = ttk.Button(pane,text="OBS 재생 취소 · 경기 장면 복귀",command=self.worker.cancel.set)
         self.back.grid(row=11,columnspan=3,sticky="ew")
         ttk.Label(pane,text="OBS 출력에서 버퍼 20초 설정 · 복귀 후 20초 이상 기다린 뒤 재사용").grid(row=12,columnspan=3)
         self.action = None
@@ -119,6 +120,9 @@ class OBSPanel:
         self.refresh()
 
     def clip(self, action):
+        if action=="clip" and self.native_active():
+            self.status.set("롤 자체 리플레이 중 · 롤에서 먼저 라이브로 복귀하세요")
+            return
         if action=="clip" and time.monotonic()<self.ready_at:
             self.status.set(f"경기 화면 확보 중 · {int(self.ready_at-time.monotonic())+1}초 후 재시도")
             return
@@ -177,9 +181,19 @@ class OBSPanel:
             button.configure(state="normal" if self.connected and not self.busy else "disabled")
             combo.configure(state="readonly" if self.connected and not self.busy else "disabled")
 
+    def native_active(self):
+        if self.timeline is None:
+            return False
+        view = self.timeline.snapshot()
+        return bool(view["replay"] or view["cue"])
+
     def refresh(self):
         if self.closed:
             return
+        if self.native_active():
+            self.ready_at = time.monotonic()+20
+            if self.busy and self.action=="clip":
+                self.worker.cancel.set()
         try:
             action, result, error = self.worker.results.get_nowait()
         except queue.Empty:
