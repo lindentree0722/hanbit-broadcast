@@ -272,8 +272,14 @@ const value=node=>node.children.at(-1).textContent
  ctx.alerts([secondKill])
  assert.equal(secondRow.style['--rank'],'0')
  assert.equal(animations.length,3)
+ const delayed={recentEvents:[{kill:true,at:100,killer:'아리',victim:'A',side:0}]}
+ const oldPanel=nodes.trend.children
+ ctx.delayed=delayed
+ vm.runInNewContext('latestStats=[{clock:105},delayed,null,false];paintLatestStats()',ctx)
+ assert.equal(nodes.trend.children,oldPanel)
  animations[2].onfinish()
  assert.equal(nodes.feed.children[0],secondRow)
+ assert.equal(nodes.trend.children[1].children[0].children[1].textContent,'아리')
  ctx.alerts([],true)
  assert.equal(nodes.feed.children.length,0)
  delete Element.prototype.animate
