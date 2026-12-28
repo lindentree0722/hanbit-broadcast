@@ -3,7 +3,7 @@
 
 | 우선순위 | 작업 | 예정 브랜치 | 상태 |
 |---|---|---|---|
-| P0 | 용 획득 카운트 및 종류 불일치 | fix/drake-count-consistency | 원인 조사 및 수정 예정 |
+| P0 | 용 획득 카운트 및 종류 불일치 | fix/drake-count-consistency | 회귀 테스트 통과, 실기 대기 |
 | P1 | 최근 경기 알림 중심 미니맵 패널 | feature/recent-alert-rotation | 기획 완료 |
 | P1 | 공식 오브젝트 명칭 적용 | feature/recent-alert-rotation | 기획 완료 |
 | P1 | 경기 종료 통계 API 및 결과 UI 추가 검증 | experiment/postgame-api | 실제 종료 통계 수신 범위 확인 필요 |
@@ -13,8 +13,8 @@
 
 ## P0 용 획득 카운트 및 종류 불일치 (2026-12-29)
 - 사용자 로그에서 용 획득 기록과 현재 종류의 불일치 보고. 실제 처치 종류 및 최종 송출 카운트 기준값 미확보, 원인 미확정.
-- fix/drake-count-consistency 예정. API/OCR/수동 보정 병합, 이전 종류 캐시, 처치 시점과 다음 종류 갱신 순서, 리플레이 복귀 검증.
-- 처치별 중복 방지, 확정 기록 유지, 최종 카운트 및 출처 로그 추가 검토. 실제 경기 기준값 대조 및 회귀 테스트 후 병합. 현재 기획만 등록.
+- fix/drake-count-consistency에서 API와 OCR 기록을 분리 보존하고 직전 아이콘을 배너 종류보다 우선 적용. [Hanbit Drake]에 최종 집계와 근거 출력.
+- 관련 Python 43건 통과. 실제 처치별 팀·종류와 리플레이 복귀 후 카운트 대조 전 병합 보류.
 
 ## 최근 경기 알림 중심 미니맵 패널 (2026-12-29)
 - P1 후속 UI 개선, feature/recent-alert-rotation 예정. 기획 등록만, P0 용 집계 수정 우선.
