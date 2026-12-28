@@ -1,5 +1,5 @@
 """Session-scoped, display-only edits. No changes to collected match evidence."""
-from threading import Lock
+from threading import RLock
 
 ELEMENTS = dict(zip("바람 바다 대지 화염 화학공학 마법공학 장로 용".split(),
                     "Air Water Earth Fire Chemtech Hextech Elder drake".split()))
@@ -40,7 +40,7 @@ def parse(key, raw):
 
 class Edits:
     def __init__(self):
-        self.lock = Lock()
+        self.lock = RLock()
         self.state = (-1, {}, {}, {})
 
     def read(self, gen):
@@ -63,6 +63,28 @@ class Edits:
             starts = {k:anchors[k] if gen==g and old.get(k)==v else now
                       for k,v in values.items() if k in ('clock','dragon','pit','elder','baron')}
             self.state = gen, raw, values, starts
+
+    def grub_counts(self, gen, hud):
+        """Actual display values and which sides are manually fixed."""
+        raw = self.read(gen)
+        auto = (hud or {}).get('grubs') or [None,None]
+        return [(int(raw[key]) if key in raw else auto[i], key in raw)
+                for i,key in enumerate(('grubs0','grubs1'))]
+
+    def adjust_grubs(self, gen, now, hud, side, delta):
+        """Patch just one side, retaining all other edits and timer anchors."""
+        if side not in (0,1) or delta not in (-1,1,None):
+            raise ValueError("유충 조작을 확인하세요.")
+        key = 'grubs'+str(side)
+        with self.lock:
+            raw = self.read(gen)
+            if delta is None:
+                raw.pop(key,None)
+            else:
+                count,_ = self.grub_counts(gen,hud)[side]
+                raw[key] = str(max(0,min(LIMITS['grubs'],(count or 0)+delta)))
+            self.apply(gen,now,raw)
+            return self.grub_counts(gen,hud)[side]
 
     def project(self, gen, score, hud):
         with self.lock:
@@ -138,7 +160,14 @@ def open_editor(parent,server):
             widget=ttk.Combobox(box,textvariable=var,width=17,state='readonly',values=['',*options])
         elif key.startswith('grubs'):
             def step(delta):
-                value=var.get().strip() or '0'
+                value=var.get().strip()
+                if not value:
+                    snap=server.state.snapshot(include_hud=True)
+                    if snap['generation'] != gen:
+                        status.set('경기가 변경됐습니다. 창을 닫고 다시 여세요.')
+                        return
+                    base=(snap.get('hud') or {}).get('grubs') or [None,None]
+                    value=str(base[int(key[-1])] or 0)
                 if value.isdecimal() and len(value)<=2:
                     var.set(str(max(0,min(6,int(value)+delta))))
             ttk.Button(box,text='−1',width=4,command=lambda:step(-1)).pack(side='left')
