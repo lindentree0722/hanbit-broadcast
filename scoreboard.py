@@ -288,8 +288,14 @@ class Board(BaseHTTPRequestHandler):
             if not effects["replay"]:
                 score,hud = self.server.edits.project(snap["generation"],score,hud)
             if score and hud and not effects['replay'] and snap['generation']==state.generation():
+                previous = getattr(self.server, 'drake_status', None)
                 self.server.drake_status=(snap['generation'],score['clock'],hud.get('dragons') or [[],[]],
                                           hud.get('drakeRows',[]),hud.get('observedDrakes',[]))
+                gen, _, counts, api, observed = self.server.drake_status
+                if (not previous or previous[0] != gen or previous[2:] != (counts, api, observed)):
+                    print('[Hanbit Drake]', score['clock'], 'final', counts,
+                          'api', api, 'ocr', observed, 'credits', self.server.drake_credits[1],
+                          flush=True)
             if score:
                 teams = score['labels'][:2]
                 wins = self.server.series

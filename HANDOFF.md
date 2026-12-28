@@ -263,3 +263,6 @@ feature/recent-fight (#66 기반). 미니맵 위 API 킬·포탑·용·바론 �
 
 ## 미니맵 통계 순환
 feature/minimap-stats (#67 기반). 경기 8초 간격, 누락 지표 생략. 최신 Data Dragon 가격은 경기 패치와 다를 수 있음. Python 217건 및 Node 4개 통과. OBS 실측 대기.
+
+## 용 집계 보완 (2026-12-29)
+[Hanbit Drake]의 final, api, ocr, credits를 실제 팀별 처치 순서와 대조. 첫 용 선택, API 지연, 리플레이 복귀, 보정 취소 후 확인.

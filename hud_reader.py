@@ -404,7 +404,7 @@ class DrakeTracker:
             if pending or clock > self.high + 10:
                 side, name = evidence
                 element = (first if not self.history else None) or (
-                    self.event['element'] if pending else name or (self.ready[1] if self.ready else None))
+                    self.event['element'] if pending else (self.ready[1] if self.ready else name))
                 self.high = clock
                 self.event = dict(at=self.event['at'] if pending else clock,
                                   side=side, element=element,

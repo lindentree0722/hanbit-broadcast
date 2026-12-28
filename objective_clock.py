@@ -57,11 +57,13 @@ class ObjectiveClock:
         return values
 
 
-def merge_drakes(api, observed, clock):
+ELEMENTS = ('Fire','Water','Earth','Air','Hextech','Chemtech')
+
+
+def _drake_rows(api, observed, clock):
     # One elemental spawn cannot be killed twice within a few seconds.
     # Preserve API ownership and use OCR to fill a missing team or element.
     rows = []
-    elements = ('Fire','Water','Earth','Air','Hextech','Chemtech')
     for source in (api, observed):
         for e in source:
             if e['at']>clock or e.get('element')=='Elder':
@@ -72,14 +74,19 @@ def merge_drakes(api, observed, clock):
             else:
                 if match.get('side') is None:
                     match['side']=e.get('side')
-                if match.get('element') not in elements:
+                if match.get('element') not in ELEMENTS:
                     match['element']=e.get('element')
+    return sorted(rows, key=lambda e: e['at'])
+
+
+def merge_drakes(api, observed, clock):
+    rows = _drake_rows(api, observed, clock)
     teams=[[],[]]
-    for row in sorted(rows,key=lambda e:e['at']):
+    for row in rows:
         side=row.get('side')
         if side in (0,1) and len(teams[side])<4:
             value=row.get('element')
-            teams[side].append(value if value in elements else 'drake')
+            teams[side].append(value if value in ELEMENTS else 'drake')
     return teams
 
 
@@ -106,18 +113,21 @@ class LiveObjectives:
                 self.buff = None
                 self.baron = None
                 self.observed = []
+                self.api_rows = []
             if now < self.last:
                 return hud
             self.last = now
             timers = dict(hud.get('timers') or {})
             vision = hud.get('vision') or {}
             teams = hud.get('dragons') or [[], []]
-            if hud.get('observedDrakes'):
-                self.observed = hud['observedDrakes']
+            # Keep sources separate so late API evidence supersedes OCR.
+            # Operator credits stay outside both histories to allow undo.
+            self.api_rows = _drake_rows(hud.get('drakeRows', []), self.api_rows, now)
+            self.observed = _drake_rows(self.observed, hud.get('observedDrakes', []), now)
             valid=[row for row in credits if row['at']<=now]
-            reconciled = bool(self.observed)
+            reconciled = bool(self.api_rows or self.observed)
             if reconciled:
-                teams = merge_drakes(hud.get('drakeRows',[]),self.observed,now)
+                teams = merge_drakes(self.api_rows,self.observed,now)
             gained = any(len(a)>len(b) for a,b in zip(teams,self.teams))
             old_end = self.ends.get('용',0)
             countdown = timers.get('용') or vision.get('dragon')
@@ -183,8 +193,12 @@ class LiveObjectives:
                 elif gained and vision.get('centered'):
                     result['vision'] = dict(vision)
                     result['vision'].pop('kind',None)
+            if self.api_rows:
+                result['drakeRows'] = self.api_rows
+            if self.observed:
+                result['observedDrakes'] = self.observed
             if valid:
-                result['dragons'] = merge_drakes(hud.get('drakeRows',[]),self.observed+valid,now)
+                result['dragons'] = merge_drakes(self.api_rows,self.observed+valid,now)
                 result['firstDone'] = True
             elif any(self.teams):
                 result['dragons'] = self.teams
