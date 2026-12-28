@@ -1,3 +1,7 @@
+## 대회용 통합본 2026-12-29
+
+release/hanbit-2026-final 대회용 통합본. StartFinal.cmd에서 LiveEvents와 추정 골드 비활성화. 실제 Windows 관전 및 OBS 검증 대기.
+
 # Hanbit Broadcast 개발 로드맵
 2026-12-29 기준 · 미완료 작업만 관리. 기존 구현 이력은 Git 기록에서 확인 가능.
 
