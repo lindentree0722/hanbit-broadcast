@@ -111,7 +111,7 @@ class Panel:
                             self.effects.get())).grid(row=3, columnspan=2, sticky="w", pady=4)
 
         self.auto_kda = tk.BooleanVar(root, False)
-        ttk.Checkbutton(live,text="KDA 자동 표시 · 근접 + 체력 감소 감지 · 8초 후 복귀",
+        ttk.Checkbutton(live,text="KDA 자동 표시 · 근접 + 체력 감소 감지 · 5초 후 복귀",
                         variable=self.auto_kda,command=lambda:server.http.compare.automatic(
                             self.auto_kda.get())).grid(row=4,columnspan=3,sticky="w",pady=4)
         from grub_panel import attach as attach_grubs
