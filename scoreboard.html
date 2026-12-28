@@ -468,6 +468,10 @@ function drawStats(data,hud,map,replay){
  panel.style.bottom=((map?.bottom||.248)*100)+'%'
  if(hud?.metrics)loadPrices()
  const slides=statSlides(hud?.metrics,prices)
+ if(!hud?.manualGold&&!hud?.gold?.some(Number.isFinite)&&hud?.estimatedGold?.length===2&&
+    hud.estimatedGold.every(Number.isFinite)){
+  slides.push({title:'추정 팀 골드 · G',totals:hud.estimatedGold,precision:0})
+ }
  const slide=trendSlide(data.clock,hud,slides)
  const key=JSON.stringify(slide)
  if(slideKey===key)return
