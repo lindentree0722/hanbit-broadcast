@@ -220,6 +220,12 @@ def extract(data, partial=False):
                 cs=player['scores']['creepScore'],vision=vision if number(vision) else None,
                 level=level if number(level) else None,items=items))
         result['metrics'] = metrics
+    import os
+    from comparison import estimate_gold, GOLD_PROFILES
+    patch=os.environ.get('HANBIT_ESTIMATE_PATCH','')
+    version=str(data['gameData'].get('gameVersion') or patch)
+    profile=GOLD_PROFILES.get(patch) if '.'.join(version.split('.')[:2])==patch else None
+    bonuses=[0,0]
     elemental_kills = 0
     tower_known = dragon_known = True
     recent_keys = ('ChampionKill','TurretKilled','DragonKill','BaronKill')
@@ -238,6 +244,8 @@ def extract(data, partial=False):
             result['herald'] = dict(side=side)
         if kind == 'HordeKill' and side is not None:
             grubs[side] += 1
+        if profile and kind == 'TurretPlateDestroyed' and side is not None:
+            bonuses[side]+=profile['plate']
         if kind == 'TurretKilled':
             owner = turret_owner(e.get('TurretKilled'))
             if owner is not None:
@@ -277,6 +285,8 @@ def extract(data, partial=False):
                     str(e.get('KillerTeam','')).strip().upper())
             if side is None and (team:=objective_team(e,lookup)) in SIDES:
                 side=SIDES.index(team)
+            if profile and side is not None:
+                bonuses[side]+=profile['baron']
             if now-at<180:
                 result['baronAt']=at
             if side is not None and now-at<180:
@@ -315,6 +325,10 @@ def extract(data, partial=False):
                 result[field] = counts
     # Missing HordeKill is not evidence of a zero. Only publish observed
     # lower bounds after a kill; a manual score edit may set exact zeros.
+    if complete and tower_known and profile and data['gameData'].get('mapNumber')==11:
+        estimate=estimate_gold(result.get('lineup'),towers,now,patch,bonuses)
+        if estimate:
+            result['estimatedGold']=estimate
     if any(grubs):
         result['grubs'] = [n or None for n in grubs]
     # The initial spawn schedule is independent of event availability.
