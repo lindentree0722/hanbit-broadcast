@@ -305,6 +305,14 @@ const value=node=>node.children.at(-1).textContent
  assert.equal(value(nodes.timers.children[0]),'—')
  ctx.paintTimers({장로:1})
  assert.equal(value(nodes.timers.children[0]),'00:01')
+ for(const [side,color] of [[0,'blue'],[1,'red'],[null,'']]){
+  const row=ctx.recentRow({at:1472,kill:true,side,killer:'아리',victim:'가렌'})
+  assert.equal(row.className,'recentRow killRow '+color)
+  assert.equal(row.children[0].textContent,'24:32')
+  assert.equal(row.children[1].textContent,'아리')
+  assert.match(row.children[2].innerHTML,/currentColor/)
+  assert.equal(row.children[3].textContent,'가렌')
+ }
  ctx.itemGuide()
  assert.equal(nodes.purchases.children.length,10)
  assert.equal(nodes.purchases.children[2].textContent,'MID')
