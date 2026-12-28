@@ -46,4 +46,6 @@ class PurchaseTest(TestCase):
         self.assertFalse(p.active)
         self.assertEqual([e['item'] for e in p.recent],[3078])
         p.sample([player(3078)],131)
+        self.assertEqual(len(p.recent),1)
+        p.__init__()
         self.assertFalse(p.recent)
