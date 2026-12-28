@@ -12,7 +12,10 @@ ERRORS = (OSError,http.client.HTTPException,ValueError,KeyError,TypeError,Attrib
 
 
 def inventory(players):
-    if not isinstance(players,list) or len(players)!=10:
+    from roster import sizes
+    try:
+        sizes(players)
+    except ValueError:
         return None
     p=eye_holder(players)
     return dict(items=sum(isinstance(x.get('items'),list) for x in players),
@@ -40,7 +43,7 @@ def overlay():
 
 
 def summarize(game,extra,players,previous=None):
-    frame=parse(game,require_full=True)
+    frame=parse(game)
     now=game['gameData']['gameTime']
     primary=history(game)
     secondary=history(dict(events=extra))
@@ -67,7 +70,7 @@ def optional(fn,*args):
 
 def run():
     target=Path('Hanbit-Replay-'+time.strftime('%Y%m%d-%H%M%S')+'.jsonl')
-    print('Read-only 5v5 replay check. Press ENTER here to stop. Output:',target,flush=True)
+    print('Read-only replay check. Press ENTER here to stop. Output:',target,flush=True)
     import msvcrt
     previous=None
     with target.open('x',encoding='utf8') as out:
@@ -86,7 +89,7 @@ def run():
                       'REWIND' if row['rewind'] else '',flush=True)
             else:
                 row=dict(waiting=True)
-                print('Waiting for 5v5 replay...',flush=True)
+                print('Waiting for replay...',flush=True)
             print(json.dumps(row,ensure_ascii=False),file=out,flush=True)
             while time.monotonic()-start<1:
                 if msvcrt.kbhit() and msvcrt.getwch()=='\r':

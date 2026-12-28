@@ -76,7 +76,7 @@ function comparison(data){
    for(const id of p.items)items.append(art('item',String(id),'◆'))
    row.append(items)
    const other=data.teams[1-i][j]
-   if(!data.compact&&p.role&&p.role===other.role&&p.gold!=null&&other.gold!=null)
+   if(!data.compact&&p.role&&p.role===other?.role&&p.gold!=null&&other.gold!=null)
     row.append(make('small','',(p.gold>=other.gold?'+':'')+(p.gold-other.gold)+' G'))
    column.append(row)
   }

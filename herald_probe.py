@@ -17,7 +17,10 @@ def sample():
         players = None
     now = game.get('gameData', {}).get('gameTime')
     def evidence(rows):
-        if not isinstance(rows, list) or len(rows) != 10:
+        from roster import sizes
+        try:
+            sizes(rows)
+        except ValueError:
             return 'unavailable'
         return holder_card(rows) or 'unconfirmed'
     def kills(group):

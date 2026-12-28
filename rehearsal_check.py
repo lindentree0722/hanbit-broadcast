@@ -22,7 +22,7 @@ def scene_check():
 
 def game_check():
     data=_read_api('allgamedata',1)
-    frame=parse(data,require_full=True)
+    frame=parse(data)
     frame['inventories']=sum(isinstance(p.get('items'),list) for p in data['allPlayers'])
     frame['goldFields']=sum(type(p.get('totalGold')) in (int,float) for p in data['allPlayers'])
     return frame
