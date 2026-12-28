@@ -147,11 +147,11 @@ class ObjectiveLog:
         now = data['gameData']['gameTime']
         grub_ordinals = {}
         for e in events:
-            if (e.get('EventName') not in ('DragonKill', 'BaronKill', 'TurretKilled', 'HeraldKill', 'HordeKill')
+            if (e.get('EventName') not in ('DragonKill', 'BaronKill', 'TurretKilled', 'HeraldKill', 'HordeKill', 'InhibKilled')
                     or e['EventTime'] > now):
                 continue
             row = {key: e[key] for key in ('EventName', 'EventTime', 'DragonType',
-                   'TurretKilled', 'KillerTeam', 'EventID', 'MonsterID') if key in e}
+                   'TurretKilled', 'InhibKilled', 'KillerTeam', 'EventID', 'MonsterID') if key in e}
             killer = player_for(lookup, e.get('KillerName', ''))
             if killer:
                 row['KillerTeam'] = killer['team']
@@ -295,9 +295,10 @@ def extract(data, partial=False):
                   'HeraldKill':'협곡의 전령 처치', 'HordeKill':'공허 유충 처치',
                   'DragonKill':'장로 드래곤 처치' if kind == 'DragonKill' and dtype == 'Elder' else '드래곤 처치',
                   'BaronKill':'내셔 남작 처치'}
-        if kind in labels and 0 <= now-at < 120:
+        if kind in labels and at <= now:
             credit = 1-owner if kind == 'TurretKilled' and owner is not None else side
             result.setdefault('recentEvents', []).append(dict(at=at,side=credit,text=labels[kind]))
+            del result['recentEvents'][:-3]
         if kind in recent_keys and now-at < 180:
             credit = 1-owner if kind=='TurretKilled' and owner is not None else side
             if credit is None:
