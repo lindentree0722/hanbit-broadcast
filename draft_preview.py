@@ -8,6 +8,8 @@ from draft_probe import snapshot
 
 def preview():
     slots, left = snapshot(read('draft'))
+    if not any(isinstance(v,int) for v in slots):
+        return [v or '' for v in slots],left
     names = {p['id']:p['name'] for p in read('champions') if p.get('id',0)>0}
     values = [names[v] if isinstance(v,int) else v or '' for v in slots]
     if any(not isinstance(v,str) or len(v)>32 for v in values):
@@ -20,8 +22,10 @@ def attach(win, panel, fields, status):
     def worker():
         try:
             queue.put(preview())
-        except (Unavailable,ValueError,TypeError,KeyError,IndexError,AttributeError):
-            queue.put(None)
+        except Unavailable as exc:
+            queue.put(str(exc))
+        except (ValueError,TypeError,KeyError,IndexError,AttributeError):
+            queue.put('밴픽 팀 정보 또는 챔피언 목록 확인 실패')
 
     def poll(initial):
         if queue.empty():
@@ -29,7 +33,9 @@ def attach(win, panel, fields, status):
             return
         button.config(state='normal')
         result=queue.get()
-        if result is None or not any(result[0]):
+        if isinstance(result,str):
+            status.set(result+' · 기존 입력 유지')
+        elif not any(result[0]):
             status.set('확정 밴픽 미수신 · 기존 입력 유지')
         elif [f.get() for f in fields]!=initial:
             status.set('조회 중 입력 변경 · 수동 입력 유지')

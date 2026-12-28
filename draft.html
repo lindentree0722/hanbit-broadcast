@@ -2,6 +2,7 @@
 <style>body{visibility:hidden}</style>
 <link rel="stylesheet" href="/broadcast.css">
 <main class="bar draft" hidden><span></span><b><img class="crest" src="/anseong.webp" alt="안성고">DRAFT</b><span></span></main>
+<iframe id="full" hidden title="확정 밴픽" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe>
 <script>
 const bar=document.querySelector('main');
 async function update(){
@@ -10,8 +11,14 @@ async function update(){
   bar.firstElementChild.textContent=data.teams[0].name;
   bar.lastElementChild.textContent=data.teams[1].name;
   for(const el of bar.querySelectorAll('span'))el.classList.toggle('compact',el.textContent.length>8);
-  bar.hidden=false;
- }catch{bar.hidden=true}
+  const full=document.querySelector('#full');
+  const show=!!data.draft?.some(Boolean) && !new URLSearchParams(location.search).has('labels');
+  if(full){
+   if(show && !full.src)full.src='/draft-full';
+   full.hidden=!show;
+  }
+  bar.hidden=show;
+ }catch{bar.hidden=true;const full=document.querySelector('#full');if(full)full.hidden=true}
  finally{setTimeout(update,1000)}
 }
 update()

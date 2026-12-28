@@ -12,5 +12,19 @@ class Draft(TestCase):
         slots,left=snapshot(data)
         self.assertEqual((slots[5],slots[1],slots[10],left),(6,None,'-',None))
         data['theirTeam'].pop()
+        self.assertEqual(snapshot(data)[0],slots)
+        data['theirTeam'][0]['cellId']=5
+        with self.assertRaises(ValueError):
+            snapshot(data)
+
+    def test_three_and_missing_team(self):
+        data={'myTeam':[dict(cellId=i) for i in (5,6,7)],
+              'theirTeam':[dict(cellId=i) for i in (0,1,2)],
+              'actions':[[dict(type='pick',actorCellId=6,completed=True,championId=22),
+                          dict(type='ban',actorCellId=1,completed=True,championId=-1),
+                          dict(type='pick',actorCellId=2,completed=False,championId=12)]]}
+        slots,_=snapshot(data)
+        self.assertEqual((slots[6],slots[10],slots[2]),(22,'-',None))
+        data['myTeam'][0]['cellId']=3
         with self.assertRaises(ValueError):
             snapshot(data)
