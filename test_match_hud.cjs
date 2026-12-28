@@ -101,6 +101,18 @@ const value=node=>node.children.at(-1).textContent
  hud.elderBuff={at:score.clock+.4,side:1}
  await ctx.refresh()
  assert.equal(value(nodes.obj1.children[2]),'2:30')
+ hud.baronBuff={at:score.clock,side:1}
+ await ctx.refresh()
+ assert.equal(value(nodes.obj1.children[3]),'3:00')
+ assert.match(nodes.obj1.children[3].className,/stacked/)
+ score.clock+=179
+ await ctx.refresh()
+ assert.equal(value(nodes.obj1.children[2]),'0:01')
+ score.clock++
+ await ctx.refresh()
+ assert.equal(nodes.obj1.children.length,3)
+ score.clock-=180
+ delete hud.baronBuff
  score.clock+=149
  await ctx.refresh()
  assert.equal(value(nodes.obj1.children[2]),'0:01')

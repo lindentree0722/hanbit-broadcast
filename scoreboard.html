@@ -229,7 +229,7 @@ function symbol(key){
  node.innerHTML='<svg viewBox="0 0 24 24" fill="'+color+'" aria-hidden="true"><path fill-rule="evenodd" d="'+path+'"/></svg>'
  return node
 }
-function objectives(i,h,remaining,replay){
+function objectives(i,h,remaining,replay,baronLeft=0){
  const types=h?.dragons?.[i]??[], towers=h?.towers?.[i]
  const tower=make('div','tower')
  tower.append(symbol('tower'),make('strong','',!h?.edited?.includes('towers'+i)&&!towers&&h?.partial?.includes('towers')?'—':(towers??'—')))
@@ -252,6 +252,13 @@ function objectives(i,h,remaining,replay){
  if(remaining>0 && h.elderBuff.side===i){
   const buff=make('div','elderBuff')
   buff.append(symbol('Elder'),make('strong','',fmt(remaining).replace(/^0/,'')))
+  row.push(buff)
+ }
+ if(baronLeft>0 && h.baronBuff.side===i){
+  const both=remaining>0 && h.elderBuff.side===i
+  const buff=make('div','elderBuff baronBuff'+(both?' stacked':''))
+  buff.title='팀 바론 버프 남은 시간'
+  buff.append(symbol('baron'),make('strong','',fmt(baronLeft).replace(/^0/,'')))
   row.push(buff)
  }
  row.push(drakes)
@@ -337,14 +344,16 @@ function paint(data,h,replay){
  el('live').hidden=!h||replay
  const elapsed=data.clock-Math.floor(h?.elderBuff?.at)
  const remaining=elapsed>=0 && elapsed<150?Math.ceil(150-elapsed):0
- const stats=JSON.stringify([remaining,h?.elderBuff?.side,h?.manualGold,h?.gold,h?.grubs,h?.edited,h?.towers,h?.dragons,h?.partial])
+ const sinceBaron=data.clock-Math.floor(h?.baronBuff?.at)
+ const baronLeft=sinceBaron>=0 && sinceBaron<180?180-sinceBaron:0
+ const stats=JSON.stringify([baronLeft,h?.baronBuff?.side,remaining,h?.elderBuff?.side,h?.manualGold,h?.gold,h?.grubs,h?.edited,h?.towers,h?.dragons,h?.partial])
  if(statsKey!==stats){
   statsKey=stats
   el('versus').replaceChildren(symbol('swords'))
   for(let i=0;i<2;i++){
    const gold=h?.gold?.[i]??h?.manualGold?.[i+1]
    el('gold'+i).textContent=gold==null?'—':(h?.manualGold&&h?.gold?.[i]==null?'≈':'')+(gold/1000).toFixed(1)+'K'
-   objectives(i,h,remaining,replay)
+   objectives(i,h,remaining,replay,baronLeft)
   }
  }
  purchases(replay||h?.comparison?[]:(h?.purchases??[]))

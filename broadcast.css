@@ -175,3 +175,8 @@ main[hidden] + #heraldHolder{display:none}
 .match .grubCount{color:#dfc8ff}
 .match .drakes{gap:.3rem}
 .match .elderBuff{padding-inline:.18rem;gap:.14rem;font-size:.88rem}
+
+.match [id^=obj]{position:relative}
+.match .baronBuff{background:#241433;border-color:#ac73ef;color:#f4e7ff}
+.match .baronBuff.stacked{position:absolute;top:calc(100% + .12rem);left:.75rem}
+.match #obj1 .baronBuff.stacked{left:auto;right:.75rem}

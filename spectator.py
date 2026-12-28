@@ -127,8 +127,8 @@ def player_for(lookup, name):
     return lookup.get(key, lookup.get(key.partition('#')[0]))
 
 
-def dragon_team(event, lookup):
-    if event.get('EventName')!='DragonKill':
+def objective_team(event, lookup):
+    if event.get('EventName') not in ('DragonKill','BaronKill'):
         return None
     assists = event.get('Assisters')
     if not isinstance(assists,list):
@@ -155,7 +155,7 @@ class ObjectiveLog:
             killer = player_for(lookup, e.get('KillerName', ''))
             if killer:
                 row['KillerTeam'] = killer['team']
-            elif not row.get('KillerTeam') and (team:=dragon_team(e,lookup)):
+            elif not row.get('KillerTeam') and (team:=objective_team(e,lookup)):
                 row['KillerTeam']=team
             key = event_key(row)
             if row['EventName']=='HordeKill':
@@ -230,7 +230,7 @@ def extract(data, partial=False):
                 tower_known = False
         if kind == 'DragonKill':
             dtype = str(e.get('DragonType') or '').title()
-            if side is None and (team:=dragon_team(e,lookup)) in SIDES:
+            if side is None and (team:=objective_team(e,lookup)) in SIDES:
                 side=SIDES.index(team)
             if dtype == 'Elder':
                 elder = True
@@ -254,6 +254,10 @@ def extract(data, partial=False):
                 dragon = None
         if kind == 'BaronKill':
             baron = at+360
+            if side is None and (team:=objective_team(e,lookup)) in SIDES:
+                side=SIDES.index(team)
+            if side is not None and now-at<180:
+                result['baronBuff']=dict(side=side,at=at)
         if kind in OBJECTIVES and now-at < 5:
             result['feed'].append(dict(at=at, side=side,
                 kind='장로' if kind == 'DragonKill' and dtype == 'Elder' else OBJECTIVES[kind],
