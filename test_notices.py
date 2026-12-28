@@ -7,7 +7,10 @@ class Notices(TestCase):
         lookup={'alias':dict(team='CHAOS',championName='아리')}
         event=dict(EventTime=4,EventName='Multikill',KillStreak=3,KillerName='alias')
         rows=recent([event,event],5,lookup,False)
-        self.assertEqual([e['text'] for e in rows],['트리플 킬'])
+        self.assertEqual(rows,[])
+        for count in range(2,6):
+            self.assertFalse(recent([dict(event,KillStreak=count)],5,lookup,False))
+        self.assertEqual(recent([dict(event,EventName='FirstBlood')],5,lookup,False)[0]['text'],'첫 킬')
         self.assertNotIn('alias',str(rows))
         self.assertFalse(recent([event],9,lookup,False))
 
