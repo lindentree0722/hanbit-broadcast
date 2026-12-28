@@ -91,10 +91,12 @@ def convert(ev, at):
     return row
 
 
-def supplement(events, live, data, tolerance=3):
+def supplement(events, live, data, tolerance=3, audit=None):
     """Prefer API times. Match individual kills one-to-one, not by event family."""
     from spectator import team_lookup, player_for
     lookup = team_lookup(data)
+    if audit is not None:
+        audit.update(matched=0, conflicts=0, supplemented=0, filled=0, maxDelta=0)
     result = list(events)
     used = set()
     added = False
@@ -104,7 +106,9 @@ def supplement(events, live, data, tolerance=3):
             if i in used or entry.get('EventName') != row['EventName']:
                 continue
             delta = abs(entry['EventTime'] - row['EventTime'])
-            if delta > tolerance:
+            # Single-spawn objectives cannot be separate kills so close together.
+            window = tolerance if row['EventName']=='HordeKill' else max(15,tolerance)
+            if delta > window:
                 continue
             if row['EventName'] == 'DragonKill' and entry.get('DragonType') != row['DragonType']:
                 # Two incompatible dragon types within seconds cannot both be
@@ -118,11 +122,18 @@ def supplement(events, live, data, tolerance=3):
             if compatible or row['EventName'] != 'HordeKill':
                 candidates.append((delta, i, compatible))
         if candidates:
-            _, i, compatible = min(candidates)
+            delta, i, compatible = min(candidates)
+            if audit is not None:
+                audit['matched' if compatible else 'conflicts'] += 1
+                audit['maxDelta'] = max(audit['maxDelta'],round(delta,2))
             used.add(i)
             if compatible and not player_for(lookup, events[i].get('KillerName','')) and not events[i].get('KillerTeam'):
+                if audit is not None:
+                    audit['filled'] += 1
                 result[i] = dict(events[i], KillerTeam=row['KillerTeam'])
         else:
+            if audit is not None:
+                audit['supplemented'] += 1
             result.append(row)
             added = True
     return sorted(result,key=lambda e:e['EventTime']), added
