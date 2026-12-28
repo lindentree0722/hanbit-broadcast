@@ -224,3 +224,6 @@ feature/scene-tabs (#53 기반). 대기·밴픽·경기·결과·MVP 탭과 명�
 
 ## 세트 승수 원형 표시
 feature/set-score-dots (#54 기반). 팀별 원 두 개를 위부터 채움. 0·1·2승과 초기화 검사 포함 Python 194건 및 Node 4개 통과. OBS 가독성 확인 대기.
+
+## 실시간 자동 밴픽
+feature/live-draft (#55 기반). 밴픽 탭에서 시작, LCU 확정 내역과 타이머 자동 송출. Python 199건 및 Node 4개 통과. 관전자 양 팀 정보 및 타이머와 OBS 지연 실기 검증 대기.

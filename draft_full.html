@@ -61,6 +61,7 @@ function slot(name,i){
  return el
 }
 function draw(d){
+ $('mode').textContent=Number.isFinite(d.draftMs)?Math.ceil(d.draftMs/1000)+'초':'DRAFT'
  const key=JSON.stringify([d.teams,d.stage,d.draft])
  if(key===previous)return
  $('blue').textContent=d.teams[0].name
@@ -87,7 +88,7 @@ async function poll(){
   if(!r.ok)throw Error()
   draw(await r.json())
  }catch{previous='';$('status').textContent='밴픽 연결 대기'}
- finally{setTimeout(poll,600)}
+ finally{setTimeout(poll,250)}
 }
 loadCatalog()
 poll()
