@@ -66,6 +66,21 @@ class Panel:
             ttk.Label(page, text=hint).grid(row=0,column=1,sticky="w",pady=10)
             ttk.Button(page, text=text, command=action).grid(row=1,column=1,sticky="ew",ipady=6)
 
+        from live_draft import LiveDraft
+        self.live_draft = LiveDraft(self.state)
+        self.draft_button = tk.StringVar(value="실시간 자동 밴픽 시작")
+        self.draft_status = tk.StringVar()
+        def toggle_draft():
+            if self.live_draft.token:
+                self.live_draft.pause()
+            else:
+                self.live_draft.start()
+        ttk.Button(draft,textvariable=self.draft_button,command=toggle_draft).grid(
+            row=2,column=1,sticky="ew",pady=8,ipady=5)
+        ttk.Label(draft,textvariable=self.draft_status,wraplength=580).grid(row=3,column=1,sticky="w")
+        ttk.Label(draft,text="밴픽 편집을 열면 자동 반영이 중지됩니다.").grid(row=4,column=1,sticky="w")
+        self.live_draft.tick(root)
+
         from notices import show_options
         from score_editor import open_editor
         ttk.Button(live,text="스코어보드 편집",command=lambda:open_editor(root,server)).grid(row=0,column=0,sticky="ew")
@@ -138,6 +153,7 @@ class Panel:
         self.refresh()
 
     def draft_dialog(self):
+        self.live_draft.pause()
         labels, slots = self.state.draft_input()
         win = tk.Toplevel(self.root)
         win.title("한빛제 밴픽 · " + labels[2])
@@ -163,6 +179,7 @@ class Panel:
 
         def send(event=None):
             try:
+                self.live_draft.pause()
                 self.state.publish_draft(labels, [v.get() for v in fields])
             except ValueError as exc:
                 status.set(str(exc))
@@ -313,6 +330,7 @@ class Panel:
         except OSError as exc:
             messagebox.showerror("초기화 실패",str(exc),parent=self.root)
             return
+        self.live_draft.pause()
         self.state.set_labels(labels,next_match=True)
         self.server.http.vision = None
         self.server.timeline.enable(False)
@@ -337,6 +355,7 @@ class Panel:
     def reset_match(self):
         if not messagebox.askyesno("경기 초기화", "현재 경기 기록과 표시를 초기화하고 수집을 재시작할까요?\n열려 있는 경기의 API 기록은 다시 수집됩니다.",parent=self.root):
             return
+        self.live_draft.pause()
         self.server.reset_match(self.effects.get())
         for var in self.manual:
             var.set("")
@@ -349,6 +368,8 @@ class Panel:
                 var.set("")
 
     def refresh(self):
+        self.draft_button.set("실시간 자동 밴픽 중지" if self.live_draft.token else "실시간 자동 밴픽 시작")
+        self.draft_status.set(self.live_draft.status)
         self.kda_label.set('KDA · 아이템 끄기' if self.server.http.compare.kda_active() else 'KDA · 아이템 켜기')
         if self.server.http.first_drake[0] != self.state.generation():
             self.first.current(0)
