@@ -8,6 +8,12 @@ from spectator import ObjectiveLog, extract
 
 
 class SpectatorTest(unittest.TestCase):
+    def test_persistent_three(self):
+        self.data['gameData']['gameTime']=2500
+        self.events.extend(dict(EventName='DragonKill',DragonType='Air',
+                                EventTime=t,KillerTeam='ORDER') for t in (320,660,990,1320))
+        self.assertEqual([e['at'] for e in extract(self.data)['recentEvents']],[660,990,1320])
+
     def setUp(self):
         self.events = [dict(EventName='GameStart', EventTime=0)]
         self.data = dict(gameData=dict(gameTime=60), events=dict(Events=self.events),
