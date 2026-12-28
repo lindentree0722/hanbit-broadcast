@@ -581,6 +581,8 @@ def watch(server):
             buff = drakes.elder_buff(clock)
             if buff:
                 values['elderBuff'] = buff
+            values['drakeRows'] = [dict(at=e['at'],side=e['side'],element=e['element'])
+                                   for e in drakes.history if e['at']<=clock and e['element']!='Elder']
             stacks = drakes.stacks(clock)
             if any(stacks):
                 values['seenDragons'] = stacks

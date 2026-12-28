@@ -127,8 +127,8 @@ def player_for(lookup, name):
     return lookup.get(key, lookup.get(key.partition('#')[0]))
 
 
-def elder_team(event, lookup):
-    if str(event.get('DragonType','')).lower() != 'elder':
+def dragon_team(event, lookup):
+    if event.get('EventName')!='DragonKill':
         return None
     assists = event.get('Assisters')
     if not isinstance(assists,list):
@@ -155,7 +155,7 @@ class ObjectiveLog:
             killer = player_for(lookup, e.get('KillerName', ''))
             if killer:
                 row['KillerTeam'] = killer['team']
-            elif not row.get('KillerTeam') and (team:=elder_team(e,lookup)):
+            elif not row.get('KillerTeam') and (team:=dragon_team(e,lookup)):
                 row['KillerTeam']=team
             key = event_key(row)
             if row['EventName']=='HordeKill':
@@ -230,14 +230,15 @@ def extract(data, partial=False):
                 tower_known = False
         if kind == 'DragonKill':
             dtype = str(e.get('DragonType') or '').title()
+            if side is None and (team:=dragon_team(e,lookup)) in SIDES:
+                side=SIDES.index(team)
             if dtype == 'Elder':
                 elder = True
-                if side is None and (team:=elder_team(e,lookup)) in SIDES:
-                    side=SIDES.index(team)
                 if side is not None and now-at < 150:
                     result['elderBuff'] = dict(side=side, at=at)
             else:
                 elemental_kills += 1
+                result.setdefault('drakeRows',[]).append(dict(at=at,side=side,element=dtype))
                 if side is None:
                     dragon_known = False
                 else:
