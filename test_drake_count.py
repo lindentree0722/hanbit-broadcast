@@ -30,3 +30,30 @@ class DrakeCount(TestCase):
         hud=live.project(1,403,dict(drakeRows=[dict(at=401,side=1,element='Fire')]))
         self.assertEqual(hud['dragons'],[[],['Fire']])
         self.assertNotIn('dragons',live.project(2,403,{}))
+
+    def test_short_banner_before_timer(self):
+        from hud_reader import DrakeTracker
+        t=DrakeTracker()
+        t.sample({},350,banner=(0,None),first='Water')
+        t.sample({},351,first='Water')
+        t.sample(dict(dragon=298),352,first='Water')
+        self.assertEqual(t.stacks(352),[['Water'],[]])
+        t.sample({},700,banner=(1,None))
+        t.sample({},701)
+        t.sample(dict(dragon=298),702)
+        self.assertEqual(len(t.history),2)
+        self.assertEqual(t.history[-1]['side'],1)
+
+    def test_operator_credit_and_undo(self):
+        from drake_panel import credit
+        from objective_clock import LiveObjectives
+        c=LiveObjectives()
+        rows=credit([],[],(),350,0,'Water')
+        self.assertEqual(c.project(0,350,{},rows)['dragons'],[['Water'],[]])
+        with self.assertRaises(ValueError):
+            credit([],[],rows,355,0,'Water')
+        self.assertNotIn('dragons',c.project(0,356,{},()))
+        data=dict(drakeRows=[dict(at=700,side=0,element='Fire')])
+        self.assertEqual(c.project(0,701,data,rows)['dragons'],[['Water','Fire'],[]])
+        with self.assertRaises(ValueError):
+            credit(data['drakeRows'],[],rows,705,0,'Fire')

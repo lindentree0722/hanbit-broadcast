@@ -262,7 +262,11 @@ class Board(BaseHTTPRequestHandler):
                     teams = [[],[]]
                     teams[credit[2]].append(credit[3])
                     hud = dict(hud,dragons=teams)
-                hud = self.server.objectives.project(snap['generation'],score['clock'],hud)
+                gen, credits = self.server.drake_credits
+                credits = credits if gen==snap['generation'] else ()
+                if credit and credit[0]==snap['generation'] and score['clock']>=credit[1]:
+                    credits = (dict(at=credit[1],side=credit[2],element=credit[3]),*credits)
+                hud = self.server.objectives.project(snap['generation'],score['clock'],hud,credits)
                 selected_gen, first = self.server.first_drake
                 if first and selected_gen == snap['generation'] and not hud.get('firstDone') and not any(hud.get('dragons') or []):
                     hud = dict(hud,vision=dict(hud.get('vision') or {},kind=first))
@@ -273,6 +277,9 @@ class Board(BaseHTTPRequestHandler):
                 hud = dict(hud, notices=rows[:2])
             if not effects["replay"]:
                 score,hud = self.server.edits.project(snap["generation"],score,hud)
+            if score and hud and not effects['replay'] and snap['generation']==state.generation():
+                self.server.drake_status=(snap['generation'],score['clock'],hud.get('dragons') or [[],[]],
+                                          hud.get('drakeRows',[]),hud.get('observedDrakes',[]))
             body = json.dumps(dict(score=score, hud=hud, **effects)).encode()
             mime = "application/json"
         elif path == "/state":
@@ -293,6 +300,7 @@ class BroadcastServer:
     def reset_match(self, effects):
         self.timeline.enable(False)
         self.state.set_labels(self.state.snapshot()["labels"],next_match=True)
+        self.http.drake_credits = (None,())
         self.http.first_credit = None
         self.http.first_drake = (None,None)
         self.http.vision = None
@@ -312,6 +320,7 @@ class BroadcastServer:
         self.http.compare = Comparison()
         from score_editor import Edits
         self.http.edits = Edits()
+        self.http.drake_credits = (None,())
         self.http.first_credit = None
         self.http.first_drake = (None,None)
         self.http.vision = None

@@ -286,7 +286,7 @@ class DrakeTracker:
         self.reset()
 
     def reset(self):
-        self.last = self.ready = self.event = self.banner = None
+        self.last = self.ready = self.event = self.banner = self.recent_banner = None
 
     def elder_buff(self, clock):
         for event in reversed(self.history):
@@ -310,6 +310,8 @@ class DrakeTracker:
             self.reset()
         self.last = clock
         left = values.get('dragon') or 0
+        if banner:
+            self.recent_banner = (clock,banner)
         if self.first_done:
             first = None
         if first and not self.history and clock >= 300 and 0 < left <= 300:
@@ -334,7 +336,17 @@ class DrakeTracker:
                                   killer='', victim='', left='', right='')
         # A fresh respawn plus a team banner are independent observations.
         pending = self.event and self.event['side'] is None and 0 <= clock-self.event['at'] < 5
-        evidence = banner or (self.banner if pending and self.event['at']==clock else None)
+        # The banner can disappear before two confirmed timer samples arrive.
+        evidence = banner
+        if self.recent_banner and 0 <= clock-self.recent_banner[0] <= 4:
+            recent = self.recent_banner[1]
+            if pending:
+                evidence = recent
+            elif (clock>=300 and 295<=left<=300 and clock>self.high+10
+                  and not self.ready and not (self.event and clock-self.event['at']<5)):
+                self.event=dict(at=clock,side=None,element=recent[1])
+                pending=True
+                evidence=recent
         if evidence and (pending or banner == self.banner) and clock >= self.high:
             if pending or clock > self.high + 10:
                 side, name = evidence
