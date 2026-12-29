@@ -1,3 +1,7 @@
+## 용 집계 긴급 수정
+
+fix/final-drake-credit에서 팀 문자열과 짧은 배너·지연 타이머 결합 보완. Python 235건 및 HUD 테스트 통과. 현장 원인 미확정. 경기 중에는 경기 → 보정 → 누락 용 1마리 사용. 세트 사이에 교체 후 API·OCR·송출 수 대조.
+
 ## 대회용 통합본 2026-12-29
 
 새 폴더에 전체 압축 해제 후 기존 제어판을 닫고 StartFinal.cmd 실행. 기존 OBS 장면 유지. 인게임 /, 밴픽 /draft-full, 결과 /graphics?screen=result. 포트 8765. 문제 발생 시 새 프로그램 종료 후 기존 폴더에서 StartVision.cmd 실행.
