@@ -89,3 +89,37 @@ class DrakeCount(TestCase):
         manual = [dict(at=745, side=0, element='Water')]
         self.assertEqual(live.project(1, 745, {}, manual)['dragons'], [['Water'], ['Air']])
         self.assertEqual(live.project(1, 746, {})['dragons'], [[], ['Air']])
+
+    def test_team_codes_without_killer(self):
+        for code,side in [('100',0),(' BLUE ',0),('200',1),('red',1),('chaos',1)]:
+            event=dict(EventName='DragonKill',EventTime=400,KillerTeam=code,DragonType='Fire')
+            data=dict(gameData=dict(gameTime=401),allPlayers=[],events={'Events':[event]})
+            self.assertEqual(extract(data)['dragons'][side],['Fire'])
+
+    def test_one_frame_banner_with_unowned_api(self):
+        from hud_reader import DrakeTracker
+        t=DrakeTracker()
+        t.sample({},400,banner=(1,None))
+        rows=[dict(at=400.5,side=None,element='Fire')]
+        t.sample({},401,api_rows=rows)
+        t.sample({},402,api_rows=rows)
+        self.assertEqual(merge_drakes(rows,t.history,402),[[],['Fire']])
+        self.assertEqual(len(t.history),1)
+        t.sample({},705,banner=(0,None),api_rows=rows)
+        self.assertEqual(len(t.history),1)
+
+    def test_no_guess_without_banner(self):
+        from hud_reader import DrakeTracker
+        t=DrakeTracker()
+        rows=[dict(at=400,side=None,element='Fire')]
+        t.sample({},401,api_rows=rows)
+        self.assertFalse(t.history)
+
+    def test_slow_confirm_after_banner(self):
+        from hud_reader import DrakeTracker
+        t=DrakeTracker()
+        t.sample({},400,banner=(0,None),first='Water')
+        for clock in range(401,407):
+            t.sample({},clock,first='Water')
+        t.sample(dict(dragon=293),407,first='Water')
+        self.assertEqual(t.stacks(407),[['Water'],[]])
