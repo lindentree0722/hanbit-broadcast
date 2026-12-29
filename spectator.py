@@ -151,6 +151,11 @@ def player_for(lookup, name):
 def objective_team(event, lookup):
     if event.get('EventName') not in ('DragonKill','BaronKill'):
         return None
+    code = str(event.get('KillerTeam', '')).strip().upper()
+    if code in ('100', 'ORDER', 'BLUE'):
+        return 'ORDER'
+    if code in ('200', 'CHAOS', 'RED'):
+        return 'CHAOS'
     assists = event.get('Assisters')
     if not isinstance(assists,list):
         return None
