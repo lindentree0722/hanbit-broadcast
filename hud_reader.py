@@ -355,7 +355,7 @@ class DrakeTracker:
                     teams[side].append(event['element'])
         return teams
 
-    def sample(self, values, clock, replay=False, banner=None, first=None):
+    def sample(self, values, clock, replay=False, banner=None, first=None, api_rows=()):
         if replay:
             self.reset()
             return None
@@ -391,13 +391,25 @@ class DrakeTracker:
         pending = self.event and self.event['side'] is None and 0 <= clock-self.event['at'] < 5
         # The banner can disappear before two confirmed timer samples arrive.
         evidence = banner
-        if self.recent_banner and 0 <= clock-self.recent_banner[0] <= 4:
+        # A confirmed respawn clock may arrive after the short banner.
+        paired = (self.recent_banner and 292 <= left <= 300
+                  and abs(clock+left-300-self.recent_banner[0]) <= 2)
+        if self.recent_banner and 0 <= clock-self.recent_banner[0] <= (8 if paired else 4):
             recent = self.recent_banner[1]
+            # One short, dragon-specific banner can identify an unowned API kill.
+            match = next((row for row in reversed(api_rows)
+                          if row.get('side') is None and 0 <= clock-row['at'] <= 5
+                          and abs(self.recent_banner[0]-row['at']) <= 4
+                          and row['at'] > self.high+10), None)
+            if match and not pending:
+                self.event = dict(at=match['at'],side=None,
+                                  element=match.get('element') or recent[1])
+                pending = True
             if pending:
                 evidence = recent
-            elif (clock>=300 and 295<=left<=300 and clock>self.high+10
+            elif (clock>=300 and (295<=left<=300 or paired) and clock>self.high+10
                   and not self.ready and not (self.event and clock-self.event['at']<5)):
-                self.event=dict(at=clock,side=None,element=recent[1])
+                self.event=dict(at=clock,side=None,element=first or recent[1])
                 pending=True
                 evidence=recent
         if evidence and (pending or banner == self.banner) and clock >= self.high:
@@ -657,7 +669,8 @@ def watch(server):
                 drakes.event = drakes.ready = None
             if selected_gen != generation or drakes.first_done:
                 first = None
-            event = drakes.sample(values, clock, blocked, banner, first)
+            api_rows = (snap.get('hud') or {}).get('drakeRows', [])
+            event = drakes.sample(values, clock, blocked, banner, first, api_rows)
             baron = barons.sample(values,clock,blocked,other_side)
             if baron:
                 values['baronEvent'] = baron
